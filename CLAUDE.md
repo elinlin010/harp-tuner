@@ -98,7 +98,7 @@ Available skills:
 - `/plan-design-review` — Design review of a plan
 - `/design-consultation` — Create or audit a design system
 - `/review` — Pre-landing code review (bugs, security, structure)
-- `/ship` — Full ship workflow: tests → review → bump version → PR
+- `/gstack-ship` — Full ship workflow: tests → review → bump version → PR
 - `/land-and-deploy` — Land PR and deploy to production (web deploys only; for the app stores use the project skill `/release`)
 - `/canary` — Canary deploy workflow
 - `/benchmark` — Performance benchmarking
@@ -162,7 +162,7 @@ All core features are shipped:
 
 ## Versioning
 
-VERSION file uses Flutter format `MAJOR.MINOR.PATCH+BUILD` (e.g. `1.0.6+6`), matching `pubspec.yaml`. The release workflow refuses to run if they differ. The gstack `/ship` skill may write a 4-digit format — always verify and correct after a ship run. Both `VERSION` and `pubspec.yaml` must be kept in sync.
+VERSION file uses Flutter format `MAJOR.MINOR.PATCH+BUILD` (e.g. `1.0.6+6`), matching `pubspec.yaml`. The release workflow refuses to run if they differ. The gstack `/gstack-ship` skill may write a 4-digit format — always verify and correct after a ship run. Both `VERSION` and `pubspec.yaml` must be kept in sync.
 
 ## Lever Harp String Layout
 
@@ -234,8 +234,8 @@ The skill has specialized workflows that produce better results than ad-hoc answ
 Key routing rules:
 - Product ideas, "is this worth building", brainstorming → invoke office-hours
 - Bugs, errors, "why is this broken", 500 errors → invoke investigate
-- Ship, deploy, push, create PR → invoke ship
-- Release / publish to the App Store or Google Play, push a version to production → invoke release (project skill, not gstack's ship or land-and-deploy)
+- Ship, deploy, push, create PR → invoke gstack-ship
+- Release / publish to the App Store or Google Play, push a version to production → invoke release (project skill, not gstack-ship or land-and-deploy)
 - QA, test the site, find bugs → invoke qa
 - Code review, check my diff → invoke review
 - Update docs after shipping → invoke document-release
