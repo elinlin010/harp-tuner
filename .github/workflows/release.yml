@@ -2,8 +2,9 @@
 # and the App Store (submitted for review, released automatically on approval).
 #
 # Start it either way:
-#   - Actions → Release → Run workflow (on main). The v<version> tag and GitHub
-#     Release are created after the stores accept the build.
+#   - Actions → Release → Run workflow (on main, or on a release/* branch to
+#     ship an older commit). The v<version> tag and GitHub Release are created
+#     after the stores accept the build.
 #   - Push a v<version> tag that matches pubspec.yaml.
 # The /release Claude skill does this for you. One-time setup: RELEASING.md.
 name: Release
@@ -63,9 +64,12 @@ jobs:
               echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml version $version (expected v$version)"; exit 1
             fi
           else
-            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-              echo "::error::Run the release from main, not $GITHUB_REF"; exit 1
-            fi
+            # main, or a release/* branch cut from an older commit (e.g. to ship
+            # a version that main has already moved past).
+            case "$GITHUB_REF" in
+              refs/heads/main|refs/heads/release/*) ;;
+              *) echo "::error::Run the release from main or a release/* branch, not $GITHUB_REF"; exit 1 ;;
+            esac
             if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
               echo "::error::v$version is already tagged, so it was already released. Bump the version first."; exit 1
             fi
