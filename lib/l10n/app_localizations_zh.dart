@@ -30,6 +30,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAlwaysShowFlatsHint => '例：B♭ 而非 A♯';
 
   @override
+  String get settingsChromaticOctaveToggle => '科學音高八度編號';
+
+  @override
+  String get settingsChromaticOctaveHint => '例：A♭4 而非豎琴音區 3A♭';
+
+  @override
   String get settingsOctaveNumberLabel => '八度音';
 
   @override
@@ -250,6 +256,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsAlwaysShowFlatsHint => '例：B♭ 而非 A♯';
+
+  @override
+  String get settingsChromaticOctaveToggle => '科學音高八度編號';
+
+  @override
+  String get settingsChromaticOctaveHint => '例：A♭4 而非豎琴音區 3A♭';
 
   @override
   String get settingsOctaveNumberLabel => '八度音';

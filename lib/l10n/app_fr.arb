@@ -7,6 +7,8 @@
   "settingsNoteDisplayLabel": "Note",
   "settingsAlwaysShowFlatsToggle": "♭  Toujours en bémol",
   "settingsAlwaysShowFlatsHint": "ex. B♭ au lieu de A♯",
+  "settingsChromaticOctaveToggle": "Octaves en notation scientifique",
+  "settingsChromaticOctaveHint": "ex. A♭4 au lieu du registre de harpe 3A♭",
   "settingsOctaveNumberLabel": "Numéro d'octave",
   "settingsShowOctaveToggle": "Afficher l'octave",
   "settingsShowOctaveHint": "ex. A4 au lieu de A",

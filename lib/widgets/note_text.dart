@@ -15,8 +15,18 @@ import 'package:flutter/material.dart';
 ///   Aligning the glyph's em box instead drops ♯ too low: its ink sits lower
 ///   in the box than ♭'s.
 ///
+/// An optional [subscript] (the gauge's octave, e.g. "4" in A♭₄) sits in the
+/// same column as the last accidental: its left edge lines up with the
+/// accidental's ink and its baseline with the letters' baseline. With no
+/// accidental it takes the column an accidental would use.
+///
 /// [style] is merged over the ambient [DefaultTextStyle], so it also follows
 /// an enclosing AnimatedDefaultTextStyle.
+///
+/// Text scaling: everything drawn inside a [WidgetSpan] (each accidental word,
+/// accidental glyph and subscript) uses [TextScaler.noScaling], because Flutter
+/// already scales a WidgetSpan's child by the ambient text scale. Scaling it
+/// again would draw flat notes larger than naturals under accessibility sizes.
 class NoteText extends StatelessWidget {
   final String text;
   final TextStyle? style;
@@ -25,8 +35,18 @@ class NoteText extends StatelessWidget {
   /// Accidental size relative to the surrounding text.
   final double accidentalScale;
 
+  /// Text set below the last accidental, in its column (see class docs).
+  final String? subscript;
+
+  /// Subscript size relative to the surrounding text.
+  final double subscriptScale;
+
+  /// Screen-reader label; defaults to [text] followed by [subscript].
+  final String? semanticsLabel;
+
   static const fontFamily = 'NoteAccidentals';
   static const defaultAccidentalScale = 0.58;
+  static const defaultSubscriptScale = 0.36;
 
   // Outfit's cap height and NoteAccidentals' line metrics, in em.
   static const _textCapHeight = 0.694;
@@ -45,6 +65,7 @@ class NoteText extends StatelessWidget {
   static const _gap = 0.03;
 
   static final _accidental = RegExp('[♭♮♯]');
+  static final _word = RegExp(r'\S+|\s+');
 
   const NoteText(
     this.text, {
@@ -52,12 +73,16 @@ class NoteText extends StatelessWidget {
     this.style,
     this.textAlign = TextAlign.start,
     this.accidentalScale = defaultAccidentalScale,
+    this.subscript,
+    this.subscriptScale = defaultSubscriptScale,
+    this.semanticsLabel,
   });
 
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(style);
-    if (!_accidental.hasMatch(text)) {
+    final sub = (subscript?.isEmpty ?? true) ? null : subscript;
+    if (!_accidental.hasMatch(text) && sub == null) {
       return Text(text, style: style, textAlign: textAlign);
     }
 
@@ -75,44 +100,120 @@ class NoteText extends StatelessWidget {
     final raise = (_textCapHeight + _lift) * size - _inkTop * acc;
     final gap = _gap * size;
 
-    final spans = <InlineSpan>[];
-    var start = 0;
-    for (final m in _accidental.allMatches(text)) {
-      if (m.start > start) {
-        spans.add(TextSpan(text: text.substring(start, m.start)));
-      }
-      final glyph = m.group(0)!;
+    // Subscript metrics: width, and its baseline from the top of its box.
+    final subStyle = base.copyWith(fontSize: size * subscriptScale, height: 1.0);
+    double subWidth = 0, subBaseline = 0;
+    if (sub != null) {
+      final tp = TextPainter(
+        text: TextSpan(text: sub, style: subStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: TextScaler.noScaling, // drawn inside a WidgetSpan
+      )..layout();
+      subWidth = tp.width;
+      subBaseline = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      tp.dispose();
+    }
+    Widget subText() =>
+        Text(sub!, style: subStyle, textScaler: TextScaler.noScaling);
+
+    final matches = _accidental.allMatches(text).toList();
+    final lastMatch = matches.isEmpty ? null : matches.last;
+
+    // The raised box for one accidental, sitting on the baseline: as tall as
+    // the raised ink, as wide as the ink plus the gaps. The glyph is placed
+    // inside it by its ink. The subscript, if any, shares the last
+    // accidental's column: same left ink edge, baseline on the box bottom
+    // (= the text baseline).
+    Widget accidentalBox(String glyph, bool withSub) {
       final (left, right) = _inkX[glyph]!;
-      // A box sitting on the baseline, as tall as the raised ink, as wide as
-      // the ink plus the gaps. The glyph is placed inside it by its ink.
       final boxHeight = raise + _inkTop * acc;
+      final accWidth = (right - left) * acc + 2 * gap;
+      return SizedBox(
+        width: withSub && subWidth + 2 * gap > accWidth
+            ? subWidth + 2 * gap
+            : accWidth,
+        height: boxHeight,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: gap - left * acc,
+              top: boxHeight - raise - _accAscentShare * acc,
+              child: Text(glyph,
+                  style: accStyle, textScaler: TextScaler.noScaling),
+            ),
+            if (withSub)
+              Positioned(
+                left: gap,
+                top: boxHeight - subBaseline,
+                child: subText(),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Each word holding an accidental ("3A♭", "A♭4", "5G–1E♭") is laid out as
+    // one unbreakable piece, so a wrap can only fall between words and never
+    // leaves a lone ♭ at the start of a line. Words without one stay text.
+    final spans = <InlineSpan>[];
+    for (final word in _word.allMatches(text)) {
+      final wordMatches =
+          matches.where((m) => m.start >= word.start && m.end <= word.end);
+      if (wordMatches.isEmpty) {
+        spans.add(TextSpan(text: word.group(0)));
+        continue;
+      }
+      final parts = <InlineSpan>[];
+      var start = word.start;
+      for (final m in wordMatches) {
+        if (m.start > start) {
+          parts.add(TextSpan(text: text.substring(start, m.start)));
+        }
+        parts.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.aboveBaseline,
+            baseline: TextBaseline.alphabetic,
+            child: accidentalBox(
+                m.group(0)!, sub != null && identical(m, lastMatch)),
+          ),
+        );
+        start = m.end;
+      }
+      if (start < word.end) {
+        parts.add(TextSpan(text: text.substring(start, word.end)));
+      }
+      // The word as its own non-wrapping paragraph, placed on the outer
+      // baseline.
       spans.add(
         WidgetSpan(
-          alignment: PlaceholderAlignment.aboveBaseline,
+          alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: SizedBox(
-            width: (right - left) * acc + 2 * gap,
-            height: boxHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: gap - left * acc,
-                  top: boxHeight - raise - _accAscentShare * acc,
-                  child: Text(glyph, style: accStyle),
-                ),
-              ],
-            ),
+          child: Text.rich(
+            TextSpan(style: base, children: parts),
+            softWrap: false,
+            textScaler: TextScaler.noScaling,
           ),
         ),
       );
-      start = m.end;
     }
-    if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
+    if (sub != null && matches.isEmpty) {
+      // No accidental: the subscript takes the column one would use.
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: gap),
+            child: subText(),
+          ),
+        ),
+      );
+    }
 
-    // Read as one label ("3A♭"), not as separate spans.
+    // Read as one label ("3A♭", "A♭4"), not as separate spans.
     return Semantics(
-      label: text,
+      label: semanticsLabel ?? '$text${sub ?? ''}',
       child: ExcludeSemantics(
         child: Text.rich(
           TextSpan(style: base, children: spans),

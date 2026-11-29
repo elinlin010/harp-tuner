@@ -58,7 +58,9 @@ lib/
 
 ## Key Patterns
 
-**State:** All state flows through `TunerState` / `TunerNotifier` in `tuner_provider.dart`. Key fields: `selectedHarp`, `leverStringCount` (19–40, default 34), `leverTopIndex` (lever top string as a `HarpPresets.leverPool` index; `null` = the count's default range), `a4Hz` (430–450, default 440), `preferFlats`, `showOctave`, `tunerMode`, `referenceString`, `cents`, `isStale`. All user-facing settings are persisted via `SharedPreferences`. `selectedHarp` is stored in `tuner_harp_type`; "None" is stored as the string `'none'`, never by removing the key — a missing key means first launch and defaults to the lever harp.
+**State:** All state flows through `TunerState` / `TunerNotifier` in `tuner_provider.dart`. Key fields: `selectedHarp`, `leverStringCount` (19–40, default 34), `leverTopIndex` (lever top string as a `HarpPresets.leverPool` index; `null` = the count's default range), `a4Hz` (430–450, default 440), `preferFlats`, `chromaticOctave`, `tunerMode`, `referenceString`, `cents`, `isStale`. All user-facing settings are persisted via `SharedPreferences`. `selectedHarp` is stored in `tuner_harp_type`; "None" is stored as the string `'none'`, never by removing the key — a missing key means first launch and defaults to the lever harp.
+
+**Note-display switches (one rule):** "Always show flats" (`preferFlats`) only applies with no instrument; "Scientific octave numbers" (`chromaticOctave`, default `true`, key `tuner_chromatic_octave`) only applies with a harp. A switch that doesn't apply to the current instrument is locked and shows what the app actually does (flats ON with a harp, scientific ON with no instrument), and switching instrument never changes a saved choice — `setSelectedHarp` must not write either one. Each is saved only when the user toggles it. `showOctave` and its commented-out toggle are dead (the gauge always shows an octave number).
 
 **Frequency math:** `HarpStringModel.frequency` uses `440 * 2^((midi - 69) / 12)`. MIDI for C4 = 60. Pass `a4Hz` override via `frequencyAt(double a4Hz)`.
 
@@ -73,6 +75,8 @@ lib/
 **Settings sheet patterns:**
 - Row layout for label + control: use `Expanded` on the label (left-aligned) and wrap controls in a `Row(mainAxisSize: MainAxisSize.min)` (right-aligned).
 - Accidentals in note names: use `NoteText` (`lib/widgets/note_text.dart`). It sets ♭/♮/♯ as a web-`<sup>`-style superscript: 58% of the text size (43% for the gauge's big note), drawn in the bundled `NoteAccidentals` font, side bearings trimmed, ink top just above the cap top. Do NOT apply to primary labels where ♭ is an icon (e.g. the "♭  Always show flats" toggle).
+- Gauge octave number: `NoteText(subscript:)` stacks it under the last accidental, in the accidental's column (no accidental → that column). It's the string's chromatic octave or, with `chromaticOctave` off, its harp register; in register mode the gauge's screen-reader label is the rail name ("3A♭"), never "A♭3" (a different pitch).
+- `NoteText` lays out each word containing an accidental as one non-wrapping piece (a wrap can't strand a ♭), and everything inside its WidgetSpans uses `TextScaler.noScaling` — Flutter already scales a WidgetSpan's child, so scaling again draws flats bigger than naturals at accessibility sizes.
 - Touch targets: wrap icons in `GestureDetector(behavior: HitTestBehavior.opaque)` for reliable hit testing on small targets. Add `Semantics(button: true, label: ...)` for accessibility.
 
 **Design system:** See `DESIGN.md` for the full design system. All colors/text styles come from `app_theme.dart` — do not use hard-coded colors. Use `TunerThemeData.sans()` and `TunerThemeData.label()` for all text; never hard-code `TextStyle` outside the theme. Theme is runtime-switchable via `tunerThemeProvider`.
@@ -150,7 +154,7 @@ All core features are shipped:
 - **Reference tone playback**: 8-layer harp acoustic synthesis in `TonePlayerService`; tones are precomputed and cached when entering reference mode
 - **Microphone permission**: `permission_handler` via a custom iOS method channel (`com.harptuner/mic_permission`) and Android manifest
 - **Reference mode**: tap a string to hear it and tune to it; gauge shows cents relative to that string
-- **Settings**: preferFlats, showOctave, A4 calibration (430–450 Hz), lever string count (19–40) and lowest/highest string, theme, language, showTuningReminder
+- **Settings**: preferFlats, chromaticOctave (Scientific octave numbers), A4 calibration (430–450 Hz), lever string count (19–40) and lowest/highest string, theme, language, showTuningReminder
 - **Wood themes** (Maple, Spruce, Mahogany, Walnut): Maple is the default for new installs only. See "Themes" above.
 - **Store screenshots**: `tool/store_screenshots/generate.sh [locales…]` renders the real `TunerScreen` at App Store (6.9", 6.5", iPad 13") and Play (1080×1920) sizes into `store/screenshots/`. Needs `pip install pillow`; fonts are downloaded on first run.
 - **Tuning reminder**: on mic start, a floating snackbar prompts pedal harp users to set pedals to flat and lever harp users to disengage levers. Dismissed via "Got it" or mic stop. Toggle in settings (`showTuningReminder`, persisted via SharedPreferences key `tuner_show_tuning_reminder`).
