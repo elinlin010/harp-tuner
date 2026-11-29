@@ -101,6 +101,37 @@ void main() {
 //     });
 //   });
 
+  // ── Instrument switches keep per-mode choices ────────────────────────────
+
+  group('TunerNotifier.setSelectedHarp keeps note-display choices', () {
+    test('picking a harp keeps the no-instrument flats choice', () async {
+      SharedPreferences.setMockInitialValues(
+          {'tuner_harp_type': 'none', 'tuner_prefer_flats': false});
+      final c = _container();
+      c.read(tunerProvider);
+      await Future.delayed(const Duration(milliseconds: 20));
+      final n = c.read(tunerProvider.notifier);
+      expect(c.read(tunerProvider).preferFlats, isFalse);
+      await n.setSelectedHarp(HarpType.leverHarp);
+      await n.setSelectedHarp(null);
+      expect(c.read(tunerProvider).preferFlats, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tuner_prefer_flats'), isFalse);
+    });
+
+    test('switching to no instrument keeps the harp octave choice', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = _container();
+      c.read(tunerProvider);
+      await Future.delayed(const Duration(milliseconds: 20));
+      final n = c.read(tunerProvider.notifier);
+      await n.toggleChromaticOctave(); // harp register
+      await n.setSelectedHarp(null);
+      await n.setSelectedHarp(HarpType.pedalHarp);
+      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+    });
+  });
+
   // ── toggleChromaticOctave ────────────────────────────────────────────────
 
   group('TunerNotifier.toggleChromaticOctave', () {

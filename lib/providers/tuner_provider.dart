@@ -706,8 +706,11 @@ class TunerNotifier extends Notifier<TunerState> {
         isPlayingTone: false,
       );
     } else {
-      // Harp selected — always enable preferFlats (B♭ convention)
-      state = state.copyWith(selectedHarp: harp, preferFlats: true);
+      // Harps always show flats (B♭ convention) — their note names come from
+      // the string labels, which never read preferFlats. So the user's
+      // no-instrument choice is left as is, not overwritten, and comes back
+      // when they switch to no instrument again.
+      state = state.copyWith(selectedHarp: harp);
       // If already in reference mode, precompute tones for the new harp.
       if (state.tunerMode == TunerMode.reference) _precomputeHarpTones(harp);
     }
@@ -717,7 +720,6 @@ class TunerNotifier extends Notifier<TunerState> {
         await _prefs!.setString(_kHarpTypeKey, _kHarpTypeNone);
       } else {
         await _prefs!.setString(_kHarpTypeKey, harp.name);
-        await _prefs!.setBool(_kPreferFlatsKey, true);
       }
     } catch (e) {
       debugPrint('TunerNotifier: failed to save harpType: $e');

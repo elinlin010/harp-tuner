@@ -708,9 +708,10 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
           _hPad(_SheetSwitchRow(
             label: l10n.settingsChromaticOctaveToggle,
             subtitle: l10n.settingsChromaticOctaveHint,
-            // Only meaningful with a harp (no instrument has no harp register
-            // and the gauge is always chromatic), so it shows off and locked.
-            value: tuner.selectedHarp == null ? false : tuner.chromaticOctave,
+            // Only a choice with a harp. With no instrument there is no harp
+            // register: the gauge is always chromatic, so the locked switch
+            // shows on — like Always show flats, which shows on with a harp.
+            value: tuner.selectedHarp == null ? true : tuner.chromaticOctave,
             disabled: tuner.selectedHarp == null,
             onToggle: () =>
                 ref.read(tunerProvider.notifier).toggleChromaticOctave(),

@@ -268,7 +268,7 @@ void main() {
       expect(stateOf(tester).chromaticOctave, isFalse);
     });
 
-    testWidgets('settings toggle is off and locked with no instrument',
+    testWidgets('settings toggle is on and locked with no instrument',
         (tester) async {
       await tester.pumpWidget(_screenWith(_NoHarpNotifier.new));
       await openOctaveToggle(tester);
@@ -278,7 +278,7 @@ void main() {
             (w) => w.runtimeType.toString() == '_SheetSwitchRow'),
       );
       expect((row.evaluate().first.widget as dynamic).disabled, isTrue);
-      expect((row.evaluate().first.widget as dynamic).value, isFalse);
+      expect((row.evaluate().first.widget as dynamic).value, isTrue);
       final before = stateOf(tester).chromaticOctave;
       await tester.tap(find.text('Scientific octave numbers'),
           warnIfMissed: false);
