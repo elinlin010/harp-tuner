@@ -10,8 +10,6 @@
   "settingsChromaticOctaveToggle": "Wissenschaftliche Oktavzahlen",
   "settingsChromaticOctaveHint": "z.B. A♭4 statt Harfenregister 3A♭",
   "settingsOctaveNumberLabel": "Oktavnummer",
-  "settingsShowOctaveToggle": "Oktavnummer anzeigen",
-  "settingsShowOctaveHint": "z.B. A4 statt A",
   "settingsA4CalibLabel": "A4-Referenz",
   "settingsA4CalibStandard": "Auf 440 Hz zurücksetzen",
   "harpTypeLapHarp": "Schoßharfe",

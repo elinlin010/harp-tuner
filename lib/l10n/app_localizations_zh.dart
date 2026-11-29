@@ -39,12 +39,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsOctaveNumberLabel => '八度音';
 
   @override
-  String get settingsShowOctaveToggle => '顯示八度音號碼';
-
-  @override
-  String get settingsShowOctaveHint => '例：A4 而非 A';
-
-  @override
   String get settingsA4CalibLabel => 'A4 基準音';
 
   @override
@@ -265,12 +259,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsOctaveNumberLabel => '八度音';
-
-  @override
-  String get settingsShowOctaveToggle => '顯示八度音號碼';
-
-  @override
-  String get settingsShowOctaveHint => '例：A4 而非 A';
 
   @override
   String get settingsA4CalibLabel => 'A4 基準音';
