@@ -47,6 +47,10 @@ By hand:
 If one store fails, fix the cause and run the workflow again with
 `platforms` set to only that store.
 
+To ship an older version that `main` has moved past, run the workflow on a
+`release/<version>` branch cut from that commit, with the release tooling and
+notes added. `/release` knows how.
+
 Release notes go to every store listing language that matches a note
 (`en` → en-US, en-GB; `zh_TW` → zh-TW, zh-Hant; `zh` → zh-CN, zh-Hans). A
 note never adds a new language to a listing.

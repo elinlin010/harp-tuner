@@ -141,7 +141,7 @@ paste keys, certificates or passwords into the chat.
     Android only / iOS only / not now. Earlier approval in the conversation
     does not count.
 
-13. **Start the workflow** on `main` with input `platforms` = `both`,
+13. **Start the workflow** on `main` (or the `release/*` branch) with input `platforms` = `both`,
     `android` or `ios`, and `ios_build` when step 11 picked a build. Use
     whichever you have:
     - GitHub MCP tool `actions_run_trigger` (method `run_workflow`, workflow
@@ -183,4 +183,15 @@ paste keys, certificates or passwords into the chat.
 - Don't upload from this machine, and don't add store credentials to the repo.
 - Don't change `PLAY_ROLLOUT`, phased release or the track unless the user asks.
 - Don't skip or disable tests or the notes check to get a release through.
-- Don't reuse a build number, and don't release from a branch other than `main`.
+- Don't reuse a build number, and don't release from a branch other than `main`
+  unless the user asks to ship an older commit (see below).
+
+## Shipping an older commit (main has moved on)
+
+To ship a version main has already passed (e.g. what's live on one store
+to the other), cut `release/<version>` from the commit that has that app
+code, copy in the release tooling from main (`.github/workflows/release.yml`,
+`fastlane/`, `Gemfile`, `Gemfile.lock`, `tool/release/`), add
+`store/release_notes/<build>/`, push the branch (with the user's OK), and run
+the workflow with that branch as the ref. The workflow accepts `main` and
+`release/*`. The tag and GitHub Release point at the release branch commit.
