@@ -10,8 +10,6 @@
   "settingsChromaticOctaveToggle": "Octaves en notation scientifique",
   "settingsChromaticOctaveHint": "ex. A♭4 au lieu du registre de harpe 3A♭",
   "settingsOctaveNumberLabel": "Numéro d'octave",
-  "settingsShowOctaveToggle": "Afficher l'octave",
-  "settingsShowOctaveHint": "ex. A4 au lieu de A",
   "settingsA4CalibLabel": "Référence A4",
   "settingsA4CalibStandard": "Réinitialiser à 440 Hz",
   "harpTypeLapHarp": "Harpe de voyage",

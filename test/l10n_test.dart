@@ -16,8 +16,6 @@ void _allKeys(AppLocalizations l) {
   expect(l.settingsAlwaysShowFlatsToggle, isNotEmpty);
   expect(l.settingsAlwaysShowFlatsHint, isNotEmpty);
   expect(l.settingsOctaveNumberLabel, isNotEmpty);
-  expect(l.settingsShowOctaveToggle, isNotEmpty);
-  expect(l.settingsShowOctaveHint, isNotEmpty);
   expect(l.settingsA4CalibLabel, isNotEmpty);
   expect(l.settingsA4CalibStandard, isNotEmpty);
   expect(l.harpTypeLapHarp, isNotEmpty);

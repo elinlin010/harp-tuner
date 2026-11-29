@@ -165,18 +165,6 @@ abstract class AppLocalizations {
   /// **'Octave number'**
   String get settingsOctaveNumberLabel;
 
-  /// No description provided for @settingsShowOctaveToggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Show octave number'**
-  String get settingsShowOctaveToggle;
-
-  /// No description provided for @settingsShowOctaveHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. A4 instead of A'**
-  String get settingsShowOctaveHint;
-
   /// No description provided for @settingsA4CalibLabel.
   ///
   /// In en, this message translates to:

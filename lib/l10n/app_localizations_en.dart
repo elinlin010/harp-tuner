@@ -40,12 +40,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOctaveNumberLabel => 'Octave number';
 
   @override
-  String get settingsShowOctaveToggle => 'Show octave number';
-
-  @override
-  String get settingsShowOctaveHint => 'e.g. A4 instead of A';
-
-  @override
   String get settingsA4CalibLabel => 'A4 Reference';
 
   @override
