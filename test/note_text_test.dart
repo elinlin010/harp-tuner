@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/widgets/note_text.dart';
 
@@ -11,6 +12,26 @@ Iterable<Text> _accidentalGlyphs(WidgetTester tester) => tester
     .where((t) => t.style?.fontFamily == NoteText.fontFamily);
 
 void main() {
+  testWidgets('text scale applies once, to flat and natural notes alike',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+        child: const Scaffold(
+          body: Column(children: [
+            NoteText('4G', style: TextStyle(fontSize: 20, height: 1)),
+            NoteText('3A♭', style: TextStyle(fontSize: 20, height: 1)),
+          ]),
+        ),
+      ),
+    ));
+    final natural = tester.getRect(find.text('4G'));
+    final flatWord = tester.getRect(find.byWidgetPredicate((w) =>
+        w is RichText && !w.softWrap && w.text.toPlainText() == '3A\uFFFC'));
+    expect(natural.height, closeTo(26, 0.5)); // 20 × 1.3
+    expect(flatWord.height, closeTo(natural.height, 0.5));
+  });
+
   testWidgets('a wrap never separates an accidental from its letter',
       (tester) async {
     const text = 'e.g. A♭4 instead of the harp register 3A♭';
@@ -65,11 +86,42 @@ void main() {
           ),
         ),
       );
+      final para = tester.renderObject<RenderParagraph>(
+          find.byType(RichText).first);
+      final origin = para.localToGlobal(Offset.zero);
+      final letter = (TextPainter(
+        text: const TextSpan(
+            text: 'C', style: TextStyle(fontSize: 100, height: 1)),
+        textDirection: TextDirection.ltr,
+      )..layout());
+      final sub = tester.getRect(find.text('5'));
+      // Right after the letter, one gap (0.03 em) in…
+      expect(sub.left, closeTo(origin.dx + letter.width + 3, 0.5));
+      // …and sitting on the letter's baseline.
+      final subPara = tester.renderObject<RenderParagraph>(find.text('5'));
       expect(
-        tester.getRect(find.text('5')).left,
-        greaterThan(tester.getRect(find.byType(RichText).first).left),
+        sub.top + subPara.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+        closeTo(origin.dy + para.computeDistanceToActualBaseline(TextBaseline.alphabetic), 0.5),
       );
-      expect(find.text('5'), findsOneWidget);
+      letter.dispose();
+    });
+
+    testWidgets('accidental box widens to fit a wide subscript',
+        (tester) async {
+      await tester.pumpWidget(_wrap(const NoteText(
+        'A♮',
+        style: TextStyle(fontSize: 100, height: 1),
+        subscript: '88',
+        subscriptScale: 0.8,
+      )));
+      final sub = tester.getRect(find.text('88'));
+      final box = tester.getRect(find
+          .ancestor(of: find.text('♮'), matching: find.byType(SizedBox))
+          .first);
+      // Ink (0.35 em × 58) is far narrower than "88" at 80px: the box widens
+      // to the subscript plus a gap each side, so it never overlaps on.
+      expect(box.width, closeTo(sub.width + 2 * 3, 0.5));
+      expect(sub.right, lessThanOrEqualTo(box.right + 0.5));
     });
 
     testWidgets('is part of the screen-reader label', (tester) async {

@@ -263,9 +263,14 @@ void main() {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await openOctaveToggle(tester);
       expect(stateOf(tester).chromaticOctave, isTrue);
+      var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect((gauge.octave, gauge.octaveIsRegister), (4, false));
       await tester.tap(find.text('Scientific octave numbers'));
       await tester.pump();
       expect(stateOf(tester).chromaticOctave, isFalse);
+      // The gauge behind the sheet switches to the harp register.
+      gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect((gauge.octave, gauge.octaveIsRegister), (3, true));
     });
 
     testWidgets('settings toggle is on and locked with no instrument',

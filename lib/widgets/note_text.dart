@@ -22,6 +22,11 @@ import 'package:flutter/material.dart';
 ///
 /// [style] is merged over the ambient [DefaultTextStyle], so it also follows
 /// an enclosing AnimatedDefaultTextStyle.
+///
+/// Text scaling: everything drawn inside a [WidgetSpan] (each accidental word,
+/// accidental glyph and subscript) uses [TextScaler.noScaling], because Flutter
+/// already scales a WidgetSpan's child by the ambient text scale. Scaling it
+/// again would draw flat notes larger than naturals under accessibility sizes.
 class NoteText extends StatelessWidget {
   final String text;
   final TextStyle? style;
@@ -35,6 +40,9 @@ class NoteText extends StatelessWidget {
 
   /// Subscript size relative to the surrounding text.
   final double subscriptScale;
+
+  /// Screen-reader label; defaults to [text] followed by [subscript].
+  final String? semanticsLabel;
 
   static const fontFamily = 'NoteAccidentals';
   static const defaultAccidentalScale = 0.58;
@@ -57,6 +65,7 @@ class NoteText extends StatelessWidget {
   static const _gap = 0.03;
 
   static final _accidental = RegExp('[♭♮♯]');
+  static final _word = RegExp(r'\S+|\s+');
 
   const NoteText(
     this.text, {
@@ -66,6 +75,7 @@ class NoteText extends StatelessWidget {
     this.accidentalScale = defaultAccidentalScale,
     this.subscript,
     this.subscriptScale = defaultSubscriptScale,
+    this.semanticsLabel,
   });
 
   @override
@@ -97,13 +107,14 @@ class NoteText extends StatelessWidget {
       final tp = TextPainter(
         text: TextSpan(text: sub, style: subStyle),
         textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
+        textScaler: TextScaler.noScaling, // drawn inside a WidgetSpan
       )..layout();
       subWidth = tp.width;
       subBaseline = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
       tp.dispose();
     }
-    Widget subText() => Text(sub!, style: subStyle);
+    Widget subText() =>
+        Text(sub!, style: subStyle, textScaler: TextScaler.noScaling);
 
     final matches = _accidental.allMatches(text).toList();
     final lastMatch = matches.isEmpty ? null : matches.last;
@@ -128,7 +139,8 @@ class NoteText extends StatelessWidget {
             Positioned(
               left: gap - left * acc,
               top: boxHeight - raise - _accAscentShare * acc,
-              child: Text(glyph, style: accStyle),
+              child: Text(glyph,
+                  style: accStyle, textScaler: TextScaler.noScaling),
             ),
             if (withSub)
               Positioned(
@@ -145,7 +157,7 @@ class NoteText extends StatelessWidget {
     // one unbreakable piece, so a wrap can only fall between words and never
     // leaves a lone ♭ at the start of a line. Words without one stay text.
     final spans = <InlineSpan>[];
-    for (final word in RegExp(r'\S+|\s+').allMatches(text)) {
+    for (final word in _word.allMatches(text)) {
       final wordMatches =
           matches.where((m) => m.start >= word.start && m.end <= word.end);
       if (wordMatches.isEmpty) {
@@ -180,6 +192,7 @@ class NoteText extends StatelessWidget {
           child: Text.rich(
             TextSpan(style: base, children: parts),
             softWrap: false,
+            textScaler: TextScaler.noScaling,
           ),
         ),
       );
@@ -200,7 +213,7 @@ class NoteText extends StatelessWidget {
 
     // Read as one label ("3A♭", "A♭4"), not as separate spans.
     return Semantics(
-      label: '$text${sub ?? ''}',
+      label: semanticsLabel ?? '$text${sub ?? ''}',
       child: ExcludeSemantics(
         child: Text.rich(
           TextSpan(style: base, children: spans),

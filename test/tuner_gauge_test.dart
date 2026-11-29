@@ -64,6 +64,42 @@ void main() {
       expect(find.text('5'), findsOneWidget);
     });
 
+    testWidgets('a harp register is read as the rail name, not a pitch',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 500,
+            child: TunerGauge(
+              cents: 0,
+              noteName: '3A♭',
+              octave: 3,
+              octaveIsRegister: true,
+              isListening: true,
+              theme: TunerThemes.linen,
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel('3A♭'), findsOneWidget);
+      expect(find.bySemanticsLabel('A♭3'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a chromatic octave is read after the note', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_gauge(cents: 0, noteName: '3A♭', octave: 4));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel('A♭4'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('no octave text when none is available', (tester) async {
       await tester.pumpWidget(_gauge(cents: 0, noteName: 'C'));
       await tester.pump(const Duration(milliseconds: 400));

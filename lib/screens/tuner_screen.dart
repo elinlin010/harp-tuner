@@ -392,6 +392,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                   cents: tuner.cents,
                   noteName: noteName,
                   octave: noteOctave,
+                  octaveIsRegister:
+                      noteOctave != null && !tuner.chromaticOctave,
                   isListening: tuner.isListening,
                   isStale: tuner.isStale,
                   theme: theme,

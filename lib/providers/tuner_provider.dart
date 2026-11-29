@@ -537,7 +537,9 @@ class TunerNotifier extends Notifier<TunerState> {
 
   // ── Settings ────────────────────────────────────────────────────────────────
 
-// Disabled: the gauge always shows the chromatic octave, so this toggle is unused. Re-enable with a settings row (l10n.settingsShowOctaveToggle) if users ask to hide it.
+// Disabled: the gauge always shows an octave number (chromatic or harp
+// register, chosen by chromaticOctave / toggleChromaticOctave), so this
+// show/hide toggle and the showOctave field it drives are unused.
 //   Future<void> toggleShowOctave() async {
 //     final newVal = !state.showOctave;
 //     state = state.copyWith(showOctave: newVal);
