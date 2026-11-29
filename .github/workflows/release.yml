@@ -42,6 +42,7 @@ jobs:
       build: ${{ steps.version.outputs.build }}
       android: ${{ steps.version.outputs.android }}
       ios: ${{ steps.version.outputs.ios }}
+      flutter: ${{ steps.version.outputs.flutter }}
     steps:
       - uses: actions/checkout@v4
 
@@ -74,6 +75,13 @@ jobs:
               echo "::error::v$version is already tagged, so it was already released. Bump the version first."; exit 1
             fi
           fi
+          # Build with the Flutter version the App Store builds use (Xcode Cloud
+          # pins it in ci_post_clone.sh), not whatever "stable" is today: a newer
+          # Flutter can refuse an older commit's Gradle setup.
+          flutter=$(sed -n 's/^FLUTTER_VERSION="\(.*\)"/\1/p' ios/ci_scripts/ci_post_clone.sh)
+          if [ -z "$flutter" ]; then
+            echo "::error::No FLUTTER_VERSION in ios/ci_scripts/ci_post_clone.sh"; exit 1
+          fi
           case "$PLATFORMS" in
             both)    android=true;  ios=true ;;
             android) android=true;  ios=false ;;
@@ -84,12 +92,14 @@ jobs:
             echo "build=$build"
             echo "android=$android"
             echo "ios=$ios"
+            echo "flutter=$flutter"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing $version ($build) — Android: $android, iOS: $ios"
+          echo "Releasing $version ($build) with Flutter $flutter — Android: $android, iOS: $ios"
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ steps.version.outputs.flutter }}
           cache: true
       - name: Check store release notes
         run: dart tool/release/check_release_notes.dart "${{ steps.version.outputs.build }}"
@@ -113,6 +123,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ needs.prepare.outputs.flutter }}
           cache: true
       - uses: ruby/setup-ruby@v1
         with:
@@ -169,6 +180,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ needs.prepare.outputs.flutter }}
           cache: true
       - uses: ruby/setup-ruby@v1
         with:
