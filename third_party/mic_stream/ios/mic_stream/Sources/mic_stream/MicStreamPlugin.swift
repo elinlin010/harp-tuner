@@ -24,10 +24,20 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
     var actualBitDepth:UInt32?; // this is the actual hardware bit-depth
     var AUDIO_SOURCE:AudioSource = AudioSource.DEFAULT;
     var BUFFER_SIZE = 4096;
+    // Read and written on the main thread only (onListen/onCancel run there,
+    // and captureOutput hops to main before touching it).
     var eventSink:FlutterEventSink?;
-    var session : AVCaptureSession!
-    var audioSession: AVAudioSession!
+    var session : AVCaptureSession?
+    var audioSession: AVAudioSession?
     var oldAudioSessionCategory: AVAudioSession.Category?
+    // Harpie patch: AVCaptureSession start/stop run here, in order, off the
+    // main thread (Apple: startRunning() blocks; don't call it on main).
+    private let sessionQueue = DispatchQueue(label: "aaron.code.com/mic_stream.session")
+    // Harpie patch: sample buffers MUST be delivered on a serial queue. The
+    // original code passed DispatchQueue.global() (concurrent), so buffers
+    // could be processed on several threads at once, racing on this object
+    // and calling the Flutter event sink concurrently from background threads.
+    private let sampleQueue = DispatchQueue(label: "aaron.code.com/mic_stream.samples")
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
@@ -38,10 +48,16 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
                 result(self.actualBitDepth)
                 break;
             case "getBufferSize":
-                result(Int(self.audioSession.ioBufferDuration*self.audioSession.sampleRate))//calculate the true buffer size
+                // Harpie patch: audioSession is nil until capture starts.
+                guard let audioSession = self.audioSession else {
+                    result(nil)
+                    break
+                }
+                result(Int(audioSession.ioBufferDuration*audioSession.sampleRate))//calculate the true buffer size
                 break;
             case "clean":
-                onCancel(withArguments: nil)
+                _ = onCancel(withArguments: nil)
+                result(nil)
                 break;
             default:
                 result(FlutterMethodNotImplemented)
@@ -49,11 +65,26 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
     }
     
     public func onCancel(withArguments arguments:Any?) -> FlutterError?  {
-        self.session?.stopRunning()
-        if let category = oldAudioSessionCategory {
-            try? audioSession.setCategory(category)
+        // Harpie patch: drop the sink first so buffers still in flight are
+        // discarded, then stop the session on its queue.
+        self.eventSink = nil
+        stopSession()
+        // Restore the category after the session has stopped (same queue),
+        // as the original did synchronously.
+        if let category = oldAudioSessionCategory, let audioSession = self.audioSession {
+            sessionQueue.async {
+                try? audioSession.setCategory(category)
+            }
         }
         return nil
+    }
+
+    private func stopSession() {
+        guard let old = self.session else { return }
+        self.session = nil
+        sessionQueue.async {
+            old.stopRunning()
+        }
     }
 
     public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
@@ -101,16 +132,26 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
     
     func startCapture() {
     
+        // Harpie patch: a second onListen without onCancel must not leave the
+        // previous session running.
+        stopSession()
         if let audioCaptureDevice : AVCaptureDevice = AVCaptureDevice.default(for:AVMediaType.audio) {
 
-            self.session = AVCaptureSession()
-            self.audioSession = AVAudioSession.sharedInstance()
+            let session = AVCaptureSession()
+            let audioSession = AVAudioSession.sharedInstance()
+            self.session = session
+            self.audioSession = audioSession
+            var locked = false
+            defer {
+                if locked { audioCaptureDevice.unlockForConfiguration() }
+            }
             do {
                 //magic word
                 //This will allow developers to specify sample rates, etc.
                 try session.automaticallyConfiguresApplicationAudioSession = false
                 
                 try audioCaptureDevice.lockForConfiguration()
+                locked = true
 
                 oldAudioSessionCategory = audioSession.category
 
@@ -141,9 +182,10 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
                 
                 
                 audioCaptureDevice.unlockForConfiguration()
+                locked = false
 
-                if(self.session.canAddInput(audioInput)){
-                    self.session.addInput(audioInput)
+                if(session.canAddInput(audioInput)){
+                    session.addInput(audioInput)
                 }
                 
                 // neither does setting AVLinearPCMBitDepthKey on audioOutput.audioSettings (unavailable on iOS)
@@ -151,20 +193,23 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
                 // try AVAudioSession.sharedInstance().setPreferredOutputNumberOfChannels(numChannels)
                 
                 let audioOutput = AVCaptureAudioDataOutput()
-                audioOutput.setSampleBufferDelegate(self, queue: DispatchQueue.global())
+                audioOutput.setSampleBufferDelegate(self, queue: sampleQueue)
               
-                if(self.session.canAddOutput(audioOutput)){
-                    self.session.addOutput(audioOutput)
+                if(session.canAddOutput(audioOutput)){
+                    session.addOutput(audioOutput)
                 }
 
-                DispatchQueue.main.async {
-                    self.session.startRunning()
+                sessionQueue.async {
+                    session.startRunning()
                 }
             } catch let e {
                 // print("Error encountered starting audio capture, see details for more information.")
                 // print(e)
                 
-                self.eventSink!(FlutterError(code: "-3", message: "Error encountered starting audio capture, see details for more information.", details:e))
+                // Harpie patch: details must be codec-encodable; passing the raw
+                // Swift Error made the standard codec raise an exception.
+                self.session = nil
+                self.eventSink?(FlutterError(code: "-3", message: "Error encountered starting audio capture, see details for more information.", details:e.localizedDescription))
             }
         }
     }
@@ -194,16 +239,27 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
             return
         }
         
-        if(self.actualSampleRate == nil) {
-            let fd = CMSampleBufferGetFormatDescription(sampleBuffer)
-            let asbd:UnsafePointer<AudioStreamBasicDescription>? = CMAudioFormatDescriptionGetStreamBasicDescription(fd!)
-            self.actualSampleRate = asbd?.pointee.mSampleRate
-            self.actualBitDepth = asbd?.pointee.mBitsPerChannel
+        var sampleRate: Float64? = nil
+        var bitDepth: UInt32? = nil
+        if let fd = CMSampleBufferGetFormatDescription(sampleBuffer),
+           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd) {
+            sampleRate = asbd.pointee.mSampleRate
+            bitDepth = asbd.pointee.mBitsPerChannel
         }
-        //print(actualSampleRate)
-        //print(audioSession.sampleRate)
-        let data = Data(bytesNoCopy: audioBufferList.mBuffers.mData!, count: Int(audioBufferList.mBuffers.mDataByteSize), deallocator: .none)
-        
-        self.eventSink!(FlutterStandardTypedData(bytes: data))
+        // Harpie patch: copy the samples. The original wrapped the block
+        // buffer's memory without copying (bytesNoCopy), and `buffer` is
+        // released when this function returns.
+        let data = Data(bytes: audioBufferList.mBuffers.mData!, count: Int(audioBufferList.mBuffers.mDataByteSize))
+
+        // Harpie patch: Flutter platform channels must be used from the main
+        // (platform) thread. The original called the sink straight from the
+        // capture queue (and force-unwrapped it).
+        DispatchQueue.main.async {
+            if self.actualSampleRate == nil, let sampleRate = sampleRate {
+                self.actualSampleRate = sampleRate
+                self.actualBitDepth = bitDepth
+            }
+            self.eventSink?(FlutterStandardTypedData(bytes: data))
+        }
     }
 }
