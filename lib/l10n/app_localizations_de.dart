@@ -39,12 +39,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsOctaveNumberLabel => 'Oktavnummer';
 
   @override
-  String get settingsShowOctaveToggle => 'Oktavnummer anzeigen';
-
-  @override
-  String get settingsShowOctaveHint => 'z.B. A4 statt A';
-
-  @override
   String get settingsA4CalibLabel => 'A4-Referenz';
 
   @override

@@ -10,8 +10,6 @@
   "settingsChromaticOctaveToggle": "Scientific octave numbers",
   "settingsChromaticOctaveHint": "e.g. A♭4 instead of the harp register 3A♭",
   "settingsOctaveNumberLabel": "Octave number",
-  "settingsShowOctaveToggle": "Show octave number",
-  "settingsShowOctaveHint": "e.g. A4 instead of A",
   "settingsA4CalibLabel": "A4 Reference",
   "settingsA4CalibStandard": "Reset to 440 Hz",
   "harpTypeLapHarp": "Lap Harp",

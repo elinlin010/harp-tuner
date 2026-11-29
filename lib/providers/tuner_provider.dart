@@ -29,7 +29,6 @@ class TunerState {
   final bool isListening;
   final bool permissionDenied;
   final bool preferFlats;
-  final bool showOctave;
   /// Gauge octave numbering with a harp selected: `true` (default) =
   /// chromatic / scientific pitch ("A♭₄" for string 3A♭); `false` = harp
   /// register, as on the string rail ("A♭₃"). Saved once the user changes it.
@@ -55,7 +54,6 @@ class TunerState {
     this.isListening = false,
     this.permissionDenied = false,
     this.preferFlats = false,
-    this.showOctave = false,
     this.chromaticOctave = true,
     this.a4Hz = 440,
     this.leverStringCount = 34,
@@ -76,7 +74,6 @@ class TunerState {
     bool? isListening,
     bool? permissionDenied,
     bool? preferFlats,
-    bool? showOctave,
     bool? chromaticOctave,
     int? a4Hz,
     int? leverStringCount,
@@ -101,7 +98,6 @@ class TunerState {
       isListening: isListening ?? this.isListening,
       permissionDenied: permissionDenied ?? this.permissionDenied,
       preferFlats: preferFlats ?? this.preferFlats,
-      showOctave: showOctave ?? this.showOctave,
       chromaticOctave: chromaticOctave ?? this.chromaticOctave,
       a4Hz: a4Hz ?? this.a4Hz,
       leverStringCount: leverStringCount ?? this.leverStringCount,
@@ -170,7 +166,6 @@ class TunerNotifier extends Notifier<TunerState> {
 
   static const _kA4HzKey              = 'tuner_a4_hz';
   static const _kPreferFlatsKey       = 'tuner_prefer_flats';
-  static const _kShowOctaveKey        = 'tuner_show_octave';
   static const _kChromaticOctaveKey   = 'tuner_chromatic_octave';
   static const _kHarpTypeKey          = 'tuner_harp_type';
   // Stored under _kHarpTypeKey when the user picks "None". A missing key
@@ -262,7 +257,6 @@ class TunerNotifier extends Notifier<TunerState> {
       _prefs = await SharedPreferences.getInstance();
       final savedA4             = _prefs!.getInt(_kA4HzKey);
       final savedFlats          = _prefs!.getBool(_kPreferFlatsKey);
-      final savedOctave         = _prefs!.getBool(_kShowOctaveKey);
       final savedChromatic      = _prefs!.getBool(_kChromaticOctaveKey);
       final savedHarpType       = _prefs!.getString(_kHarpTypeKey);
       final savedLeverCount     = _prefs!.getInt(_kLeverStringCountKey);
@@ -281,7 +275,6 @@ class TunerNotifier extends Notifier<TunerState> {
       state = state.copyWith(
         a4Hz: savedA4 != null ? savedA4.clamp(_kA4HzMin, _kA4HzMax) : state.a4Hz,
         preferFlats: savedFlats ?? state.preferFlats,
-        showOctave: savedOctave ?? state.showOctave,
         chromaticOctave: savedChromatic ?? state.chromaticOctave,
         selectedHarp: harpType,
         clearSelectedHarp: harpType == null,
@@ -536,20 +529,6 @@ class TunerNotifier extends Notifier<TunerState> {
   }
 
   // ── Settings ────────────────────────────────────────────────────────────────
-
-// Disabled: the gauge always shows an octave number (chromatic or harp
-// register, chosen by chromaticOctave / toggleChromaticOctave), so this
-// show/hide toggle and the showOctave field it drives are unused.
-//   Future<void> toggleShowOctave() async {
-//     final newVal = !state.showOctave;
-//     state = state.copyWith(showOctave: newVal);
-//     try {
-//       _prefs ??= await SharedPreferences.getInstance();
-//       await _prefs!.setBool(_kShowOctaveKey, newVal);
-//     } catch (e) {
-//       debugPrint('TunerNotifier: failed to save showOctave: $e');
-//     }
-//   }
 
   Future<void> togglePreferFlats() async {
     final newPreferFlats = !state.preferFlats;

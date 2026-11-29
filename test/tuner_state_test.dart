@@ -16,9 +16,6 @@ void main() {
     test('preferFlats defaults to false', () {
       expect(const TunerState().preferFlats, false);
     });
-    test('showOctave defaults to false', () {
-      expect(const TunerState().showOctave, false);
-    });
     test('a4Hz defaults to 440', () {
       expect(const TunerState().a4Hz, 440);
     });
@@ -71,10 +68,6 @@ void main() {
     test('preferFlats toggles correctly', () {
       final s = const TunerState().copyWith(preferFlats: true);
       expect(s.preferFlats, true);
-    });
-    test('showOctave toggles correctly', () {
-      final s = const TunerState().copyWith(showOctave: true);
-      expect(s.showOctave, true);
     });
     test('isPlayingTone toggles correctly', () {
       final s = const TunerState().copyWith(isPlayingTone: true);
