@@ -1,5 +1,7 @@
 # Publishes the version in pubspec.yaml to Google Play (production, all users)
 # and the App Store (submitted for review, released automatically on approval).
+# When store/screenshots/ changed since the last release tag, it also replaces
+# the store screenshots (input `screenshots` overrides: always / never).
 #
 # Start it either way:
 #   - Actions → Release → Run workflow (on main, or on a release/* branch to
@@ -19,6 +21,11 @@ on:
         type: choice
         options: [both, android, ios]
         default: both
+      screenshots:
+        description: Upload store/screenshots (auto = only if they changed since the last release)
+        type: choice
+        options: [auto, always, never]
+        default: auto
 
 concurrency:
   group: release
@@ -43,8 +50,11 @@ jobs:
       android: ${{ steps.version.outputs.android }}
       ios: ${{ steps.version.outputs.ios }}
       flutter: ${{ steps.version.outputs.flutter }}
+      screenshots: ${{ steps.screenshots.outputs.upload }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, to see whether screenshots changed since the last release
 
       - name: Read and check the version
         id: version
@@ -95,6 +105,32 @@ jobs:
             echo "flutter=$flutter"
           } >> "$GITHUB_OUTPUT"
           echo "Releasing $version ($build) with Flutter $flutter — Android: $android, iOS: $ios"
+
+      - name: Decide whether to upload screenshots
+        id: screenshots
+        env:
+          MODE: ${{ inputs.screenshots || 'auto' }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          previous=$(git tag -l 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -1 || true)
+          case "$MODE" in
+            always) upload=true ;;
+            never)  upload=false ;;
+            *)
+              if [ -z "$previous" ]; then
+                upload=false
+                echo "::notice::No earlier release tag, so screenshots are not uploaded. Run with screenshots=always to upload them."
+              elif git diff --quiet "$previous" HEAD -- store/screenshots; then
+                upload=false
+                echo "Screenshots unchanged since $previous"
+              else
+                upload=true
+                echo "Screenshots changed since $previous:"
+                git diff --stat "$previous" HEAD -- store/screenshots
+              fi ;;
+          esac
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+          echo "Upload screenshots: $upload"
 
       - uses: subosito/flutter-action@v2
         with:
@@ -156,6 +192,7 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_ROLLOUT: ${{ vars.PLAY_ROLLOUT }}
+          UPLOAD_SCREENSHOTS: ${{ needs.prepare.outputs.screenshots }}
         run: bundle exec fastlane android release
 
       - uses: actions/upload-artifact@v4
@@ -226,6 +263,7 @@ jobs:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+          UPLOAD_SCREENSHOTS: ${{ needs.prepare.outputs.screenshots }}
         run: bundle exec fastlane ios release
 
       - uses: actions/upload-artifact@v4

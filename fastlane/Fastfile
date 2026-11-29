@@ -7,6 +7,11 @@
 # Version and build number come from pubspec.yaml. Release notes come from
 # store/release_notes/<build>/<app locale>.txt and are uploaded only for the
 # languages the store listing already has (see release_notes_for).
+#
+# With UPLOAD_SCREENSHOTS=true (the workflow sets it when store/screenshots/
+# changed since the last release), the screenshots in
+# store/screenshots/<device>/<app locale>/ replace the store's, again only for
+# listing languages that already exist (see screenshots_for).
 
 require 'fileutils'
 require 'tmpdir'
@@ -17,6 +22,9 @@ PACKAGE_NAME = 'com.career010.harpie'
 BUNDLE_ID = 'com.career010.harpie'
 REPO_ROOT = File.expand_path('..', __dir__)
 NOTES_DIR = File.join(REPO_ROOT, 'store', 'release_notes')
+SHOTS_DIR = File.join(REPO_ROOT, 'store', 'screenshots')
+ANDROID_SHOT_DEVICES = %w[android_phone].freeze
+IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
 
 # [version name, build number] from pubspec.yaml, e.g. ["1.5.1", "35"].
 def pubspec_version
@@ -59,6 +67,25 @@ def release_notes_for(build, listed, store_name)
   notes
 end
 
+def upload_screenshots?
+  ENV['UPLOAD_SCREENSHOTS'].to_s.strip == 'true'
+end
+
+# { listing language => [png paths in upload order] }. A language gets
+# screenshots only when every device folder has them for its app locale, so
+# an upload never leaves one device size empty. Other languages keep the
+# screenshots the store already has.
+def screenshots_for(devices, listed, store_name)
+  shots = listed.each_with_object({}) do |locale, out|
+    per_device = devices.map { |d| Dir[File.join(SHOTS_DIR, d, app_locale_for(locale), '*.png')].sort }
+    out[locale] = per_device.flatten if per_device.all?(&:any?)
+  end
+  UI.message("#{store_name} screenshots to replace: #{shots.keys.sort.join(', ')}")
+  kept = listed - shots.keys
+  UI.important("#{store_name}: keeping the current screenshots for #{kept.sort.join(', ')}") unless kept.empty?
+  shots
+end
+
 platform :android do
   desc 'Upload the release AAB to the Play production track'
   lane :release do
@@ -85,6 +112,15 @@ platform :android do
       File.write(path, text)
     end
 
+    # ... and <metadata_path>/<locale>/images/phoneScreenshots/*.png; it
+    # replaces the listing's phone screenshots for each language it finds.
+    shots = upload_screenshots? ? screenshots_for(ANDROID_SHOT_DEVICES, notes.keys, 'Google Play') : {}
+    shots.each do |locale, paths|
+      dir = File.join(metadata, locale, 'images', 'phoneScreenshots')
+      FileUtils.mkdir_p(dir)
+      paths.each { |path| FileUtils.cp(path, dir) }
+    end
+
     # PLAY_ROLLOUT (repo variable) unset or 1 = everyone; 0.2 = staged 20%.
     rollout = ENV['PLAY_ROLLOUT'].to_s.strip
     staged = !rollout.empty? && rollout.to_f < 1.0
@@ -102,7 +138,7 @@ platform :android do
       skip_upload_metadata: true,
       skip_upload_changelogs: false,
       skip_upload_images: true,
-      skip_upload_screenshots: true
+      skip_upload_screenshots: shots.empty?
     )
   end
 end
@@ -132,6 +168,19 @@ platform :ios do
     listed = live ? live.get_app_store_version_localizations.map(&:locale) : []
     notes = release_notes_for(build, listed, 'App Store')
 
+    # deliver reads <screenshots_path>/<locale>/*.png, tells the display size
+    # from the pixel size, and orders each size by file name.
+    shots = upload_screenshots? ? screenshots_for(IOS_SHOT_DEVICES, listed, 'App Store') : {}
+    shots_dir = Dir.mktmpdir('asc-screenshots')
+    shots.each do |locale, paths|
+      dir = File.join(shots_dir, locale)
+      FileUtils.mkdir_p(dir)
+      paths.each do |path|
+        device = File.basename(File.dirname(File.dirname(path)))
+        FileUtils.cp(path, File.join(dir, "#{device}__#{File.basename(path)}"))
+      end
+    end
+
     # Upload and wait until App Store Connect has processed the build.
     upload_to_testflight(
       api_key: api_key,
@@ -146,7 +195,9 @@ platform :ios do
       app_version: name,
       build_number: build,
       skip_binary_upload: true,
-      skip_screenshots: true,
+      skip_screenshots: shots.empty?,
+      screenshots_path: shots_dir,
+      overwrite_screenshots: true, # replaces every size for the languages in shots_dir
       metadata_path: Dir.mktmpdir('asc-metadata'), # empty: only the notes below are sent
       release_notes: notes,
       submit_for_review: true,

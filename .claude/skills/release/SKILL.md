@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release Harpie to Google Play and the App Store. Bumps the version, writes the store "What's New" in all 6 languages, runs the checks, opens the release PR, then starts the Release workflow that uploads to both stores. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
+description: Release Harpie to Google Play and the App Store. Bumps the version, writes the store "What's New" in all 6 languages, re-renders the store screenshots and keeps the ones that changed, runs the checks, opens the release PR, then starts the Release workflow that uploads to both stores. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
 ---
 
 # Release Harpie to the stores
@@ -18,6 +18,10 @@ What the workflow does with the version in `pubspec.yaml`:
 - **App Store:** uploads the IPA, waits for processing, **submits it for
   review** and sets it to **release automatically** once Apple approves it.
   There is no phased release.
+- **Screenshots:** if `store/screenshots/` changed since the last `v*` tag,
+  both stores' screenshots are replaced with the repo's, only for listing
+  languages that already exist and have a full set (today: en, zh_TW). The
+  run's `screenshots` input overrides this (`always` / `never`).
 - When every selected store has accepted the build, it tags `v<version>` and
   creates a GitHub Release.
 
@@ -72,7 +76,29 @@ paste keys, certificates or passwords into the chat.
       copy the labels from `lib/l10n/app_<locale>.arb`.
    7. Same content in every language; translate, don't rewrite.
 
-7. **Check.** Run, and fix anything that fails:
+7. **Screenshots.** Re-render them and keep only real changes:
+   ```bash
+   tool/store_screenshots/generate.sh en zh_TW
+   ```
+   ```bash
+   python3 tool/store_screenshots/compare.py
+   ```
+   - Render with the Flutter version in `ios/ci_scripts/ci_post_clone.sh`
+     (`FLUTTER=/path/to/flutter/bin/flutter`). Needs Pillow
+     (`pip install pillow`); fonts download on the first run.
+   - `compare.py` restores every screenshot that only differs by rendering
+     noise, so `git status store/screenshots` lists real changes only, and
+     writes before | after images to `build/store_screenshots/compare/`.
+   - **None changed:** skip to step 8.
+   - **Some changed:** open each before | after image yourself. Check every
+     scene still shows what `store/screenshots/README.md` says (nothing cut
+     off, no overflow, the right theme). If a scene looks wrong, stop and fix
+     the scene in `tool/store_screenshots/store_screenshots_test.dart` in its
+     own PR before releasing; never ship a broken screenshot. Otherwise show
+     the user the before | after images (send the files) together with the
+     notes in step 9.
+
+8. **Check.** Run, and fix anything that fails:
    ```bash
    dart tool/release/check_release_notes.dart
    ```
@@ -84,24 +110,28 @@ paste keys, certificates or passwords into the chat.
    ```
    Flutter may be at `../flutter/bin/flutter` if it isn't on PATH.
 
-8. **Show the user** the English note and the CHANGELOG entry, and ask for
-   approval before committing. Offer to show the other languages.
+9. **Show the user** the English note, the CHANGELOG entry and any changed
+   screenshots, and ask for approval before committing. Offer to show the
+   other languages.
 
-9. **Commit and open a PR.** One commit, `chore(release): v<version>`, holding
-   `VERSION`, `pubspec.yaml`, `CHANGELOG.md` and `store/release_notes/<build>/`.
+10. **Commit and open a PR.** One commit, `chore(release): v<version>`, holding
+   `VERSION`, `pubspec.yaml`, `CHANGELOG.md`, `store/release_notes/<build>/`
+   and any changed `store/screenshots/` files. Say in the PR description which
+   screenshots change: the workflow will upload them.
    Push to the branch your session must use (a cloud session names it in its
    instructions). Otherwise use `release/v<version>`. Open the PR against
    `main`. The Android workflow runs analyze and tests on it.
 
 ## Phase 2: publish (after the release PR is merged to main)
 
-10. **Confirm first, every time.** This step is public and can't be undone.
+11. **Confirm first, every time.** This step is public and can't be undone.
     Ask with AskUserQuestion: "Publish v<version> (build <build>) to all
     Google Play users and submit it for App Store review, released
-    automatically on approval?" Options: both stores / Android only / iOS
-    only / not now. Earlier approval in the conversation does not count.
+    automatically on approval?" If screenshots changed, add "and replace the
+    store screenshots for <languages>". Options: both stores / Android only /
+    iOS only / not now. Earlier approval in the conversation does not count.
 
-11. **Start the workflow** on `main` (or the `release/*` branch) with input `platforms` = `both`,
+12. **Start the workflow** on `main` (or the `release/*` branch) with input `platforms` = `both`,
     `android` or `ios`. Use whichever you have:
     - GitHub MCP tool `actions_run_trigger` (method `run_workflow`, workflow
       `release.yml`, ref `main`, inputs `{"platforms": "both"}`);
@@ -114,7 +144,7 @@ paste keys, certificates or passwords into the chat.
     Alternatively, pushing a `v<version>` tag on main starts the same workflow,
     for both stores.
 
-12. **Follow the run** until it finishes (`actions_list` / `actions_get`, or
+13. **Follow the run** until it finishes (`actions_list` / `actions_get`, or
     `gh run watch`). The iOS job takes the longest: it waits for App Store
     Connect to process the build.
     - The **prepare** job refuses if `VERSION` ≠ `pubspec.yaml`, the run isn't
@@ -128,15 +158,18 @@ paste keys, certificates or passwords into the chat.
     - Missing secrets or expired credentials: tell the user which secret, and
       point to `RELEASING.md`. Don't work around it.
 
-13. **Report:** the run link; Play: "rolling out to 100% after Google's
+14. **Report:** the run link; Play: "rolling out to 100% after Google's
     review" (or the staged %); App Store: "Waiting for Review, goes live
-    automatically when approved"; and the tag and GitHub Release.
+    automatically when approved"; whether screenshots were replaced (the
+    prepare job's "Decide whether to upload screenshots" step says); and the
+    tag and GitHub Release.
 
 ## Don'ts
 
 - Don't upload from this machine, and don't add store credentials to the repo.
 - Don't change `PLAY_ROLLOUT`, phased release or the track unless the user asks.
 - Don't skip or disable tests or the notes check to get a release through.
+- Don't commit screenshots you haven't looked at, or ones `compare.py` restored.
 - Don't reuse a build number, and don't release from a branch other than `main`
   unless the user asks to ship an older commit (see below).
 

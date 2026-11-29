@@ -31,6 +31,25 @@ By hand:
    git tag v1.5.1 && git push origin v1.5.1
    ```
 
+**Screenshots** go up automatically when `store/screenshots/` changed since
+the last `v*` tag: Google Play's phone screenshots and every App Store size are
+replaced, for listing languages that already exist and have a full set in the
+repo (today en and zh_TW; other languages keep what the store has). To refresh
+them, re-render and keep only real changes:
+
+```bash
+tool/store_screenshots/generate.sh en zh_TW
+```
+```bash
+python3 tool/store_screenshots/compare.py
+```
+
+`compare.py` restores files that only differ by rendering noise and writes
+before | after images to `build/store_screenshots/compare/`. The Release
+workflow's `screenshots` input forces an upload (`always`) or skips it
+(`never`). An upload replaces the whole set for that language, including
+screenshots added by hand in the store consoles.
+
 If one store fails, fix the cause and run the workflow again with
 `platforms` set to only that store.
 

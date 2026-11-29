@@ -30,3 +30,17 @@ DEVICES=android_phone tool/store_screenshots/generate.sh en
 
 Scenes, devices and status bars are defined in
 `tool/store_screenshots/store_screenshots_test.dart`.
+
+Then keep only the screenshots that really changed:
+
+```bash
+python3 tool/store_screenshots/compare.py
+```
+
+## Upload
+
+The Release workflow uploads these when `store/screenshots/` changed since the
+last release tag (see `RELEASING.md`): `android_phone/` to Play's phone
+screenshots, the three `ios_*` folders to the App Store's matching sizes. A
+language is uploaded only if its store listing exists and every device folder
+has screenshots for it.
