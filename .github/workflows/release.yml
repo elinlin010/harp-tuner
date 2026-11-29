@@ -1,5 +1,8 @@
 # Publishes the version in pubspec.yaml to Google Play (production, all users)
 # and the App Store (submitted for review, released automatically on approval).
+# On iOS it submits the build of that version already in TestFlight (uploaded
+# by Xcode Cloud), so the tested build is the one that ships; it builds and
+# uploads its own IPA only when the version has no build there yet.
 #
 # Start it either way:
 #   - Actions → Release → Run workflow (on main, or on a release/* branch to
@@ -19,6 +22,11 @@ on:
         type: choice
         options: [both, android, ios]
         default: both
+      ios_build:
+        description: TestFlight build number to submit on iOS (empty = newest build of this version)
+        type: string
+        required: false
+        default: ''
 
 concurrency:
   group: release
@@ -50,6 +58,7 @@ jobs:
         id: version
         env:
           PLATFORMS: ${{ inputs.platforms || 'both' }}
+          IOS_BUILD: ${{ inputs.ios_build }}
         run: |
           full=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '[:space:]')
           version=${full%%+*}
@@ -75,6 +84,9 @@ jobs:
               echo "::error::v$version is already tagged, so it was already released. Bump the version first."; exit 1
             fi
           fi
+          case "$IOS_BUILD" in
+            *[!0-9]*) echo "::error::ios_build must be a build number (digits only), got '$IOS_BUILD'"; exit 1 ;;
+          esac
           # Build with the Flutter version the App Store builds use (Xcode Cloud
           # pins it in ci_post_clone.sh), not whatever "stable" is today: a newer
           # Flutter can refuse an older commit's Gradle setup.
@@ -172,25 +184,42 @@ jobs:
     if: needs.prepare.outputs.ios == 'true'
     runs-on: macos-latest
     environment: production
+    env:
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
     steps:
       - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ needs.prepare.outputs.flutter }}
-          cache: true
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
           bundler-cache: true
+
+      # The build Xcode Cloud already put in TestFlight for this version, if
+      # any. Then nothing is built or signed here: that build is submitted.
+      - name: Find the TestFlight build to submit
+        id: asc
+        env:
+          IOS_BUILD: ${{ inputs.ios_build }}
+        run: bundle exec fastlane ios find_build
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: steps.asc.outputs.build == ''
+        with:
+          xcode-version: latest-stable
+      - uses: subosito/flutter-action@v2
+        if: steps.asc.outputs.build == ''
+        with:
+          channel: stable
+          flutter-version: ${{ needs.prepare.outputs.flutter }}
+          cache: true
       - run: flutter pub get
+        if: steps.asc.outputs.build == ''
 
       # Release builds sign manually with "Apple Distribution" and the
       # "Harpie App Store" profile (ios/Runner.xcodeproj, ios/ExportOptions.plist).
       - name: Install distribution certificate and profile
+        if: steps.asc.outputs.build == ''
         env:
           CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
@@ -220,22 +249,22 @@ jobs:
           rm "$RUNNER_TEMP/dist.p12"
 
       - run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+        if: steps.asc.outputs.build == ''
 
-      - name: Upload to App Store Connect and submit for review
+      - name: Submit for App Store review
         env:
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+          ASC_BUILD: ${{ steps.asc.outputs.build }}
         run: bundle exec fastlane ios release
 
       - uses: actions/upload-artifact@v4
+        if: steps.asc.outputs.build == ''
         with:
           name: ios-release
           path: build/ios/ipa/*.ipa
           retention-days: 90
 
       - name: Remove signing keychain
-        if: always()
+        if: always() && steps.asc.outputs.build == ''
         run: security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
 
   github-release:

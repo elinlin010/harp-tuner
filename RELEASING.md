@@ -5,20 +5,32 @@ Releases go out from GitHub Actions (`.github/workflows/release.yml`):
 | Store | What happens |
 |---|---|
 | Google Play | The signed AAB goes to the **production** track for **all users**. Google reviews it first. |
-| App Store | The IPA is uploaded, **submitted for review**, and **released automatically** when Apple approves it. |
+| App Store | The version's build that is already in **TestFlight** (uploaded by Xcode Cloud) is **submitted for review** and **released automatically** when Apple approves it. Input `ios_build` picks a build; empty means the newest. |
+
+So you can test on TestFlight first and ship exactly that build. Only if the
+version has no build in App Store Connect at all does the workflow build and
+upload its own IPA.
 
 When both stores accept the build, the workflow tags `v<version>` and creates
-a GitHub Release with the AAB, APK and IPA.
+a GitHub Release with the AAB and APK (and the IPA, when it built one).
 
 ## How to release
 
-In Claude Code (cloud or local), run **`/release`**. It bumps the version,
-writes the store "What's New" in all 6 languages, runs the checks and opens a
-release PR. After you merge the PR it asks once more, then starts the workflow.
+Usually in two steps:
+
+1. **Test:** bump `VERSION` and `pubspec.yaml` (`1.5.1+35`) in a small PR and
+   merge it. Xcode Cloud uploads the new version to TestFlight. Test it there.
+2. **Release:** in Claude Code (cloud or local), run **`/release`**. It sees
+   that the version is already bumped and keeps it (it bumps only when the
+   version in `pubspec.yaml` was already released), writes the store "What's
+   New" in all 6 languages, runs the checks and opens a release PR. After you
+   merge the PR it asks which TestFlight build you tested, asks once more,
+   then starts the workflow.
 
 By hand:
 
-1. Bump `VERSION` and `pubspec.yaml` (`1.5.1+35`), add a `CHANGELOG.md` entry.
+1. Bump `VERSION` and `pubspec.yaml` (`1.5.1+35`) unless that version isn't
+   released yet, and add a `CHANGELOG.md` entry.
 2. Write `store/release_notes/<build>/{en,de,fr,it,zh,zh_TW}.txt`. Each one is
    at most 500 characters, with no ♭ ♮ ♯ (write `Ab1`) and no emoji. Check
    them with:
@@ -26,7 +38,8 @@ By hand:
    dart tool/release/check_release_notes.dart
    ```
 3. Merge to `main`, then either click **Actions → Release → Run workflow** on
-   `main`, or push the tag:
+   `main` (set `ios_build` to the TestFlight build you tested, or leave it
+   empty for the newest), or push the tag:
    ```bash
    git tag v1.5.1 && git push origin v1.5.1
    ```
@@ -100,9 +113,10 @@ To create it:
 The certificate and the profile expire after a year. When the iOS job fails
 on signing, renew them and update the two secrets.
 
-**Xcode Cloud:** if an Xcode Cloud workflow also archives and uploads to App
-Store Connect, turn off its distribution action (or the workflow) once this
-release flow works. Otherwise both upload the same build number and one fails.
+**Xcode Cloud:** keep its workflow uploading `main` builds to App Store
+Connect (TestFlight). The release workflow submits those builds rather than
+uploading its own, so the two don't clash. The iOS signing secrets above are
+needed only for the fallback, when a version has no build in App Store Connect.
 
 ### Optional
 

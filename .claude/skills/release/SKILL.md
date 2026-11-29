@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release Harpie to Google Play and the App Store. Bumps the version, writes the store "What's New" in all 6 languages, runs the checks, opens the release PR, then starts the Release workflow that uploads to both stores. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
+description: Release Harpie to Google Play and the App Store. Bumps the version only when it hasn't been bumped since the last release, writes the store "What's New" in all 6 languages, runs the checks, opens the release PR, then starts the Release workflow, which publishes to Google Play and submits the tested TestFlight build to the App Store. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
 ---
 
 # Release Harpie to the stores
@@ -9,17 +9,26 @@ The stores are updated by `.github/workflows/release.yml`, not from this
 machine. This skill prepares the release and starts that workflow. The same
 steps work in a cloud session and in local Claude Code.
 
-What the workflow does with the version in `pubspec.yaml`:
+How a version gets to users:
 
-- **Google Play:** uploads the AAB to the **production** track for **all
-  users** (`release_status: completed`). Google still reviews the update
-  before users get it. If the repo variable `PLAY_ROLLOUT` is set (e.g.
-  `0.2`), it becomes a staged rollout instead.
-- **App Store:** uploads the IPA, waits for processing, **submits it for
-  review** and sets it to **release automatically** once Apple approves it.
-  There is no phased release.
-- When every selected store has accepted the build, it tags `v<version>` and
-  creates a GitHub Release.
+1. The version in `pubspec.yaml` is bumped and merged to `main`. On every
+   push to `main`, **Xcode Cloud** builds iOS and uploads the build to
+   **TestFlight** with its own build number, e.g. `1.5.1 (67)`. The user can
+   test it there; nobody else gets it.
+2. The release PR adds the CHANGELOG entry and the store "What's New".
+3. The Release workflow publishes that version:
+   - **Google Play:** builds the AAB and uploads it to the **production**
+     track for **all users** (`release_status: completed`). Google still
+     reviews the update before users get it. If the repo variable
+     `PLAY_ROLLOUT` is set (e.g. `0.2`), it becomes a staged rollout instead.
+   - **App Store:** **submits the TestFlight build of that version** (the
+     newest, or the one given in input `ios_build`) **for review** and sets it
+     to **release automatically** once Apple approves it. There is no phased
+     release. The build the user tested is the build that ships. Only when
+     the version has no build in App Store Connect at all does the workflow
+     build, upload and submit its own IPA (build number from `pubspec.yaml`).
+   - When every selected store has accepted the build, it tags `v<version>`
+     and creates a GitHub Release.
 
 Credentials live in GitHub secrets (see `RELEASING.md`). Never ask the user to
 paste keys, certificates or passwords into the chat.
@@ -29,34 +38,55 @@ paste keys, certificates or passwords into the chat.
 1. **Sync.** `git fetch origin main --tags`. Base the release on `origin/main`.
    Stop if the working tree has uncommitted changes you didn't make.
 
-2. **Find what's unreleased.**
+2. **Find the live version.**
    - Last release: the newest `v*` tag (`git tag -l 'v*' --sort=-v:refname | head -1`).
-   - **If there are no `v*` tags yet** (the first run of this flow), ask the
-     user which version is live on each store. Until now, versions were bumped
-     inside feature PRs; `git log --oneline -- VERSION` lists them.
-   - Read every commit since then (`git log <last>..origin/main`), the PR
-     descriptions, and any `CHANGELOG.md` entries newer than the live version.
-   - If `pubspec.yaml` already holds a version that was never released (no
-     tag, newer than live), release that version as it is: don't bump again.
+   - **If there are no `v*` tags yet**, ask the user which version is live on
+     each store. Versions used to be bumped in feature PRs; `git log
+     --oneline -- VERSION` lists them, and `CHANGELOG.md` has an entry per
+     release.
 
-3. **Pick the version.** Propose `MAJOR.MINOR.PATCH+BUILD`: any `feat` → minor,
-   otherwise patch, build number +1. The build number must be higher than
-   anything ever uploaded to either store. Confirm with AskUserQuestion,
-   listing the changes the release includes.
+3. **Is the version already bumped?** Decide this before anything else.
+   Compare the version in `pubspec.yaml` on `origin/main` with the live one:
+   - **Higher than live** (bumped already, for example to test on
+     TestFlight): release it **as it is**. Tell the user "`1.5.1+35` is set
+     and not released yet, so I'll release that", and skip step 5. Don't bump
+     again: that version may already be in TestFlight, and a new version
+     would ship a build nobody tested. If commits since the bump call for a
+     bigger step (a `feat` after a patch bump), mention it once and let the
+     user choose; never re-bump on your own.
+   - **Same as live** (already released): bump it in step 5.
+   - **Lower than live**, or the two stores have different live versions:
+     stop and ask the user.
 
-4. **Bump.** Set the same string in `VERSION` and in `pubspec.yaml`'s
-   `version:` line (Flutter format `1.5.1+35`, never four parts).
+4. **Find what's unreleased.** Read every commit since the live version
+   (`git log <last>..origin/main`, or since the commit that set the live
+   version in `VERSION`), the PR descriptions, and any `CHANGELOG.md` entries
+   newer than the live version. The notes cover all of it.
 
-5. **CHANGELOG.** Add `## [x.y.z+b] - YYYY-MM-DD` at the top of
+5. **Bump, only when step 3 says so.** Propose `MAJOR.MINOR.PATCH+BUILD`: any
+   `feat` → minor, otherwise patch, build number +1. Confirm with
+   AskUserQuestion, listing the changes the release includes. Set the same
+   string in `VERSION` and in `pubspec.yaml`'s `version:` line (Flutter format
+   `1.5.1+35`, never four parts).
+
+   A new version reaches TestFlight only once it is merged to `main`. If the
+   user wants to test before releasing (the usual case), offer a **bump-only
+   PR** first (`chore: bump version to <version> for TestFlight`, just
+   `VERSION` and `pubspec.yaml`), and continue with step 6 after they have
+   tested. The next `/release` then finds the version already bumped.
+
+6. **CHANGELOG.** Add `## [x.y.z+b] - YYYY-MM-DD` at the top of
    `CHANGELOG.md` if it isn't there yet, in the existing style: Added /
    Changed / Fixed, plain user-facing sentences, iOS- or Android-only changes
    labelled as such.
 
-6. **Store "What's New".** Write `store/release_notes/<build>/<locale>.txt`
-   for **all six** locales: `en`, `de`, `fr`, `it`, `zh`, `zh_TW`. The workflow
-   sends each note to every store listing in that language (en → en-US/en-GB,
-   zh_TW → zh-TW/zh-Hant, zh → zh-CN/zh-Hans) and never adds a language to a
-   listing. Rules (the checker enforces 1–3):
+7. **Store "What's New".** Write `store/release_notes/<build>/<locale>.txt`
+   for **all six** locales: `en`, `de`, `fr`, `it`, `zh`, `zh_TW`. `<build>`
+   is always the build number in `pubspec.yaml`, even though the App Store
+   build has Xcode Cloud's number. The workflow sends each note to every
+   store listing in that language (en → en-US/en-GB, zh_TW → zh-TW/zh-Hant,
+   zh → zh-CN/zh-Hans) and never adds a language to a listing. Rules (the
+   checker enforces 1–3):
    1. **At most 500 characters** (Google Play's limit). Aim for 2–4 short sentences.
    2. **No ♭ ♮ ♯.** App Store Connect won't save them. Write `Ab1`, `Eb7`,
       `4G–1Ab`. When the text is about the symbols themselves, use words:
@@ -72,7 +102,7 @@ paste keys, certificates or passwords into the chat.
       copy the labels from `lib/l10n/app_<locale>.arb`.
    7. Same content in every language; translate, don't rewrite.
 
-7. **Check.** Run, and fix anything that fails:
+8. **Check.** Run, and fix anything that fails:
    ```bash
    dart tool/release/check_release_notes.dart
    ```
@@ -84,56 +114,72 @@ paste keys, certificates or passwords into the chat.
    ```
    Flutter may be at `../flutter/bin/flutter` if it isn't on PATH.
 
-8. **Show the user** the English note and the CHANGELOG entry, and ask for
+9. **Show the user** the English note and the CHANGELOG entry, and ask for
    approval before committing. Offer to show the other languages.
 
-9. **Commit and open a PR.** One commit, `chore(release): v<version>`, holding
-   `VERSION`, `pubspec.yaml`, `CHANGELOG.md` and `store/release_notes/<build>/`.
-   Push to the branch your session must use (a cloud session names it in its
-   instructions). Otherwise use `release/v<version>`. Open the PR against
-   `main`. The Android workflow runs analyze and tests on it.
+10. **Commit and open a PR.** One commit, `chore(release): v<version>`,
+    holding `CHANGELOG.md` and `store/release_notes/<build>/`, plus
+    `VERSION` and `pubspec.yaml` if step 5 bumped them. Push to the branch
+    your session must use (a cloud session names it in its instructions).
+    Otherwise use `release/v<version>`. Open the PR against `main`. The
+    Android workflow runs analyze and tests on it.
 
 ## Phase 2: publish (after the release PR is merged to main)
 
-10. **Confirm first, every time.** This step is public and can't be undone.
-    Ask with AskUserQuestion: "Publish v<version> (build <build>) to all
-    Google Play users and submit it for App Store review, released
-    automatically on approval?" Options: both stores / Android only / iOS
-    only / not now. Earlier approval in the conversation does not count.
+11. **Which iOS build?** The workflow submits the **newest** TestFlight build
+    of the version unless input `ios_build` names one. Xcode Cloud uploads a
+    build on every push to `main` (merging the release PR adds one too, with
+    only notes changed), so ask the user which build they tested; TestFlight
+    shows it as "1.5.1 (67)". Pass that number as `ios_build`, or leave it
+    empty for the newest. If they haven't tested on TestFlight, say so in
+    the confirmation below.
 
-11. **Start the workflow** on `main` (or the `release/*` branch) with input `platforms` = `both`,
-    `android` or `ios`. Use whichever you have:
+12. **Confirm first, every time.** This step is public and can't be undone.
+    Ask with AskUserQuestion: "Publish v<version> to all Google Play users,
+    and submit TestFlight build <version> (<n>, or the newest) for App Store
+    review, released automatically on approval?" Options: both stores /
+    Android only / iOS only / not now. Earlier approval in the conversation
+    does not count.
+
+13. **Start the workflow** on `main` (or the `release/*` branch) with input `platforms` = `both`,
+    `android` or `ios`, and `ios_build` when step 11 picked a build. Use
+    whichever you have:
     - GitHub MCP tool `actions_run_trigger` (method `run_workflow`, workflow
-      `release.yml`, ref `main`, inputs `{"platforms": "both"}`);
+      `release.yml`, ref `main`, inputs `{"platforms": "both", "ios_build": "67"}`;
+      leave out `ios_build` for the newest);
     - or the GitHub CLI where it's allowed:
       ```bash
-      gh workflow run release.yml --ref main -f platforms=both
+      gh workflow run release.yml --ref main -f platforms=both -f ios_build=67
       ```
     - or ask the user to click Actions → Release → Run workflow.
 
-    Alternatively, pushing a `v<version>` tag on main starts the same workflow,
-    for both stores.
+    Pushing a `v<version>` tag on main starts the same workflow, for both
+    stores, with the newest TestFlight build.
 
-12. **Follow the run** until it finishes (`actions_list` / `actions_get`, or
-    `gh run watch`). The iOS job takes the longest: it waits for App Store
-    Connect to process the build.
+14. **Follow the run** until it finishes (`actions_list` / `actions_get`, or
+    `gh run watch`).
     - The **prepare** job refuses if `VERSION` ≠ `pubspec.yaml`, the run isn't
       on `main`, `v<version>` is already tagged, a note breaks the rules, or a
       test fails.
+    - **iOS: "is PROCESSING, not ready to submit":** the build Xcode Cloud
+      uploaded last is still being processed. Wait a few minutes and re-run
+      iOS only, or pin a processed build with `ios_build`.
     - **One store failed:** read the failed job's log (`get_job_logs`, or
       `gh run view --log-failed`), fix the cause, then re-run **only that
       store** (`platforms=android` or `ios`). Re-running a store that already
-      accepted the build fails: Play and App Store Connect reject a build
-      number they already have.
+      accepted the build fails: Play rejects a build number it already has,
+      and App Store Connect already has that version in review.
     - Missing secrets or expired credentials: tell the user which secret, and
       point to `RELEASING.md`. Don't work around it.
 
-13. **Report:** the run link; Play: "rolling out to 100% after Google's
-    review" (or the staged %); App Store: "Waiting for Review, goes live
-    automatically when approved"; and the tag and GitHub Release.
+15. **Report:** the run link; Play: "rolling out to 100% after Google's
+    review" (or the staged %); App Store: "build <version> (<n>) is Waiting
+    for Review, goes live automatically when approved"; and the tag and
+    GitHub Release.
 
 ## Don'ts
 
+- Don't bump a version that hasn't been released yet; release it as it is.
 - Don't upload from this machine, and don't add store credentials to the repo.
 - Don't change `PLAY_ROLLOUT`, phased release or the track unless the user asks.
 - Don't skip or disable tests or the notes check to get a release through.
