@@ -478,24 +478,46 @@ void main() {
           await tester.tap(find.byIcon(Icons.tune_rounded));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 600));
-          // Scroll so the sheet opens on the Tuning Reminder row, with Note
-          // display, A4 and the theme picker below it. (Scrolling further
-          // runs out of sheet on the shorter phones and cuts a row in half.)
+          // Scroll so the sheet opens on a row boundary with the whole theme
+          // picker (swatches and names) in view: on the Tuning Reminder row
+          // where it fits, else on the Note section (the Google Play phone
+          // is too short for Reminder → Note → A4 → Theme). Scrolling to an
+          // arbitrary offset would cut a row in half at the top.
           final l10n = AppLocalizations.of(
             tester.element(find.byType(TunerScreen)),
           )!;
-          final anchor = find.text(l10n.settingsShowReminderToggle);
-          await tester.runAsync(
-            () => Scrollable.ensureVisible(tester.element(anchor)),
+          final sheet = find.byType(Scrollable).last;
+          final picker = find.ancestor(
+            of: find.text(TunerThemes.maple.displayName),
+            matching: find.byType(Wrap),
           );
-          await tester.pump();
-          // Back off to the row's top padding. (A drag this short would
-          // register as a tap on whatever row sits under it.)
-          final position = tester
-              .state<ScrollableState>(find.byType(Scrollable).last)
-              .position;
-          position.jumpTo(max(0.0, position.pixels - 14));
-          await tester.pump(const Duration(milliseconds: 300));
+          // The home indicator is drawn over the bottom inset.
+          final visibleBottom = min(
+            tester.getBottomLeft(sheet).dy,
+            device.logical.height - device.bottomInset,
+          );
+          for (final label in [
+            l10n.settingsShowReminderToggle,
+            l10n.settingsNoteDisplayLabel,
+          ]) {
+            await tester.runAsync(
+              () => Scrollable.ensureVisible(
+                tester.element(find.text(label)),
+              ),
+            );
+            await tester.pump();
+            // Back off to the row's top padding. (A drag this short would
+            // register as a tap on whatever row sits under it.)
+            final position = tester.state<ScrollableState>(sheet).position;
+            position.jumpTo(max(0.0, position.pixels - 14));
+            await tester.pump(const Duration(milliseconds: 300));
+            if (tester.getBottomLeft(picker).dy + 12 <= visibleBottom) break;
+          }
+          expect(
+            tester.getBottomLeft(picker).dy,
+            lessThanOrEqualTo(visibleBottom),
+            reason: 'theme picker cut off',
+          );
         }
         expect(tester.takeException(), isNull);
 
