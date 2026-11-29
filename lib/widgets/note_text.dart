@@ -15,6 +15,11 @@ import 'package:flutter/material.dart';
 ///   Aligning the glyph's em box instead drops ♯ too low: its ink sits lower
 ///   in the box than ♭'s.
 ///
+/// An optional [subscript] (the gauge's octave, e.g. "4" in A♭₄) sits in the
+/// same column as the last accidental: its left edge lines up with the
+/// accidental's ink and its baseline with the letters' baseline. With no
+/// accidental it takes the column an accidental would use.
+///
 /// [style] is merged over the ambient [DefaultTextStyle], so it also follows
 /// an enclosing AnimatedDefaultTextStyle.
 class NoteText extends StatelessWidget {
@@ -25,8 +30,15 @@ class NoteText extends StatelessWidget {
   /// Accidental size relative to the surrounding text.
   final double accidentalScale;
 
+  /// Text set below the last accidental, in its column (see class docs).
+  final String? subscript;
+
+  /// Subscript size relative to the surrounding text.
+  final double subscriptScale;
+
   static const fontFamily = 'NoteAccidentals';
   static const defaultAccidentalScale = 0.58;
+  static const defaultSubscriptScale = 0.36;
 
   // Outfit's cap height and NoteAccidentals' line metrics, in em.
   static const _textCapHeight = 0.694;
@@ -52,12 +64,15 @@ class NoteText extends StatelessWidget {
     this.style,
     this.textAlign = TextAlign.start,
     this.accidentalScale = defaultAccidentalScale,
+    this.subscript,
+    this.subscriptScale = defaultSubscriptScale,
   });
 
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(style);
-    if (!_accidental.hasMatch(text)) {
+    final sub = (subscript?.isEmpty ?? true) ? null : subscript;
+    if (!_accidental.hasMatch(text) && sub == null) {
       return Text(text, style: style, textAlign: textAlign);
     }
 
@@ -75,9 +90,25 @@ class NoteText extends StatelessWidget {
     final raise = (_textCapHeight + _lift) * size - _inkTop * acc;
     final gap = _gap * size;
 
+    // Subscript metrics: width, and its baseline from the top of its box.
+    final subStyle = base.copyWith(fontSize: size * subscriptScale, height: 1.0);
+    double subWidth = 0, subBaseline = 0;
+    if (sub != null) {
+      final tp = TextPainter(
+        text: TextSpan(text: sub, style: subStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      subWidth = tp.width;
+      subBaseline = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      tp.dispose();
+    }
+    Widget subText() => Text(sub!, style: subStyle);
+
+    final matches = _accidental.allMatches(text).toList();
     final spans = <InlineSpan>[];
     var start = 0;
-    for (final m in _accidental.allMatches(text)) {
+    for (final m in matches) {
       if (m.start > start) {
         spans.add(TextSpan(text: text.substring(start, m.start)));
       }
@@ -86,12 +117,20 @@ class NoteText extends StatelessWidget {
       // A box sitting on the baseline, as tall as the raised ink, as wide as
       // the ink plus the gaps. The glyph is placed inside it by its ink.
       final boxHeight = raise + _inkTop * acc;
+      // The subscript shares the last accidental's column: same left ink
+      // edge, baseline on the box bottom (= the text baseline).
+      final withSub = sub != null && identical(m, matches.last);
+      final accWidth = (right - left) * acc + 2 * gap;
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.aboveBaseline,
           baseline: TextBaseline.alphabetic,
           child: SizedBox(
-            width: (right - left) * acc + 2 * gap,
+            width: withSub
+                ? (accWidth > subWidth + 2 * gap
+                    ? accWidth
+                    : subWidth + 2 * gap)
+                : accWidth,
             height: boxHeight,
             child: Stack(
               clipBehavior: Clip.none,
@@ -101,6 +140,12 @@ class NoteText extends StatelessWidget {
                   top: boxHeight - raise - _accAscentShare * acc,
                   child: Text(glyph, style: accStyle),
                 ),
+                if (withSub)
+                  Positioned(
+                    left: gap,
+                    top: boxHeight - subBaseline,
+                    child: subText(),
+                  ),
               ],
             ),
           ),
@@ -109,10 +154,23 @@ class NoteText extends StatelessWidget {
       start = m.end;
     }
     if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
+    if (sub != null && matches.isEmpty) {
+      // No accidental: the subscript takes the column one would use.
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: gap),
+            child: subText(),
+          ),
+        ),
+      );
+    }
 
-    // Read as one label ("3A♭"), not as separate spans.
+    // Read as one label ("3A♭", "A♭4"), not as separate spans.
     return Semantics(
-      label: text,
+      label: '$text${sub ?? ''}',
       child: ExcludeSemantics(
         child: Text.rich(
           TextSpan(style: base, children: spans),

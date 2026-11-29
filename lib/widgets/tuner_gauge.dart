@@ -797,27 +797,12 @@ class _SignalReadout extends StatelessWidget {
                 style: theme
                     .sans(letterSize, weight: letterWeight, color: letterColor)
                     .copyWith(height: 1),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    NoteText(
-                      '$noteLetter$noteAcc',
-                      accidentalScale: accScale,
-                    ),
-                    // Chromatic octave as a small subscript, bottom-right.
-                    if (octaveText.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4, bottom: 10),
-                        child: Text(
-                          octaveText,
-                          style: theme
-                              .sans(40,
-                                  weight: letterWeight, color: letterColor)
-                              .copyWith(height: 1),
-                        ),
-                      ),
-                  ],
+                child: NoteText(
+                  '$noteLetter$noteAcc',
+                  accidentalScale: accScale,
+                  // Chromatic octave, in the accidental's column.
+                  subscript: octaveText,
+                  subscriptScale: 40 / letterSize,
                 ),
               ),
             ),

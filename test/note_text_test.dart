@@ -11,6 +11,53 @@ Iterable<Text> _accidentalGlyphs(WidgetTester tester) => tester
     .where((t) => t.style?.fontFamily == NoteText.fontFamily);
 
 void main() {
+  group('subscript (gauge octave)', () {
+    testWidgets('sits in the accidental column, below it', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const NoteText(
+            'A♭',
+            style: TextStyle(fontSize: 100, height: 1),
+            accidentalScale: 0.5,
+            subscript: '4',
+            subscriptScale: 0.4,
+          ),
+        ),
+      );
+      final flat = tester.getRect(find.text('♭'));
+      final sub = tester.getRect(find.text('4'));
+      // Left edge of the subscript = left edge of the ♭ ink (0.348 em).
+      expect(sub.left, closeTo(flat.left + 0.348 * 50, 0.5));
+      expect(sub.top, greaterThan(flat.top));
+      expect(tester.widget<Text>(find.text('4')).style!.fontSize, 40);
+    });
+
+    testWidgets('takes the accidental column when there is none',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const NoteText(
+            'C',
+            style: TextStyle(fontSize: 100, height: 1),
+            subscript: '5',
+          ),
+        ),
+      );
+      expect(
+        tester.getRect(find.text('5')).left,
+        greaterThan(tester.getRect(find.byType(RichText).first).left),
+      );
+      expect(find.text('5'), findsOneWidget);
+    });
+
+    testWidgets('is part of the screen-reader label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_wrap(const NoteText('A♭', subscript: '4')));
+      expect(find.bySemanticsLabel('A♭4'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
   testWidgets('plain text without accidentals renders as a normal Text', (
     tester,
   ) async {
