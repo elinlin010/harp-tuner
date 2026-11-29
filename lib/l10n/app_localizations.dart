@@ -147,6 +147,18 @@ abstract class AppLocalizations {
   /// **'e.g. B♭ instead of A♯'**
   String get settingsAlwaysShowFlatsHint;
 
+  /// No description provided for @settingsChromaticOctaveToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific octave numbers'**
+  String get settingsChromaticOctaveToggle;
+
+  /// No description provided for @settingsChromaticOctaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. A♭4 instead of the harp register A♭3'**
+  String get settingsChromaticOctaveHint;
+
   /// No description provided for @settingsOctaveNumberLabel.
   ///
   /// In en, this message translates to:

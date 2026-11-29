@@ -7,6 +7,8 @@
   "settingsNoteDisplayLabel": "Note",
   "settingsAlwaysShowFlatsToggle": "♭  Immer b-Vorzeichen",
   "settingsAlwaysShowFlatsHint": "z.B. B♭ statt A♯",
+  "settingsChromaticOctaveToggle": "Wissenschaftliche Oktavzahlen",
+  "settingsChromaticOctaveHint": "z.B. A♭4 statt Harfenregister A♭3",
   "settingsOctaveNumberLabel": "Oktavnummer",
   "settingsShowOctaveToggle": "Oktavnummer anzeigen",
   "settingsShowOctaveHint": "z.B. A4 statt A",

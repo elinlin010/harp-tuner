@@ -292,12 +292,14 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     // The note name shown on the gauge always matches the active string.
     final noteName = tuner.closestNoteName;
-    // Chromatic octave of that string (harp labels carry a register number
-    // instead, so the octave comes from the string model).
+    // Octave number for the gauge. With a harp: the string's harp register
+    // (as on the string rail) or, if the user chose it, its chromatic octave.
+    // With no instrument the note name already ends in its chromatic octave
+    // ("A4"), so nothing is passed.
     int? noteOctave;
     for (final s in harpStrings) {
       if (s.label == noteName) {
-        noteOctave = s.octave;
+        noteOctave = tuner.chromaticOctave ? s.octave : s.harpOctave;
         break;
       }
     }
@@ -700,6 +702,18 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             value: tuner.selectedHarp != null ? true : tuner.preferFlats,
             disabled: tuner.selectedHarp != null,
             onToggle: () => ref.read(tunerProvider.notifier).togglePreferFlats(),
+            theme: theme,
+            animDuration: animDuration,
+          )),
+          _hPad(_SheetSwitchRow(
+            label: l10n.settingsChromaticOctaveToggle,
+            subtitle: l10n.settingsChromaticOctaveHint,
+            // With no instrument there is no harp register to show, so the
+            // gauge is always chromatic and the switch is locked on.
+            value: tuner.selectedHarp == null ? true : tuner.chromaticOctave,
+            disabled: tuner.selectedHarp == null,
+            onToggle: () =>
+                ref.read(tunerProvider.notifier).toggleChromaticOctave(),
             theme: theme,
             animDuration: animDuration,
           )),

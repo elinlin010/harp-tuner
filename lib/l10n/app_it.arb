@@ -7,6 +7,8 @@
   "settingsNoteDisplayLabel": "Nota",
   "settingsAlwaysShowFlatsToggle": "♭  Mostra sempre i bemolle",
   "settingsAlwaysShowFlatsHint": "es. B♭ invece di A♯",
+  "settingsChromaticOctaveToggle": "Ottave in notazione scientifica",
+  "settingsChromaticOctaveHint": "es. A♭4 invece del registro dell'arpa A♭3",
   "settingsOctaveNumberLabel": "Numero di ottava",
   "settingsShowOctaveToggle": "Mostra numero di ottava",
   "settingsShowOctaveHint": "es. A4 invece di A",

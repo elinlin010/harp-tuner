@@ -30,6 +30,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsAlwaysShowFlatsHint => 'es. B♭ invece di A♯';
 
   @override
+  String get settingsChromaticOctaveToggle => 'Ottave in notazione scientifica';
+
+  @override
+  String get settingsChromaticOctaveHint =>
+      'es. A♭4 invece del registro dell\'arpa A♭3';
+
+  @override
   String get settingsOctaveNumberLabel => 'Numero di ottava';
 
   @override

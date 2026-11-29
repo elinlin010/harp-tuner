@@ -193,9 +193,13 @@ const _aFlat4 = HarpStringModel(
 );
 
 class _LeverNoteNotifier extends TunerNotifier {
+  _LeverNoteNotifier({this.chromatic = false});
+  final bool chromatic;
+
   @override
   TunerState build() => TunerState(
         selectedHarp: HarpType.leverHarp,
+        chromaticOctave: chromatic,
         tunerMode: TunerMode.auto,
         isListening: true,
         detectedHz: 415.3,
@@ -218,13 +222,67 @@ class _NoHarpNoteNotifier extends TunerNotifier {
 
 void main() {
   group('TunerScreen — gauge octave', () {
-    testWidgets('lever harp passes the matching string\'s chromatic octave',
+    testWidgets('lever harp passes the string\'s harp register by default',
         (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
+      expect(gauge.octave, 3);
+    });
+
+    testWidgets('lever harp passes the chromatic octave when chosen',
+        (tester) async {
+      await tester.pumpWidget(
+          _screenWith(() => _LeverNoteNotifier(chromatic: true)));
+      await tester.pump();
+      final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect(gauge.noteName, '3A♭');
       expect(gauge.octave, 4);
+    });
+
+    Future<void> openOctaveToggle(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.ensureVisible(find.text('Scientific octave numbers'));
+      await tester.pump();
+    }
+
+    TunerState stateOf(WidgetTester tester) => ProviderScope.containerOf(
+          tester.element(find.byType(TunerScreen)),
+        ).read(tunerProvider);
+
+    testWidgets('settings toggle switches octave numbering with a harp',
+        (tester) async {
+      await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
+      await openOctaveToggle(tester);
+      expect(stateOf(tester).chromaticOctave, isFalse);
+      await tester.tap(find.text('Scientific octave numbers'));
+      await tester.pump();
+      expect(stateOf(tester).chromaticOctave, isTrue);
+    });
+
+    testWidgets('settings toggle is locked on with no instrument',
+        (tester) async {
+      await tester.pumpWidget(_screenWith(_NoHarpNotifier.new));
+      await openOctaveToggle(tester);
+      final row = find.ancestor(
+        of: find.text('Scientific octave numbers'),
+        matching: find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == '_SheetSwitchRow'),
+      );
+      expect((row.evaluate().first.widget as dynamic).disabled, isTrue);
+      expect((row.evaluate().first.widget as dynamic).value, isTrue);
+      await tester.tap(find.text('Scientific octave numbers'),
+          warnIfMissed: false);
+      await tester.pump();
+      expect(stateOf(tester).chromaticOctave, isFalse);
     });
 
     testWidgets('no instrument passes no octave (name carries it)',

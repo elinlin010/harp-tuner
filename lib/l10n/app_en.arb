@@ -7,6 +7,8 @@
   "settingsNoteDisplayLabel": "Note",
   "settingsAlwaysShowFlatsToggle": "♭  Always show flats",
   "settingsAlwaysShowFlatsHint": "e.g. B♭ instead of A♯",
+  "settingsChromaticOctaveToggle": "Scientific octave numbers",
+  "settingsChromaticOctaveHint": "e.g. A♭4 instead of the harp register A♭3",
   "settingsOctaveNumberLabel": "Octave number",
   "settingsShowOctaveToggle": "Show octave number",
   "settingsShowOctaveHint": "e.g. A4 instead of A",

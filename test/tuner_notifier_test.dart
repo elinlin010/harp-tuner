@@ -101,6 +101,29 @@ void main() {
 //     });
 //   });
 
+  // ── toggleChromaticOctave ────────────────────────────────────────────────
+
+  group('TunerNotifier.toggleChromaticOctave', () {
+    test('defaults to harp register and toggles + persists', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = _container();
+      await Future.delayed(Duration.zero);
+      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      await c.read(tunerProvider.notifier).toggleChromaticOctave();
+      expect(c.read(tunerProvider).chromaticOctave, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tuner_chromatic_octave'), isTrue);
+    });
+
+    test('loads the saved choice', () async {
+      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': true});
+      final c = _container();
+      c.read(tunerProvider);
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(c.read(tunerProvider).chromaticOctave, isTrue);
+    });
+  });
+
   // ── togglePreferFlats ────────────────────────────────────────────────────
 
   group('TunerNotifier.togglePreferFlats — no detectedHz', () {
