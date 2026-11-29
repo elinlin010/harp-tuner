@@ -1,0 +1,1 @@
+Pitch detection now runs on a background thread — no more dropped frames while tuning. Reference mode timing fixes: bass strings are now detected reliably and the mic restarts correctly after a reference tone plays.

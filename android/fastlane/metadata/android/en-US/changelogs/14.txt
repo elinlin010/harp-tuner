@@ -1,0 +1,1 @@
+Redesigned in-tune indicator: the separate pitch row is replaced by ♭/♯ bulbs flanking the note and a sage-green circle glow when you're in tune. iOS note-circle clipping bug fixed. Improved in-tune color contrast.

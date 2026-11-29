@@ -1,0 +1,1 @@
+Android pitch accuracy improved: microphone now captures a raw signal, eliminating the systematic pitch offset caused by Android's automatic gain control and noise suppression. Note snapping with a harp selected now always shows the nearest harp string label (never ♯). Always-flat toggle and A4 calibration both take effect immediately.

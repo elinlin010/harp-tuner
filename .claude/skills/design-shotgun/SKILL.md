@@ -1,0 +1,1 @@
+/Users/yilinglin/development/Harp-Tuner/.claude/skills/gstack/design-shotgun/SKILL.md

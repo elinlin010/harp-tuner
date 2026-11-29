@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL@20..48,400,1&display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#E7E2DA;font-family:'Outfit',sans-serif;}
+a{color:#8A6420;}a:hover{color:#5C3F12;}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap;padding:40px 24px;box-sizing:border-box;">
+  <div style="width:390px;height:844px;flex:none;border-radius:52px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 10px #1A1512, 0 30px 60px rgba(40,25,10,0.35);transition:background 0.3s;background:{{ ph.p.page }};">
+    <div style="height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font-weight:600;font-size:16px;color:{{ ph.p.text }};">
+      <span>9:41</span>
+      <span style="font-family:'Material Symbols Rounded';font-size:18px;letter-spacing:4px;">signal_cellular_alt wifi battery_full</span>
+    </div>
+    <div style="display:flex;gap:6px;padding:6px 16px 4px;">
+      <sc-for list="{{ ph.cards }}" as="c" hint-placeholder-count="2">
+        <div onClick="{{ ph.openSheet }}" style="flex:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 8px;border-radius:10px;background:{{ ph.p.card }};border:{{ ph.p.cardBorder }};box-shadow:{{ ph.p.cardShadow }};">
+          <div style="font-size:10px;font-weight:600;letter-spacing:1.6px;color:{{ ph.p.text2 }};">{{ c.label }}</div>
+          <div style="font-size:13px;font-weight:500;color:{{ ph.p.text }};">{{ c.value }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 16px 0;">
+      <div style="display:flex;padding:3px;border-radius:20px;background:{{ ph.p.chip }};border:{{ ph.p.chipBorder }};">
+        <sc-for list="{{ ph.tabs }}" as="t" hint-placeholder-count="2">
+          <div onClick="{{ t.onPick }}" style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:{{ t.pad }};border-radius:17px;background:{{ t.bg }};border:{{ t.border }};">
+            <span style="font-family:'Material Symbols Rounded';font-size:15px;color:{{ t.color }};">{{ t.icon }}</span>
+            <sc-if value="{{ t.active }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:12px;font-weight:600;color:{{ t.color }};">{{ t.label }}</span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:1;"></div>
+      <div onClick="{{ ph.openSheet }}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:20px;background:{{ ph.p.chip }};border:{{ ph.p.chipBorder }};">
+        <span style="font-family:'Material Symbols Rounded';font-size:18px;color:{{ ph.p.text2 }};">tune</span>
+        <span style="font-size:14px;font-weight:600;color:{{ ph.p.text2 }};">Settings</span>
+      </div>
+      <div style="display:flex;padding:10px;border-radius:20px;background:{{ ph.p.chip }};border:{{ ph.p.chipBorder }};">
+        <span style="font-family:'Material Symbols Rounded';font-size:18px;color:{{ ph.p.text2 }};">feedback</span>
+      </div>
+    </div>
+    <div style="flex:1;min-height:0;padding:8px 12px;display:flex;">
+      <div style="flex:1;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;background:{{ ph.p.gauge }};border:{{ ph.p.gaugeBorder }};box-shadow:{{ ph.p.gaugeShadow }};">
+        <div style="position:absolute;inset:7px;border-radius:22px;border:1px solid {{ ph.p.goldLine }};pointer-events:none;"></div>
+        <svg width="342" height="{{ ph.g.h }}" viewBox="{{ ph.g.vb }}" style="overflow:visible;">
+          <path d="{{ ph.g.arc }}" fill="none" stroke="{{ ph.p.arc }}" stroke-width="{{ ph.p.arcW }}"></path>
+          <path d="{{ ph.g.zone }}" fill="none" stroke="{{ ph.p.zone }}" stroke-width="4" stroke-linecap="round"></path>
+          <sc-for list="{{ ph.g.ticks }}" as="k" hint-placeholder-count="0">
+            <line x1="{{ k.x1 }}" y1="{{ k.y1 }}" x2="{{ k.x2 }}" y2="{{ k.y2 }}" stroke="{{ ph.p.tick }}" stroke-width="{{ k.w }}" opacity="{{ k.o }}"></line>
+          </sc-for>
+          <line x1="{{ ph.g.zero.x1 }}" y1="{{ ph.g.zero.y1 }}" x2="{{ ph.g.zero.x2 }}" y2="{{ ph.g.zero.y2 }}" stroke="{{ ph.p.tick }}" stroke-width="1.5" opacity="{{ ph.g.zeroO }}"></line>
+          <sc-for list="{{ ph.g.tris }}" as="tr" hint-placeholder-count="0">
+            <path d="{{ tr }}" fill="{{ ph.p.gold }}"></path>
+          </sc-for>
+          <sc-for list="{{ ph.g.labels }}" as="lb" hint-placeholder-count="0">
+            <text x="{{ lb.x }}" y="{{ lb.y }}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-family="Outfit" fill="{{ ph.p.text2 }}">{{ lb.t }}</text>
+          </sc-for>
+          <sc-if value="{{ ph.hasSignal }}" hint-placeholder-val="{{ false }}">
+            <line x1="{{ ph.g.needle.x1 }}" y1="{{ ph.g.needle.y1 }}" x2="{{ ph.g.needle.x2 }}" y2="{{ ph.g.needle.y2 }}" stroke="{{ ph.stateColor }}" stroke-width="14" stroke-linecap="round" opacity="0.16"></line>
+            <line x1="{{ ph.g.needle.x1 }}" y1="{{ ph.g.needle.y1 }}" x2="{{ ph.g.needle.x2 }}" y2="{{ ph.g.needle.y2 }}" stroke="{{ ph.stateColor }}" stroke-width="2.5" stroke-linecap="round"></line>
+          </sc-if>
+          <circle cx="{{ ph.g.anchor.x }}" cy="{{ ph.g.anchor.y }}" r="{{ ph.g.anchorR }}" fill="{{ ph.anchorColor }}"></circle>
+        </svg>
+        <sc-if value="{{ ph.hasSignal }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:32px;padding:0 20px 8px;">
+            <div style="width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;transition:all 0.2s;background:{{ ph.flatBulb.bg }};border:{{ ph.flatBulb.border }};box-shadow:{{ ph.flatBulb.shadow }};color:{{ ph.flatBulb.color }};">♭</div>
+            <div style="width:160px;height:160px;border-radius:50%;display:flex;align-items:flex-start;justify-content:center;padding-top:18px;box-sizing:border-box;transition:box-shadow 0.3s, background-color 0.3s;background:{{ ph.circle.bg }};border:{{ ph.circle.border }};box-shadow:{{ ph.circle.shadow }};">
+              <span style="font-family:'Outfit',sans-serif;font-weight:300;font-size:112px;margin-top:4px;line-height:1;color:{{ ph.circle.color }};">A</span>
+              <span style="font-family:'Outfit',sans-serif;font-weight:300;font-size:48px;line-height:1;margin-top:10px;color:{{ ph.circle.color }};">♭</span>
+            </div>
+            <div style="width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;transition:all 0.2s;background:{{ ph.sharpBulb.bg }};border:{{ ph.sharpBulb.border }};box-shadow:{{ ph.sharpBulb.shadow }};color:{{ ph.sharpBulb.color }};">♯</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ph.idle }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;height:180px;justify-content:center;">
+            <span style="font-family:'Material Symbols Rounded';font-size:48px;color:{{ ph.p.text2 }};">mic</span>
+            <span style="font-size:22px;font-weight:500;color:{{ ph.p.text2 }};">Tap Start to begin</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+    <div style="height:116px;flex:none;margin-top:10px;overflow:hidden;position:relative;">
+      <div style="position:absolute;left:0;right:0;top:12px;height:{{ ph.p.neckH }};background:{{ ph.p.neck }};box-shadow:{{ ph.p.neckShadow }};"></div>
+      <div style="position:absolute;top:0;left:0;display:flex;padding:0 20px;transform:translateX({{ ph.scroll }});">
+        <sc-for list="{{ ph.strings }}" as="s" hint-placeholder-count="9">
+          <div style="width:52px;flex:none;display:flex;flex-direction:column;align-items:center;">
+            <div style="height:88px;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;position:relative;">
+              <div style="width:9px;height:9px;border-radius:50%;margin-top:9px;flex:none;z-index:1;background:{{ ph.p.pin }};box-shadow:{{ ph.p.pinShadow }};"></div>
+              <div style="border-radius:3px;height:70px;margin-top:-3px;transition:all 0.2s;width:{{ s.w }};background:{{ s.color }};opacity:{{ s.o }};box-shadow:{{ s.glow }};"></div>
+            </div>
+            <div style="font-size:{{ s.fs }};font-weight:{{ s.fw }};color:{{ s.lc }};">{{ s.label }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="padding:0 24px;">
+      <div onClick="{{ ph.toggleListen }}" style="cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 0;border-radius:18px;background:{{ ph.btn.bg }};border:{{ ph.btn.border }};box-shadow:{{ ph.btn.shadow }};">
+        <span style="font-family:'Material Symbols Rounded';font-size:28px;color:{{ ph.btn.color }};">{{ ph.btn.icon }}</span>
+        <span style="font-size:20px;font-weight:700;letter-spacing:0.5px;color:{{ ph.btn.color }};">{{ ph.btn.label }}</span>
+      </div>
+    </div>
+    <div style="height:50px;flex:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;box-sizing:border-box;">
+      <div style="width:134px;height:5px;border-radius:3px;background:{{ ph.p.text }};opacity:0.85;"></div>
+    </div>
+    <sc-if value="{{ ph.hasSheet }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ ph.closeSheet }}" style="position:absolute;inset:0;background:rgba(20,10,4,0.5);cursor:pointer;"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:640px;border-radius:24px 24px 0 0;background:{{ ph.p.card }};border-top:1.5px solid {{ ph.p.sheetEdge }};box-shadow:0 -10px 30px rgba(0,0,0,0.3);display:flex;flex-direction:column;padding:12px 24px 0;box-sizing:border-box;">
+        <div onClick="{{ ph.closeSheet }}" style="align-self:center;cursor:pointer;padding:6px 20px;margin-top:-6px;">
+          <div style="width:36px;height:4px;border-radius:2px;background:{{ ph.p.sheetEdge }};opacity:0.7;"></div>
+        </div>
+        <div style="margin-top:14px;font-size:22px;font-weight:600;color:{{ ph.p.text }};">Settings</div>
+        <div style="margin-top:24px;display:flex;align-items:center;gap:8px;">
+          <span style="font-family:'Material Symbols Rounded';font-size:18px;color:{{ ph.p.text2 }};">music_note</span>
+          <span style="font-size:12px;font-weight:600;letter-spacing:2.5px;color:{{ ph.p.text2 }};">NOTE DISPLAY</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;opacity:0.4;">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px;">
+            <span style="font-size:16px;font-weight:600;color:{{ ph.p.text }};">Always show flats</span>
+            <span style="font-size:16px;color:{{ ph.p.text2 }};">Harp strings use flats</span>
+          </div>
+          <div style="width:50px;height:28px;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;padding:0 3px;background:{{ ph.sheet.swOn.track }};border:{{ ph.sheet.swOn.border }};">
+            <div style="width:20px;height:20px;border-radius:50%;background:{{ ph.sheet.swOn.thumb }};"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;padding:8px 0;">
+          <span style="flex:1;font-size:16px;font-weight:600;color:{{ ph.p.text }};">A4 calibration</span>
+          <span style="width:36px;height:48px;display:flex;align-items:center;justify-content:center;font-size:18px;color:{{ ph.p.text }};">◀</span>
+          <span style="width:72px;text-align:center;font-size:16px;font-weight:600;color:{{ ph.p.text }};">440 Hz</span>
+          <span style="width:36px;height:48px;display:flex;align-items:center;justify-content:center;font-size:18px;color:{{ ph.p.text }};">▶</span>
+          <span style="font-family:'Material Symbols Rounded';font-size:20px;color:{{ ph.p.dim }};">refresh</span>
+        </div>
+        <div style="height:1px;margin:20px -24px;background:{{ ph.p.rim }};"></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:'Material Symbols Rounded';font-size:18px;color:{{ ph.p.text2 }};">palette</span>
+          <span style="font-size:12px;font-weight:600;letter-spacing:2.5px;color:{{ ph.p.text2 }};">APPEARANCE</span>
+        </div>
+        <div onClick="{{ ph.toggleDark }}" style="cursor:pointer;display:flex;align-items:center;gap:16px;padding:14px 0;">
+          <span style="flex:1;font-size:16px;font-weight:600;color:{{ ph.p.text }};">Dark mode</span>
+          <div style="width:50px;height:28px;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;padding:0 3px;justify-content:{{ ph.sheet.swDark.justify }};background:{{ ph.sheet.swDark.track }};border:{{ ph.sheet.swDark.border }};">
+            <div style="width:20px;height:20px;border-radius:50%;background:{{ ph.sheet.swDark.thumb }};"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:8px;">
+          <sc-for list="{{ ph.sheet.swatches }}" as="sw" hint-placeholder-count="4">
+            <div onClick="{{ sw.onPick }}" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">
+              <div style="width:56px;height:56px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;transition:all 0.2s;background:{{ sw.bg }};border:{{ sw.border }};box-shadow:{{ sw.shadow }};">
+                <sc-if value="{{ sw.selected }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-family:'Material Symbols Rounded';font-size:24px;font-weight:700;color:{{ sw.check }};">check</span>
+                </sc-if>
+                <sc-if value="{{ sw.unselected }}" hint-placeholder-val="{{ true }}">
+                  <div style="width:16px;height:16px;border-radius:50%;background:{{ sw.dot }};box-shadow:{{ sw.dotShadow }};"></div>
+                </sc-if>
+              </div>
+              <span style="font-size:13px;color:{{ sw.lc }};font-weight:{{ sw.lw }};">{{ sw.name }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="height:1px;margin:20px -24px;background:{{ ph.p.rim }};"></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:'Material Symbols Rounded';font-size:18px;color:{{ ph.p.text2 }};">language</span>
+          <span style="font-size:12px;font-weight:600;letter-spacing:2.5px;color:{{ ph.p.text2 }};">LANGUAGE</span>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;padding:12px 14px;border-radius:12px;background:{{ ph.p.chip }};border:{{ ph.p.chipBorder }};">
+          <span style="flex:1;font-size:16px;color:{{ ph.p.text }};">English</span>
+          <span style="font-family:'Material Symbols Rounded';font-size:22px;color:{{ ph.p.text2 }};">expand_more</span>
+        </div>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;pointer-events:none;">
+        <div style="width:134px;height:5px;border-radius:3px;background:{{ ph.p.text }};opacity:0.85;"></div>
+      </div>
+    </sc-if>
+  </div>
+  <div style="max-width:280px;display:flex;flex-direction:column;gap:10px;color:#4A3828;font-size:15px;line-height:1.5;">
+    <div style="font-size:20px;font-weight:600;color:#2B1A0E;">Try it</div>
+    <div>Tap <b>Settings</b> (or either top card) to open the sheet and pick a theme. <b>Dark mode</b> switches to the paired theme: Maple ↔ Mahogany, Spruce ↔ Walnut, Linen ↔ Blueprint, Milk ↔ Void.</div>
+    <div>Tap <b>Start</b> to simulate a harp string drifting in and out of tune.</div>
+    <div style="color:#7A6450;">Current theme: <b>{{ ph.themeName }}</b></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const GOLD = 'linear-gradient(135deg,#8A6420 0%,#E6C66E 32%,#B8892E 52%,#F2D98A 74%,#9A7228 100%)';
+const grain = (base, dark) => `repeating-linear-gradient(91deg, rgba(${dark ? '0,0,0,0.22' : '90,50,15,0.07'}) 0 1px, transparent 1px 6px), repeating-linear-gradient(89.3deg, rgba(${dark ? '255,210,150,0.05' : '255,255,255,0.18'}) 0 2px, transparent 2px 13px), repeating-linear-gradient(90.6deg, rgba(${dark ? '0,0,0,0.18' : '110,60,20,0.06'}) 0 3px, transparent 3px 29px), ${base}`;
+
+const SILVER = 'linear-gradient(135deg,#7E7E7E 0%,#F2F2F2 35%,#A6A6A6 55%,#E4E4E4 78%,#8A8A8A 100%)';
+const plain = (o) => Object.assign({ cardShadow: '0 2px 8px rgba(0,0,0,0.08)', arcW: 1.5, neckH: '14px', pin: SILVER, rich: false }, o, {
+  cardBorder: `1px solid ${o.rim}80`, chipBorder: `0.5px solid ${o.rim}`, tick: o.text, arc: o.text, zone: o.inTune + '66', gold: o.inTune + '99', sheetEdge: o.rim, page: o.bg,
+  gaugeBorder: `2px solid ${o.rim}`, goldLine: o.rim + '99',
+  gaugeShadow: o.dark ? '0 12px 30px rgba(0,0,0,0.45)' : '0 10px 24px rgba(40,30,15,0.10)',
+  neck: `linear-gradient(180deg, ${o.gauge}, ${o.rim})`,
+  neckShadow: `0 3px 6px rgba(0,0,0,${o.dark ? 0.5 : 0.15}), inset 0 1px 0 rgba(255,255,255,${o.dark ? 0.14 : 0.6}), inset 0 -1px 0 ${o.text2}55`,
+  pinShadow: '0 1px 2px rgba(0,0,0,0.45)' });
+
+const T = {
+  linen: plain({ name: 'Linen', dark: false, bg: '#F5F0E8', card: '#FFFDF7', chip: '#EDE8DE', gauge: '#EDE8DE', rim: '#C8BBAA', text: '#1C1810', text2: '#6B5D4A', dim: '#A89880', inTune: '#2D7A4F', sharp: '#B85C1A', flat: '#2B5EA7', sC: '#C0280A', sF: '#1A1C1E', sN: '#4E6A80' }),
+  milk: plain({ name: 'Milk', dark: false, bg: '#FAFAF9', card: '#FFFFFF', chip: '#F0EFE8', gauge: '#F0EFE8', rim: '#D8D4CC', text: '#1A1A18', text2: '#5C5A54', dim: '#A0A09C', inTune: '#1A7A50', sharp: '#CC4420', flat: '#1D5CAA', sC: '#B82408', sF: '#1A1C1E', sN: '#4E6A80' }),
+  blueprint: plain({ name: 'Blueprint', dark: true, bg: '#1B2B45', card: '#243855', chip: '#2E4870', gauge: '#2E4870', rim: '#4A6890', text: '#E8F4FF', text2: '#8FB8D8', dim: '#5A7FA0', inTune: '#4DCEA0', sharp: '#FF8050', flat: '#60C0FF', sC: '#E8604A', sF: '#78C0F8', sN: '#BEB090', cardShadow: 'none' }),
+  void: plain({ name: 'Void', dark: true, bg: '#000000', card: '#161616', chip: '#272727', gauge: '#272727', rim: '#404040', text: '#F0F0F0', text2: '#AAAAAA', dim: '#606060', inTune: '#00E676', sharp: '#FF6D00', flat: '#40C4FF', sC: '#FF6060', sF: '#50D8B8', sN: '#B8B090', cardShadow: 'none' }),
+  spruce: { name: 'Spruce', rich: true, dark: false, page: grain('linear-gradient(180deg,#E8CD9A,#DDBC84)', false), card: grain('#F7E9CC', false), cardBorder: '1px solid #B8892E', cardShadow: '0 3px 10px rgba(90,50,15,0.18), inset 0 1px 0 rgba(255,255,255,0.6)', chip: '#F3E2C0', chipBorder: '1px solid #B8892E',
+    gauge: grain('linear-gradient(180deg,#F6E7C8,#EDD7AC)', false), gaugeBorder: '2px solid #B8892E', gaugeShadow: '0 10px 24px rgba(90,50,15,0.25), inset 0 0 0 1px rgba(255,240,200,0.6)', goldLine: 'rgba(160,115,35,0.55)',
+    text: '#2B1709', text2: '#5E3F20', dim: '#9A7A52', tick: '#6B4A14', arc: '#8A6420', arcW: 2.5, zone: 'rgba(200,150,50,0.7)', gold: '#9A7228', sheetEdge: '#9A7228',
+    inTune: '#A87B22', sharp: '#A8322A', flat: '#2F5A8C', sC: '#B3261E', sF: '#1E1A18', sN: '#7E5A2E', rim: '#C9A15A',
+    neck: grain('linear-gradient(180deg,#8A5A2E,#5E3818)', true), neckH: '14px', neckShadow: '0 3px 6px rgba(40,20,5,0.35), inset 0 -1px 0 #D4AF5A, inset 0 1px 0 #D4AF5A', pin: GOLD, pinShadow: '0 1px 2px rgba(0,0,0,0.5)' },
+  walnut: { name: 'Walnut', rich: true, dark: true, page: grain('linear-gradient(180deg,#3A2414,#24160C)', true), card: grain('#3A2618', true), cardBorder: '1px solid #9A7228', cardShadow: '0 3px 10px rgba(0,0,0,0.4)', chip: '#3A2618', chipBorder: '1px solid #9A7228',
+    gauge: grain('radial-gradient(120% 90% at 50% 30%,#4A2F1A,#2A190D)', true), gaugeBorder: '2px solid #C9A04A', gaugeShadow: '0 12px 30px rgba(0,0,0,0.5), inset 0 0 24px rgba(0,0,0,0.4)', goldLine: 'rgba(212,175,90,0.45)',
+    text: '#F5E6C6', text2: '#D6BB8A', dim: '#8E7250', tick: '#E6C66E', arc: '#E6C66E', arcW: 2.5, zone: 'rgba(242,217,138,0.75)', gold: '#E6C66E', sheetEdge: '#E6C66E',
+    inTune: '#E0BA5A', sharp: '#E57A60', flat: '#86AEDF', sC: '#E8604A', sF: '#8AA8D0', sN: '#EBD3A4', rim: '#6A4A28',
+    neck: grain('linear-gradient(180deg,#6A4122,#3E2410)', true), neckH: '14px', neckShadow: '0 3px 6px rgba(0,0,0,0.5), inset 0 -1px 0 #E6C66E, inset 0 1px 0 #E6C66E', pin: GOLD, pinShadow: '0 1px 2px rgba(0,0,0,0.6)' },
+};
+T.maple = Object.assign({}, T.spruce, { name: 'Maple',
+  page: grain('linear-gradient(180deg,#F4E6C8,#EAD6AE)', false), card: grain('#FCF5E4', false),
+  gauge: grain('linear-gradient(180deg,#FCF3DF,#F2E3C2)', false), chip: '#F6EAD0', text2: '#5E4020', dim: '#9C7E56', rim: '#D8BE88',
+  neck: grain('linear-gradient(180deg,#D4AE72,#B08548)', false), neckShadow: '0 3px 6px rgba(90,55,20,0.3), inset 0 -1px 0 #9A7228, inset 0 1px 0 #F2D98A' });
+T.mahogany = Object.assign({}, T.walnut, { name: 'Mahogany',
+  page: grain('linear-gradient(180deg,#4A1E14,#2C110A)', true), card: grain('#4A2217', true), cardBorder: '1px solid #B08236',
+  chip: '#4A2217', chipBorder: '1px solid #A87A30',
+  gauge: grain('radial-gradient(120% 90% at 50% 30%,#5C2A1A,#32140C)', true),
+  text: '#F8E6CE', text2: '#E2BD98', dim: '#A07458', sharp: '#F29274', flat: '#92B6E8',
+  sC: '#F06A52', sF: '#9AB6DC', sN: '#F2D8AA', rim: '#7A3A26',
+  neck: grain('linear-gradient(180deg,#7A3520,#4A1C10)', true) });
+
+const PAIR = { spruce: 'walnut', walnut: 'spruce', maple: 'mahogany', mahogany: 'maple', linen: 'blueprint', blueprint: 'linen', milk: 'void', void: 'milk' };
+const LIGHT = ['maple', 'spruce', 'linen', 'milk'], DARK = ['mahogany', 'walnut', 'blueprint', 'void'];
+const WOODS = { spruce: 1, maple: 1, walnut: 1, mahogany: 1 };
+
+function geometry(cents, hasSignal) {
+  const W = 342, sweep = 1.4, start = Math.PI + (Math.PI - sweep) / 2;
+  const r = (W - 100) / (2 * Math.sin(sweep / 2)), cx = W / 2, cy = r + 30;
+  const ang = c => start + sweep * ((c + 50) / 100);
+  const pt = (a, rr) => [+(cx + rr * Math.cos(a)).toFixed(2), +(cy + rr * Math.sin(a)).toFixed(2)];
+  const arcD = (a0, a1, rr) => { const p0 = pt(a0, rr), p1 = pt(a1, rr); return `M${p0[0]} ${p0[1]} A${rr} ${rr} 0 0 1 ${p1[0]} ${p1[1]}`; };
+  const ticks = [];
+  for (let c = -50; c <= 50; c++) {
+    if (c === 0) continue;
+    const major = c % 10 === 0, med = c % 5 === 0;
+    const len = major ? 16 : med ? 9 : 4, a = ang(c);
+    const [x1, y1] = pt(a, r), [x2, y2] = pt(a, r + len);
+    ticks.push({ x1, y1, x2, y2, w: major ? 1.6 : med ? 1.2 : 0.8, o: major ? 0.9 : med ? 0.7 : 0.45 });
+  }
+  const tail = r * 0.5, za = ang(0);
+  const [zx1, zy1] = pt(za, tail), [zx2, zy2] = pt(za, r + 16);
+  const tris = [-15, 15].map(c => {
+    const a = ang(c), t = pt(a, r + 16), b = pt(a, r + 24), px = -Math.sin(a), py = Math.cos(a);
+    return `M${t[0]} ${t[1]} L${(b[0] + px * 5).toFixed(2)} ${(b[1] + py * 5).toFixed(2)} L${(b[0] - px * 5).toFixed(2)} ${(b[1] - py * 5).toFixed(2)} Z`;
+  });
+  const lab = (t, c, rr) => { const [x, y] = pt(ang(c), rr); return { t, x, y }; };
+  const na = ang(Math.max(-50, Math.min(50, cents)));
+  const [nx1, ny1] = pt(na, tail), [nx2, ny2] = pt(na, r - 4);
+  const h = Math.round(r * 0.5 + 64);
+  return { h, vb: `0 0 ${W} ${h}`, arc: arcD(start, start + sweep, r), zone: arcD(ang(-15), ang(15), r + 1), ticks,
+    zero: { x1: zx1, y1: zy1, x2: zx2, y2: zy2 }, zeroO: hasSignal ? 0.18 : 0.55, tris,
+    labels: [lab('−50', -47, r + 24), lab('0', 0, r + 28), lab('+50', 47, r + 24)],
+    needle: { x1: nx1, y1: ny1, x2: nx2, y2: ny2 }, anchor: { x: zx1, y: zy1 }, anchorR: hasSignal ? 5 : 4 };
+}
+
+const STRINGS = ['C4', 'D4', 'E♭4', 'F4', 'G4', 'A♭4', 'B♭4', 'C5', 'D5', 'E♭5'];
+const KEY = 'harpProtoTheme2';
+
+class Component extends DCLogic {
+  state = { theme: (typeof localStorage !== 'undefined' && T[localStorage.getItem(KEY)]) ? localStorage.getItem(KEY) : 'maple',
+    sheet: false, listening: false, cents: 0, mode: 'auto' };
+  componentWillUnmount() { clearInterval(this.timer); }
+  setTheme(k) { try { localStorage.setItem(KEY, k); } catch (e) {} this.setState({ theme: k }); }
+  toggleListen() {
+    if (this.state.listening) { clearInterval(this.timer); this.setState({ listening: false, cents: 0 }); return; }
+    const t0 = performance.now();
+    this.timer = setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      this.setState({ cents: 30 * Math.sin(t * 0.55) + 3 * Math.sin(t * 3.1) });
+    }, 60);
+    this.setState({ listening: true });
+  }
+  renderVals() {
+    const key = this.state.theme, p = T[key], rich = !!p.rich, dark = p.dark;
+    const listening = this.state.listening, cents = this.state.cents;
+    const cr = Math.round(cents);
+    const inTune = listening && Math.abs(cr) <= 15, isFlat = listening && cr < -15, isSharp = listening && cr > 15;
+    const tuneGreen = rich ? (dark ? '#7CC08A' : '#3F7A4E') : p.inTune;
+    const stateColor = inTune ? tuneGreen : isSharp ? p.sharp : p.flat;
+    const strings = STRINGS.map((label, i) => {
+      const n = label[0], active = listening && i === 5;
+      const color = n === 'C' ? p.sC : n === 'F' ? p.sF : p.sN;
+      const landmark = n === 'C' || n === 'F';
+      return { label, color, w: active ? '4px' : '3px', o: active ? 1 : landmark ? 0.92 : 0.7,
+        glow: active ? `0 0 18px 6px ${color}88, 0 0 32px 10px ${color}40` : 'none',
+        fs: active ? '13px' : '12px', fw: active ? 700 : 400, lc: active ? color : (!dark && landmark) ? color : p.text2 };
+    });
+    const bulb = (on, c) => on
+      ? { bg: c, border: '1.5px solid transparent', shadow: `0 0 8px 1px ${c}8C, 0 0 18px 5px ${c}47`, color: '#FFFFFFF2' }
+      : { bg: 'transparent', border: `1.5px solid ${rich ? p.gold + '99' : p.rim + '99'}`, shadow: '0 1px 3px rgba(0,0,0,0.12)', color: p.text2 };
+    const circle = inTune
+      ? (rich
+        ? { bg: 'radial-gradient(circle at 35% 30%, #7FB07A, #3F7A4E 60%, #265238)',
+            border: 'none',
+            shadow: '0 0 16px 5px rgba(70,140,85,0.4), 0 0 32px 10px rgba(80,150,90,0.2), inset 0 2px 4px rgba(255,255,255,0.25)', color: '#FFF4DA' }
+        : { bg: p.inTune + '8C', border: 'none',
+            shadow: `0 0 16px 4px ${p.inTune}73, 0 0 32px 10px ${p.inTune}38`, color: '#FFF8E8' })
+      : { bg: 'transparent', border: 'none', shadow: 'none', color: dark ? p.text2 : p.text };
+    const btn = listening
+      ? { bg: rich ? GOLD : `${p.inTune}24`, border: rich ? '1px solid #F2D98A' : `1.5px solid ${p.inTune}`,
+          shadow: rich ? '0 6px 18px rgba(120,80,20,0.4), inset 0 1px 0 rgba(255,255,255,0.5)' : `0 0 20px 2px ${p.inTune}33`,
+          color: rich ? '#2B1709' : p.inTune, icon: 'stop', label: 'Stop' }
+      : { bg: p.card, border: rich ? '1.5px solid #B8892E' : `1.5px solid ${p.rim}`, shadow: '0 2px 8px rgba(0,0,0,0.08)', color: p.text2, icon: 'mic', label: 'Start' };
+    const tab = (icon, label, m) => { const active = this.state.mode === m; return { icon, label, active, pad: active ? '12px' : '12px 9px',
+      bg: active ? (rich ? GOLD : `${p.inTune}26`) : 'transparent',
+      border: active ? (rich ? '0.5px solid #F2D98A' : `0.5px solid ${p.inTune}73`) : '0.5px solid transparent',
+      color: active ? (rich ? '#2B1709' : p.inTune) : p.dim, onPick: () => this.setState({ mode: m }) }; };
+    const sw = on => ({ track: on ? `${p.inTune}40` : p.chip, border: `1px solid ${on ? p.inTune + '8C' : p.rim}`,
+      thumb: on ? (rich ? GOLD : p.inTune) : p.text2, justify: on ? 'flex-end' : 'flex-start' });
+    const swatches = (dark ? DARK : LIGHT).map(k => {
+      const s = T[k], selected = k === key, wood = !!WOODS[k];
+      return { name: s.name, selected, unselected: !selected, bg: s.page,
+        border: selected ? `2.5px solid ${p.inTune}` : `1.5px solid ${(wood ? '#B8892E' : s.rim)}99`,
+        shadow: selected ? `0 0 10px 1px ${p.inTune}59` : 'none',
+        check: rich ? (dark ? '#F6DE92' : '#5E3F20') : p.inTune,
+        dot: wood ? GOLD : s.inTune, dotShadow: wood ? '0 1px 2px rgba(0,0,0,0.4)' : 'none',
+        lc: selected ? p.inTune : p.text2, lw: selected ? 600 : 400, onPick: () => this.setTheme(k) };
+    });
+    return { ph: {
+      p, rich, themeName: p.name, hasSignal: listening, idle: !listening, stateColor, anchorColor: listening ? stateColor : p.tick,
+      g: geometry(listening ? cents : 0, listening), strings, scroll: `${-(5 * 52 + 26 - 175)}px`,
+      cards: [{ label: 'INSTRUMENT', value: 'Lever · 34' }, { label: 'A4', value: '440 Hz' }],
+      tabs: [tab('graphic_eq', 'Auto', 'auto'), tab('volume_up', 'Reference', 'reference')],
+      flatBulb: bulb(isFlat, p.flat), sharpBulb: bulb(isSharp, p.sharp), circle, btn,
+      hasSheet: this.state.sheet, sheet: { swOn: sw(true), swDark: sw(dark), swatches },
+      openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      toggleDark: () => this.setTheme(PAIR[key]), toggleListen: () => this.toggleListen(),
+    } };
+  }
+}
+</script>
+</body>
+</html>
