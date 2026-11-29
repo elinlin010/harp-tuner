@@ -51,3 +51,15 @@ app.*.map.json
 /android/fastlane/play-store-key.json
 .gstack/
 .claude/skills/gstack/
+
+# fastlane / store release credentials and outputs — never commit
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/test_output/
+/fastlane/README.md
+/.bundle/
+/vendor/bundle/
+*.p8
+*.p12
+*.mobileprovision
+*.ipa

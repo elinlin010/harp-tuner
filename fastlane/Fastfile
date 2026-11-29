@@ -1,0 +1,160 @@
+# Store uploads for Harpie. Run by .github/workflows/release.yml after the
+# Flutter build. See RELEASING.md for the one-time credential setup.
+#
+#   bundle exec fastlane android release   # build/app/outputs/bundle/release/app-release.aab → Play production
+#   bundle exec fastlane ios release       # build/ios/ipa/*.ipa → App Store, submitted for review
+#
+# Version and build number come from pubspec.yaml. Release notes come from
+# store/release_notes/<build>/<app locale>.txt and are uploaded only for the
+# languages the store listing already has (see release_notes_for).
+
+require 'fileutils'
+require 'tmpdir'
+
+opt_out_usage
+
+PACKAGE_NAME = 'com.career010.harpie'
+BUNDLE_ID = 'com.career010.harpie'
+REPO_ROOT = File.expand_path('..', __dir__)
+NOTES_DIR = File.join(REPO_ROOT, 'store', 'release_notes')
+
+# [version name, build number] from pubspec.yaml, e.g. ["1.5.1", "35"].
+def pubspec_version
+  full = File.read(File.join(REPO_ROOT, 'pubspec.yaml'), encoding: 'UTF-8')[/^version:\s*(\S+)/, 1]
+  UI.user_error!('No version: line in pubspec.yaml') unless full
+  name, build = full.split('+', 2)
+  UI.user_error!("pubspec version #{full} has no +build number") if build.to_s.empty?
+  [name, build]
+end
+
+# App locale (lib/l10n, file name in store/release_notes/<build>/) whose note
+# fits a store listing language: zh-TW / zh-HK / zh-Hant → zh_TW, other zh → zh,
+# otherwise the language part (en-GB → en, fr-CA → fr, it → it).
+def app_locale_for(store_locale)
+  case store_locale
+  when /\Azh[-_](TW|HK|Hant)/i then 'zh_TW'
+  when /\Azh/i then 'zh'
+  else store_locale[/\A[a-z]{2,3}/i].to_s.downcase
+  end
+end
+
+# { listing language => note } for the languages the store listing already
+# has. A note never adds a language to the listing; a listing language
+# without a matching note file is left without notes.
+def release_notes_for(build, listed, store_name)
+  dir = File.join(NOTES_DIR, build)
+  UI.user_error!("No release notes at store/release_notes/#{build}/ (run the /release skill)") unless Dir.exist?(dir)
+  texts = Dir[File.join(dir, '*.txt')].to_h do |path|
+    [File.basename(path, '.txt'), File.read(path, encoding: 'UTF-8').strip]
+  end
+
+  notes = listed.each_with_object({}) do |locale, out|
+    text = texts[app_locale_for(locale)]
+    out[locale] = text if text && !text.empty?
+  end
+  UI.message("#{store_name} listing languages: #{listed.sort.join(', ')}")
+  missing = listed - notes.keys
+  UI.important("#{store_name}: no note for #{missing.sort.join(', ')}") unless missing.empty?
+  UI.user_error!("#{store_name}: no release note matches any listing language") if notes.empty?
+  notes
+end
+
+platform :android do
+  desc 'Upload the release AAB to the Play production track'
+  lane :release do
+    require 'supply'
+
+    _name, build = pubspec_version
+    json_key = ENV['PLAY_SERVICE_ACCOUNT_JSON'].to_s
+    UI.user_error!('PLAY_SERVICE_ACCOUNT_JSON is not set') if json_key.strip.empty?
+
+    aab = File.join(REPO_ROOT, 'build/app/outputs/bundle/release/app-release.aab')
+    UI.user_error!("#{aab} not found; run flutter build appbundle --release first") unless File.exist?(aab)
+
+    client = Supply::Client.make_from_config(params: { json_key_data: json_key, timeout: 300 })
+    client.begin_edit(package_name: PACKAGE_NAME)
+    listed = client.listings.map(&:language)
+    client.abort_current_edit
+    notes = release_notes_for(build, listed, 'Google Play')
+
+    # supply reads <metadata_path>/<locale>/changelogs/<versionCode>.txt
+    metadata = Dir.mktmpdir('play-notes')
+    notes.each do |locale, text|
+      path = File.join(metadata, locale, 'changelogs', "#{build}.txt")
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, text)
+    end
+
+    # PLAY_ROLLOUT (repo variable) unset or 1 = everyone; 0.2 = staged 20%.
+    rollout = ENV['PLAY_ROLLOUT'].to_s.strip
+    staged = !rollout.empty? && rollout.to_f < 1.0
+    UI.message(staged ? "Staged rollout to #{(rollout.to_f * 100).round(1)}% of users" : 'Full rollout to all users')
+
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      json_key_data: json_key,
+      track: 'production',
+      aab: aab,
+      release_status: staged ? 'inProgress' : 'completed',
+      rollout: staged ? rollout : nil,
+      metadata_path: metadata,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: false,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  desc 'Upload the release IPA, submit it for App Store review, release on approval'
+  lane :release do
+    name, build = pubspec_version
+    %w[APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8_BASE64].each do |var|
+      UI.user_error!("#{var} is not set") if ENV[var].to_s.strip.empty?
+    end
+
+    ipa = Dir[File.join(REPO_ROOT, 'build/ios/ipa/*.ipa')].first
+    UI.user_error!('No IPA in build/ios/ipa/; run flutter build ipa first') unless ipa
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV['APP_STORE_CONNECT_KEY_ID'],
+      issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
+      key_content: ENV['APP_STORE_CONNECT_KEY_P8_BASE64'],
+      is_key_content_base64: true,
+      set_spaceship_token: true
+    )
+
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("No App Store Connect app for #{BUNDLE_ID}") unless app
+    live = app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    listed = live ? live.get_app_store_version_localizations.map(&:locale) : []
+    notes = release_notes_for(build, listed, 'App Store')
+
+    # Upload and wait until App Store Connect has processed the build.
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa,
+      skip_submission: true,
+      skip_waiting_for_build_processing: false
+    )
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: BUNDLE_ID,
+      app_version: name,
+      build_number: build,
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      metadata_path: Dir.mktmpdir('asc-metadata'), # empty: only the notes below are sent
+      release_notes: notes,
+      submit_for_review: true,
+      automatic_release: true, # goes live as soon as Apple approves it
+      phased_release: false,   # all users at once
+      submission_information: { export_compliance_uses_encryption: false },
+      run_precheck_before_submit: false,
+      force: true              # no interactive HTML preview on CI
+    )
+  end
+end

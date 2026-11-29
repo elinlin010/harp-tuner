@@ -99,7 +99,7 @@ Available skills:
 - `/design-consultation` — Create or audit a design system
 - `/review` — Pre-landing code review (bugs, security, structure)
 - `/gstack-ship` — Full ship workflow: tests → review → bump version → PR
-- `/land-and-deploy` — Land PR and deploy to production
+- `/land-and-deploy` — Land PR and deploy to production (web deploys only; for the app stores use the project skill `/release`)
 - `/canary` — Canary deploy workflow
 - `/benchmark` — Performance benchmarking
 - `/browse` — Headless browser for QA and dogfooding
@@ -162,7 +162,7 @@ All core features are shipped:
 
 ## Versioning
 
-VERSION file uses Flutter format `MAJOR.MINOR.PATCH+BUILD` (e.g. `1.0.6+6`), matching `pubspec.yaml`. The gstack `/gstack-ship` skill may write a 4-digit format — always verify and correct after a ship run. Both `VERSION` and `pubspec.yaml` must be kept in sync.
+VERSION file uses Flutter format `MAJOR.MINOR.PATCH+BUILD` (e.g. `1.0.6+6`), matching `pubspec.yaml`. The release workflow refuses to run if they differ. The gstack `/gstack-ship` skill may write a 4-digit format — always verify and correct after a ship run. Both `VERSION` and `pubspec.yaml` must be kept in sync.
 
 ## Lever Harp String Layout
 
@@ -235,6 +235,7 @@ Key routing rules:
 - Product ideas, "is this worth building", brainstorming → invoke office-hours
 - Bugs, errors, "why is this broken", 500 errors → invoke investigate
 - Ship, deploy, push, create PR → invoke gstack-ship
+- Release / publish to the App Store or Google Play, push a version to production → invoke release (project skill, not gstack-ship or land-and-deploy)
 - QA, test the site, find bugs → invoke qa
 - Code review, check my diff → invoke review
 - Update docs after shipping → invoke document-release
@@ -247,4 +248,13 @@ Key routing rules:
 
 ## Android CI (GitHub Actions)
 
-`.github/workflows/android.yml` runs `flutter analyze` + `flutter test`, then builds a release APK and AAB on every PR, push to `main`, `v*` tag, and manual run (Actions → Android → Run workflow). Download them from the run's **Artifacts**; a `v*` tag also attaches them to a GitHub Release. Release signing comes from repo secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; the step writes `android/key.properties` at build time. Without them the build falls back to the debug key (installable, not uploadable to Play).
+`.github/workflows/android.yml` runs `flutter analyze` + `flutter test`, then builds a release APK and AAB on every PR, push to `main`, and manual run (Actions → Android → Run workflow). Download them from the run's **Artifacts**. Release signing comes from repo secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; the step writes `android/key.properties` at build time. Without them the build falls back to the debug key (installable, not uploadable to Play).
+
+## Store Releases (`/release`)
+
+Use the project skill **`/release`** (`.claude/skills/release/SKILL.md`) to publish to the stores; it works in cloud and local sessions. Setup and the manual path: `RELEASING.md`.
+
+- `.github/workflows/release.yml` (Actions → Release → Run workflow on `main`, or a pushed `v<version>` tag) publishes the `pubspec.yaml` version. Play: production track, all users (`release_status: completed`; the Actions variable `PLAY_ROLLOUT`, e.g. `0.2`, makes it staged). App Store: upload, submit for review, automatic release on approval, no phased release. It tags `v<version>` and creates the GitHub Release only after every selected store succeeded. Input `platforms` (both/android/ios) re-runs one store.
+- Uploads are fastlane lanes in `fastlane/Fastfile` (`android release`, `ios release`; gems pinned in `Gemfile.lock`). iOS signs in CI with the manual "Apple Distribution" cert + "Harpie App Store" profile from secrets.
+- Store "What's New" lives in `store/release_notes/<build>/<locale>.txt` (en, de, fr, it, zh, zh_TW), one text for both stores. `dart tool/release/check_release_notes.dart` enforces ≤500 chars (Play), no ♭♮♯ and no emoji; the workflow runs it. Notes go only to listing languages that already exist (en → en-US/en-GB, zh_TW → zh-TW/zh-Hant, zh → zh-CN/zh-Hans). The old `android/fastlane/metadata/android/en-US/changelogs/` files are history only.
+- Version bumps now happen in the release PR (`chore(release): v<version>`), not in feature PRs.
