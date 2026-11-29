@@ -31,7 +31,8 @@
 //
 // No npm deps: JWTs are signed with Node's built-in crypto.
 // Credentials (all local to this Mac):
-//   App Store: ASC API key AuthKey_Z576JBYRQS.p8 + issuer id
+//   App Store: env ASC_KEY_ID + ASC_ISSUER_ID (required), and the API key at
+//              ASC_KEY_PATH (default ~/Documents/Security/AuthKey_<ASC_KEY_ID>.p8)
 //   Play:      android/fastlane/play-store-key.json (fastlane service account)
 //   Firestore: `gcloud auth print-access-token` (your gcloud login)
 
@@ -44,9 +45,10 @@ import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const CFG = {
-  ascKeyId: process.env.ASC_KEY_ID || 'Z576JBYRQS',
-  ascIssuer: process.env.ASC_ISSUER_ID || '0a9bb1b4-9c85-4be1-9603-5c2baea7fcee',
-  ascKeyPath: process.env.ASC_KEY_PATH || `${process.env.HOME}/Documents/Security/AuthKey_Z576JBYRQS.p8`,
+  ascKeyId: process.env.ASC_KEY_ID,
+  ascIssuer: process.env.ASC_ISSUER_ID,
+  ascKeyPath: process.env.ASC_KEY_PATH ||
+    `${process.env.HOME}/Documents/Security/AuthKey_${process.env.ASC_KEY_ID}.p8`,
   ascAppId: '6761980826',
   playKeyPath: process.env.PLAY_STORE_JSON_KEY || path.join(REPO, 'android/fastlane/play-store-key.json'),
   playPackage: 'com.career010.harpie',
@@ -139,6 +141,9 @@ async function getJson(url, opts) {
 // Scans every review (needed to see edits to old ones) unless --days is given.
 async function appStore({ scanFrom }) {
   const stopAt = manualDays != null ? scanFrom : null;
+  if (!CFG.ascKeyId || !CFG.ascIssuer) {
+    throw new Error('set ASC_KEY_ID and ASC_ISSUER_ID (App Store Connect API key id and issuer id)');
+  }
   const t = Math.floor(Date.now() / 1000);
   const unsigned = b64({ alg: 'ES256', kid: CFG.ascKeyId, typ: 'JWT' }) + '.' +
     b64({ iss: CFG.ascIssuer, iat: t, exp: t + 1100, aud: 'appstoreconnect-v1' });
