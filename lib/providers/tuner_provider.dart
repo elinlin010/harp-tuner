@@ -30,9 +30,10 @@ class TunerState {
   final bool permissionDenied;
   final bool preferFlats;
   final bool showOctave;
-  /// Gauge octave numbering with a harp selected: `false` = harp register,
-  /// as on the string rail ("A♭₃" for 3A♭); `true` = chromatic / scientific
-  /// pitch ("A♭₄"). With no instrument the gauge is always chromatic.
+  /// Gauge octave numbering with a harp selected: `true` (default) =
+  /// chromatic / scientific pitch ("A♭₄" for string 3A♭); `false` = harp
+  /// register, as on the string rail ("A♭₃"). Saved once the user changes it.
+  /// With no instrument the gauge is always chromatic.
   final bool chromaticOctave;
   final int a4Hz;
   final int leverStringCount;
@@ -55,7 +56,7 @@ class TunerState {
     this.permissionDenied = false,
     this.preferFlats = false,
     this.showOctave = false,
-    this.chromaticOctave = false,
+    this.chromaticOctave = true,
     this.a4Hz = 440,
     this.leverStringCount = 34,
     this.leverTopIndex,

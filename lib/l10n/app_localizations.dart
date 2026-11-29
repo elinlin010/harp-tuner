@@ -156,7 +156,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsChromaticOctaveHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. A♭4 instead of the harp register A♭3'**
+  /// **'e.g. A♭4 instead of the harp register 3A♭'**
   String get settingsChromaticOctaveHint;
 
   /// No description provided for @settingsOctaveNumberLabel.

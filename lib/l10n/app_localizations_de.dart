@@ -33,7 +33,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsChromaticOctaveToggle => 'Wissenschaftliche Oktavzahlen';
 
   @override
-  String get settingsChromaticOctaveHint => 'z.B. A♭4 statt Harfenregister A♭3';
+  String get settingsChromaticOctaveHint => 'z.B. A♭4 statt Harfenregister 3A♭';
 
   @override
   String get settingsOctaveNumberLabel => 'Oktavnummer';

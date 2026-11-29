@@ -35,7 +35,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsChromaticOctaveHint =>
-      'ex. A♭4 au lieu du registre de harpe A♭3';
+      'ex. A♭4 au lieu du registre de harpe 3A♭';
 
   @override
   String get settingsOctaveNumberLabel => 'Numéro d\'octave';

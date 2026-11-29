@@ -11,6 +11,28 @@ Iterable<Text> _accidentalGlyphs(WidgetTester tester) => tester
     .where((t) => t.style?.fontFamily == NoteText.fontFamily);
 
 void main() {
+  testWidgets('a wrap never separates an accidental from its letter',
+      (tester) async {
+    const text = 'e.g. A♭4 instead of the harp register 3A♭';
+    for (var w = 120.0; w <= 420; w += 4) {
+      await tester.pumpWidget(_wrap(SizedBox(
+        width: w,
+        child: const NoteText(text, style: TextStyle(fontSize: 14)),
+      )));
+      // Each word holding an accidental is one non-wrapping piece, laid out
+      // on a single line, with the ♭ right after its letter.
+      for (final word in ['A\uFFFC4', '3A\uFFFC']) {
+        final piece = find.byWidgetPredicate((wd) =>
+            wd is RichText &&
+            !wd.softWrap &&
+            wd.text.toPlainText() == word);
+        expect(piece, findsOneWidget, reason: 'width $w: "$word"');
+        expect(tester.getSize(piece).height, lessThan(14 * 1.6),
+            reason: 'width $w: "$word" wrapped');
+      }
+    }
+  });
+
   group('subscript (gauge octave)', () {
     testWidgets('sits in the accidental column, below it', (tester) async {
       await tester.pumpWidget(
@@ -96,10 +118,18 @@ void main() {
       if (s is WidgetSpan) span = s;
       return true;
     });
-    expect(span!.alignment, PlaceholderAlignment.aboveBaseline);
-    // The box sits on the baseline and reaches just above the cap top
-    // (0.694 em), so the glyph reads as a superscript.
-    final box = span!.child as SizedBox;
+    // The word ("A♯") is one non-wrapping piece on the baseline; inside it
+    // the accidental box sits on the baseline and reaches just above the cap
+    // top (0.694 em), so the glyph reads as a superscript.
+    expect(span!.alignment, PlaceholderAlignment.baseline);
+    final word = (span!.child as Text).textSpan!;
+    WidgetSpan? acc;
+    word.visitChildren((s) {
+      if (s is WidgetSpan) acc = s;
+      return true;
+    });
+    expect(acc!.alignment, PlaceholderAlignment.aboveBaseline);
+    final box = acc!.child as SizedBox;
     expect(box.height, closeTo((0.694 + 0.04) * 100, 0.5));
     // Side bearings trimmed: much narrower than the glyph's full-width advance.
     expect(box.width, lessThan(0.58 * 100 * 0.7));

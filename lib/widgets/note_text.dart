@@ -106,54 +106,84 @@ class NoteText extends StatelessWidget {
     Widget subText() => Text(sub!, style: subStyle);
 
     final matches = _accidental.allMatches(text).toList();
-    final spans = <InlineSpan>[];
-    var start = 0;
-    for (final m in matches) {
-      if (m.start > start) {
-        spans.add(TextSpan(text: text.substring(start, m.start)));
-      }
-      final glyph = m.group(0)!;
+    final lastMatch = matches.isEmpty ? null : matches.last;
+
+    // The raised box for one accidental, sitting on the baseline: as tall as
+    // the raised ink, as wide as the ink plus the gaps. The glyph is placed
+    // inside it by its ink. The subscript, if any, shares the last
+    // accidental's column: same left ink edge, baseline on the box bottom
+    // (= the text baseline).
+    Widget accidentalBox(String glyph, bool withSub) {
       final (left, right) = _inkX[glyph]!;
-      // A box sitting on the baseline, as tall as the raised ink, as wide as
-      // the ink plus the gaps. The glyph is placed inside it by its ink.
       final boxHeight = raise + _inkTop * acc;
-      // The subscript shares the last accidental's column: same left ink
-      // edge, baseline on the box bottom (= the text baseline).
-      final withSub = sub != null && identical(m, matches.last);
       final accWidth = (right - left) * acc + 2 * gap;
+      return SizedBox(
+        width: withSub && subWidth + 2 * gap > accWidth
+            ? subWidth + 2 * gap
+            : accWidth,
+        height: boxHeight,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: gap - left * acc,
+              top: boxHeight - raise - _accAscentShare * acc,
+              child: Text(glyph, style: accStyle),
+            ),
+            if (withSub)
+              Positioned(
+                left: gap,
+                top: boxHeight - subBaseline,
+                child: subText(),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Each word holding an accidental ("3A♭", "A♭4", "5G–1E♭") is laid out as
+    // one unbreakable piece, so a wrap can only fall between words and never
+    // leaves a lone ♭ at the start of a line. Words without one stay text.
+    final spans = <InlineSpan>[];
+    for (final word in RegExp(r'\S+|\s+').allMatches(text)) {
+      final wordMatches =
+          matches.where((m) => m.start >= word.start && m.end <= word.end);
+      if (wordMatches.isEmpty) {
+        spans.add(TextSpan(text: word.group(0)));
+        continue;
+      }
+      final parts = <InlineSpan>[];
+      var start = word.start;
+      for (final m in wordMatches) {
+        if (m.start > start) {
+          parts.add(TextSpan(text: text.substring(start, m.start)));
+        }
+        parts.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.aboveBaseline,
+            baseline: TextBaseline.alphabetic,
+            child: accidentalBox(
+                m.group(0)!, sub != null && identical(m, lastMatch)),
+          ),
+        );
+        start = m.end;
+      }
+      if (start < word.end) {
+        parts.add(TextSpan(text: text.substring(start, word.end)));
+      }
+      // The word as its own non-wrapping paragraph, placed on the outer
+      // baseline.
       spans.add(
         WidgetSpan(
-          alignment: PlaceholderAlignment.aboveBaseline,
+          alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: SizedBox(
-            width: withSub
-                ? (accWidth > subWidth + 2 * gap
-                    ? accWidth
-                    : subWidth + 2 * gap)
-                : accWidth,
-            height: boxHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: gap - left * acc,
-                  top: boxHeight - raise - _accAscentShare * acc,
-                  child: Text(glyph, style: accStyle),
-                ),
-                if (withSub)
-                  Positioned(
-                    left: gap,
-                    top: boxHeight - subBaseline,
-                    child: subText(),
-                  ),
-              ],
-            ),
+          child: Text.rich(
+            TextSpan(style: base, children: parts),
+            softWrap: false,
           ),
         ),
       );
-      start = m.end;
     }
-    if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
     if (sub != null && matches.isEmpty) {
       // No accidental: the subscript takes the column one would use.
       spans.add(
