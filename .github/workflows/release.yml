@@ -2,8 +2,9 @@
 # and the App Store (submitted for review, released automatically on approval).
 #
 # Start it either way:
-#   - Actions → Release → Run workflow (on main). The v<version> tag and GitHub
-#     Release are created after the stores accept the build.
+#   - Actions → Release → Run workflow (on main, or on a release/* branch to
+#     ship an older commit). The v<version> tag and GitHub Release are created
+#     after the stores accept the build.
 #   - Push a v<version> tag that matches pubspec.yaml.
 # The /release Claude skill does this for you. One-time setup: RELEASING.md.
 name: Release
@@ -41,6 +42,7 @@ jobs:
       build: ${{ steps.version.outputs.build }}
       android: ${{ steps.version.outputs.android }}
       ios: ${{ steps.version.outputs.ios }}
+      flutter: ${{ steps.version.outputs.flutter }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,12 +65,22 @@ jobs:
               echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml version $version (expected v$version)"; exit 1
             fi
           else
-            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-              echo "::error::Run the release from main, not $GITHUB_REF"; exit 1
-            fi
+            # main, or a release/* branch cut from an older commit (e.g. to ship
+            # a version that main has already moved past).
+            case "$GITHUB_REF" in
+              refs/heads/main|refs/heads/release/*) ;;
+              *) echo "::error::Run the release from main or a release/* branch, not $GITHUB_REF"; exit 1 ;;
+            esac
             if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
               echo "::error::v$version is already tagged, so it was already released. Bump the version first."; exit 1
             fi
+          fi
+          # Build with the Flutter version the App Store builds use (Xcode Cloud
+          # pins it in ci_post_clone.sh), not whatever "stable" is today: a newer
+          # Flutter can refuse an older commit's Gradle setup.
+          flutter=$(sed -n 's/^FLUTTER_VERSION="\(.*\)"/\1/p' ios/ci_scripts/ci_post_clone.sh)
+          if [ -z "$flutter" ]; then
+            echo "::error::No FLUTTER_VERSION in ios/ci_scripts/ci_post_clone.sh"; exit 1
           fi
           case "$PLATFORMS" in
             both)    android=true;  ios=true ;;
@@ -80,12 +92,14 @@ jobs:
             echo "build=$build"
             echo "android=$android"
             echo "ios=$ios"
+            echo "flutter=$flutter"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing $version ($build) — Android: $android, iOS: $ios"
+          echo "Releasing $version ($build) with Flutter $flutter — Android: $android, iOS: $ios"
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ steps.version.outputs.flutter }}
           cache: true
       - name: Check store release notes
         run: dart tool/release/check_release_notes.dart "${{ steps.version.outputs.build }}"
@@ -109,6 +123,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ needs.prepare.outputs.flutter }}
           cache: true
       - uses: ruby/setup-ruby@v1
         with:
@@ -165,6 +180,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ needs.prepare.outputs.flutter }}
           cache: true
       - uses: ruby/setup-ruby@v1
         with:
