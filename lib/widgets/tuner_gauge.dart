@@ -701,7 +701,15 @@ class _SignalReadout extends StatelessWidget {
   // group 1 = leading digits (harp register), group 2 = letter, group 3 = accidental,
   // group 4 = trailing digits (chromatic octave). Either group 1 or 4 may be non-empty,
   // or both may be empty for bare note names (e.g. "G" with no octave/register).
-  static final _noteRe = RegExp(r'^(\d*)([A-G])(♭|♯)?(\d*)$');
+  static final _noteRe = RegExp(r'^(\d*)([A-G])([♭♯])?(\d*)$');
+
+  // The note is set in Outfit Light 112 with a 48 px accidental, as in the
+  // design prototype, and the octave number at 40 px in the accidental's
+  // column.
+  static const _letterWeight = FontWeight.w300;
+  static const double _letterSize = 112;
+  static const double _accidentalSize = 48;
+  static const double _octaveSize = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -725,14 +733,6 @@ class _SignalReadout extends StatelessWidget {
         : isWood
         ? WoodMaterials.tuneCircleText
         : Colors.white.withValues(alpha: 0.92);
-    // Note set in Outfit Light, as in the design prototype. The accidental
-    // is a NoteText superscript at 48/112 of the letter, like every other
-    // note name in the app.
-    const letterWeight = FontWeight.w300;
-    const double letterSize = 112;
-    const double octaveSize = 40; // octave number under the accidental
-    const double accScale = 48 / 112;
-
     final l10n = AppLocalizations.of(context)!;
     final animDur = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -805,14 +805,18 @@ class _SignalReadout extends StatelessWidget {
                 duration: animDur,
                 curve: Curves.easeOut,
                 style: theme
-                    .sans(letterSize, weight: letterWeight, color: letterColor)
+                    .sans(
+                      _letterSize,
+                      weight: _letterWeight,
+                      color: letterColor,
+                    )
                     .copyWith(height: 1),
                 child: NoteText(
                   '$noteLetter$noteAcc',
-                  accidentalScale: accScale,
+                  accidentalScale: _accidentalSize / _letterSize,
                   // Octave number, in the accidental's column.
                   subscript: octaveText,
-                  subscriptScale: octaveSize / letterSize,
+                  subscriptScale: _octaveSize / _letterSize,
                   semanticsLabel: octaveIsRegister && octaveText.isNotEmpty
                       ? '$octaveText$noteLetter$noteAcc'
                       : null,
