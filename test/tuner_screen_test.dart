@@ -8,6 +8,7 @@ import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
+import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ignore_for_file: invalid_use_of_visible_for_testing_member
@@ -183,7 +184,59 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 50)); // prefs future
 }
 
+// Auto mode on the default lever harp with A♭4 ("3A♭") detected.
+const _aFlat4 = HarpStringModel(
+  index: 1,
+  note: NoteName.a,
+  octave: 4,
+  semitoneAdjust: -1,
+);
+
+class _LeverNoteNotifier extends TunerNotifier {
+  @override
+  TunerState build() => TunerState(
+        selectedHarp: HarpType.leverHarp,
+        tunerMode: TunerMode.auto,
+        isListening: true,
+        detectedHz: 415.3,
+        closestNoteName: _aFlat4.label,
+        cents: 0.0,
+      );
+}
+
+// No instrument: the note name carries its own octave ("A4").
+class _NoHarpNoteNotifier extends TunerNotifier {
+  @override
+  TunerState build() => const TunerState(
+        tunerMode: TunerMode.auto,
+        isListening: true,
+        detectedHz: 440.0,
+        closestNoteName: 'A4',
+        cents: 0.0,
+      );
+}
+
 void main() {
+  group('TunerScreen — gauge octave', () {
+    testWidgets('lever harp passes the matching string\'s chromatic octave',
+        (tester) async {
+      await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
+      await tester.pump();
+      final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect(gauge.noteName, '3A♭');
+      expect(gauge.octave, 4);
+    });
+
+    testWidgets('no instrument passes no octave (name carries it)',
+        (tester) async {
+      await tester.pumpWidget(_screenWith(_NoHarpNoteNotifier.new));
+      await tester.pump();
+      final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect(gauge.noteName, 'A4');
+      expect(gauge.octave, isNull);
+    });
+  });
+
   // ── TunerScreen const constructor (line 21) ──────────────────────────────
 
   group('TunerScreen — non-const constructor', () {
