@@ -2,9 +2,15 @@
 # Flutter build. See RELEASING.md for the one-time credential setup.
 #
 #   bundle exec fastlane android release   # build/app/outputs/bundle/release/app-release.aab → Play production
-#   bundle exec fastlane ios release       # build/ios/ipa/*.ipa → App Store, submitted for review
+#   bundle exec fastlane ios find_build    # the TestFlight build of this version to submit, if any
+#   bundle exec fastlane ios release       # submit it (or upload build/ios/ipa/*.ipa) for App Store review
 #
-# Version and build number come from pubspec.yaml. Release notes come from
+# Version and build number come from pubspec.yaml. On iOS the build that is
+# submitted is the one already in TestFlight for that version (uploaded by
+# Xcode Cloud, with Xcode Cloud's own build number), so the build that was
+# tested is the build that ships. Only when the version has no build in App
+# Store Connect yet is the IPA built by the workflow uploaded. Release notes
+# always come from
 # store/release_notes/<build>/<app locale>.txt and are uploaded only for the
 # languages the store listing already has (see release_notes_for).
 #
@@ -65,6 +71,52 @@ def release_notes_for(build, listed, store_name)
   UI.important("#{store_name}: no note for #{missing.sort.join(', ')}") unless missing.empty?
   UI.user_error!("#{store_name}: no release note matches any listing language") if notes.empty?
   notes
+end
+
+# [api key, App Store Connect app], logged in with the API key from the
+# APP_STORE_CONNECT_* environment variables.
+def app_store_connect_session
+  %w[APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8_BASE64].each do |var|
+    UI.user_error!("#{var} is not set") if ENV[var].to_s.strip.empty?
+  end
+  api_key = app_store_connect_api_key(
+    key_id: ENV['APP_STORE_CONNECT_KEY_ID'],
+    issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
+    key_content: ENV['APP_STORE_CONNECT_KEY_P8_BASE64'],
+    is_key_content_base64: true,
+    set_spaceship_token: true
+  )
+  app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+  UI.user_error!("No App Store Connect app for #{BUNDLE_ID}") unless app
+  [api_key, app]
+end
+
+# Build number of the TestFlight build of version `name` to submit: `pinned`
+# if given, otherwise the newest one uploaded. nil when the version has no
+# build in App Store Connect yet. Fails if that build can't be submitted.
+def testflight_build_to_submit(app, name, pinned)
+  pinned = pinned.to_s.strip
+  builds = Spaceship::ConnectAPI::Build.all(
+    app_id: app.id,
+    version: name,
+    platform: Spaceship::ConnectAPI::Platform::IOS,
+    sort: '-uploadedDate'
+  )
+  UI.message("#{name} builds in App Store Connect: " +
+             (builds.empty? ? 'none' : builds.map { |b| "#{b.version} (#{b.processing_state})" }.join(', ')))
+
+  build = pinned.empty? ? builds.first : builds.find { |b| b.version == pinned }
+  if build.nil?
+    return nil if pinned.empty?
+    UI.user_error!("#{name} has no build #{pinned} in App Store Connect")
+  end
+  state = build.processing_state
+  unless state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
+    UI.user_error!("#{name} (#{build.version}) is #{state}, not ready to submit. " \
+                   'Wait for App Store Connect to finish processing it, or pick another build with ios_build.')
+  end
+  UI.user_error!("#{name} (#{build.version}) has expired in TestFlight") if build.expired
+  build.version
 end
 
 def upload_screenshots?
@@ -144,26 +196,25 @@ platform :android do
 end
 
 platform :ios do
-  desc 'Upload the release IPA, submit it for App Store review, release on approval'
+  desc 'Write build=<n> to $GITHUB_OUTPUT: the TestFlight build of this version to submit, empty if none'
+  lane :find_build do
+    name, _build = pubspec_version
+    _api_key, app = app_store_connect_session
+    existing = testflight_build_to_submit(app, name, ENV['IOS_BUILD'])
+    if existing
+      UI.success("Will submit #{name} (#{existing}), already in TestFlight: nothing to build or upload")
+    else
+      UI.important("#{name} has no build in App Store Connect yet: the workflow builds and uploads one")
+    end
+    output = ENV['GITHUB_OUTPUT'].to_s
+    File.open(output, 'a') { |f| f.puts("build=#{existing}") } unless output.empty?
+  end
+
+  desc 'Submit the TestFlight build (or upload the IPA) for App Store review, release on approval'
   lane :release do
     name, build = pubspec_version
-    %w[APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8_BASE64].each do |var|
-      UI.user_error!("#{var} is not set") if ENV[var].to_s.strip.empty?
-    end
+    api_key, app = app_store_connect_session
 
-    ipa = Dir[File.join(REPO_ROOT, 'build/ios/ipa/*.ipa')].first
-    UI.user_error!('No IPA in build/ios/ipa/; run flutter build ipa first') unless ipa
-
-    api_key = app_store_connect_api_key(
-      key_id: ENV['APP_STORE_CONNECT_KEY_ID'],
-      issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
-      key_content: ENV['APP_STORE_CONNECT_KEY_P8_BASE64'],
-      is_key_content_base64: true,
-      set_spaceship_token: true
-    )
-
-    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
-    UI.user_error!("No App Store Connect app for #{BUNDLE_ID}") unless app
     live = app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
     listed = live ? live.get_app_store_version_localizations.map(&:locale) : []
     notes = release_notes_for(build, listed, 'App Store')
@@ -181,19 +232,29 @@ platform :ios do
       end
     end
 
-    # Upload and wait until App Store Connect has processed the build.
-    upload_to_testflight(
-      api_key: api_key,
-      ipa: ipa,
-      skip_submission: true,
-      skip_waiting_for_build_processing: false
-    )
+    # Set by the workflow from find_build: a build already in TestFlight.
+    submit_build = ENV['ASC_BUILD'].to_s.strip
+    if submit_build.empty?
+      ipa = Dir[File.join(REPO_ROOT, 'build/ios/ipa/*.ipa')].first
+      UI.user_error!('No IPA in build/ios/ipa/; run flutter build ipa first') unless ipa
+
+      # Upload and wait until App Store Connect has processed the build.
+      upload_to_testflight(
+        api_key: api_key,
+        ipa: ipa,
+        skip_submission: true,
+        skip_waiting_for_build_processing: false
+      )
+      submit_build = build
+    else
+      UI.message("Submitting #{name} (#{submit_build}) from TestFlight; nothing to upload")
+    end
 
     upload_to_app_store(
       api_key: api_key,
       app_identifier: BUNDLE_ID,
       app_version: name,
-      build_number: build,
+      build_number: submit_build,
       skip_binary_upload: true,
       skip_screenshots: shots.empty?,
       screenshots_path: shots_dir,
