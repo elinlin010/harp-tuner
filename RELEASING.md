@@ -1,0 +1,111 @@
+# Releasing Harpie
+
+Releases go out from GitHub Actions (`.github/workflows/release.yml`):
+
+| Store | What happens |
+|---|---|
+| Google Play | The signed AAB goes to the **production** track for **all users**. Google reviews it first. |
+| App Store | The IPA is uploaded, **submitted for review**, and **released automatically** when Apple approves it. |
+
+When both stores accept the build, the workflow tags `v<version>` and creates
+a GitHub Release with the AAB, APK and IPA.
+
+## How to release
+
+In Claude Code (cloud or local), run **`/release`**. It bumps the version,
+writes the store "What's New" in all 6 languages, runs the checks and opens a
+release PR. After you merge the PR it asks once more, then starts the workflow.
+
+By hand:
+
+1. Bump `VERSION` and `pubspec.yaml` (`1.5.1+35`), add a `CHANGELOG.md` entry.
+2. Write `store/release_notes/<build>/{en,de,fr,it,zh,zh_TW}.txt`. Each one is
+   at most 500 characters, with no ♭ ♮ ♯ (write `Ab1`) and no emoji. Check
+   them with:
+   ```bash
+   dart tool/release/check_release_notes.dart
+   ```
+3. Merge to `main`, then either click **Actions → Release → Run workflow** on
+   `main`, or push the tag:
+   ```bash
+   git tag v1.5.1 && git push origin v1.5.1
+   ```
+
+If one store fails, fix the cause and run the workflow again with
+`platforms` set to only that store.
+
+Release notes go to every store listing language that matches a note
+(`en` → en-US, en-GB; `zh_TW` → zh-TW, zh-Hant; `zh` → zh-CN, zh-Hans). A
+note never adds a new language to a listing.
+
+## One-time setup
+
+Add these in GitHub under **Settings → Secrets and variables → Actions**. You
+can also set each one from your own computer with
+`gh secret set NAME < file`.
+
+### Google Play
+
+The Android signing secrets already exist (`ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+Add one more:
+
+| Secret | Value |
+|---|---|
+| `PLAY_SERVICE_ACCOUNT_JSON` | The service account's JSON key, the whole file. |
+
+To create it:
+
+1. In Google Cloud Console, pick or create a project and enable the
+   **Google Play Android Developer API**.
+2. Create a service account in that project and add a **JSON key**. The JSON
+   file downloads.
+3. In Play Console → **Users and permissions**, invite the service account's
+   email. For Harpie, give it **View app information** and **Release to
+   production, exclude devices, and use Play App Signing**.
+4. Set the secret from the downloaded file:
+   ```bash
+   gh secret set PLAY_SERVICE_ACCOUNT_JSON < play-service-account.json
+   ```
+
+### App Store
+
+| Secret | Value |
+|---|---|
+| `APP_STORE_CONNECT_KEY_ID` | The API key's Key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | The Issuer ID shown above the keys list |
+| `APP_STORE_CONNECT_KEY_P8_BASE64` | `base64 -i AuthKey_XXXX.p8` |
+| `IOS_DIST_CERT_P12_BASE64` | `base64 -i distribution.p12` |
+| `IOS_DIST_CERT_PASSWORD` | The password you gave the .p12 when exporting it |
+| `IOS_PROVISIONING_PROFILE_BASE64` | `base64 -i Harpie_App_Store.mobileprovision` |
+
+1. **API key:** App Store Connect → **Users and Access → Integrations → App
+   Store Connect API → Team Keys**. Generate a key with the **App Manager**
+   role and download the `.p8`. You can only download it once.
+2. **Distribution certificate:** on a Mac that has the **Apple Distribution**
+   certificate *with its private key*, open Keychain Access → My Certificates,
+   right-click it → Export → `.p12`, and set a password. If no Mac has the
+   private key (for example, only Xcode Cloud ever signed), create a new one
+   in Xcode → Settings → Accounts → Manage Certificates → + → Apple
+   Distribution, then regenerate the profile below so it includes it.
+3. **Provisioning profile:** developer.apple.com → Certificates, IDs &
+   Profiles → Profiles → **Harpie App Store** (App Store, `com.career010.harpie`)
+   → Download. The name must stay `Harpie App Store`, which
+   `ios/ExportOptions.plist` and the Xcode project use.
+
+The certificate and the profile expire after a year. When the iOS job fails
+on signing, renew them and update the two secrets.
+
+**Xcode Cloud:** if an Xcode Cloud workflow also archives and uploads to App
+Store Connect, turn off its distribution action (or the workflow) once this
+release flow works. Otherwise both upload the same build number and one fails.
+
+### Optional
+
+- **Staged rollout on Play:** add an Actions **variable** (not a secret)
+  `PLAY_ROLLOUT`, e.g. `0.2` for 20%. Unset or `1` means everyone. Raise the
+  percentage later in Play Console → Production → Manage rollout.
+- **Approval before upload:** both store jobs run in the GitHub environment
+  `production`. Under Settings → Environments → production → Required
+  reviewers, add yourself to get a button to approve before anything is
+  uploaded. On a private repository this needs a paid GitHub plan.
