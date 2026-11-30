@@ -88,7 +88,7 @@ async function http(url, opts = {}, kind = 'json') {
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     // API error bodies describe the request, not the data; keep them short.
-    throw new HttpError(`${res.status} ${url.split('?')[0]}: ${text.slice(0, 300)}`);
+    throw new HttpError(`${res.status} ${url.split('?')[0]}: ${text.slice(0, 800)}`);
   }
   if (kind === 'json') return res.json();
   return Buffer.from(await res.arrayBuffer());
@@ -252,13 +252,22 @@ async function appStoreMetrics(status) {
   const notes = status.notes;
   const out = { kpi: {}, countries: new Map(), sources: new Map(), versions: [] };
   const rid = await ascAnalyticsRequest(notes);
+  // Categories: APP_STORE_ENGAGEMENT, COMMERCE, APP_USAGE, FRAMEWORKS_USAGE,
+  // PERFORMANCE. A report that fails is noted and skipped, so the others and
+  // the sales report still run.
+  const report = async (category, pattern) => {
+    try { return await ascReport(rid, category, pattern, notes); } catch (e) {
+      notes.push(`App Store ${category} report ${pattern}: ${e.message}`);
+      return [];
+    }
+  };
   const add = (map, key, field, v) => {
     if (!key) return;
     const o = map.get(key) || { page_views: 0, downloads: 0 };
     o[field] += num(v) || 0; map.set(key, o);
   };
 
-  const eng = await ascReport(rid, 'APP_STORE_ENGAGEMENT', /discovery and engagement standard/i, notes);
+  const eng = await report('APP_STORE_ENGAGEMENT', /discovery and engagement standard/i);
   if (eng.length) {
     const ev = (r) => (col(r, 'Event') || '').toLowerCase();
     out.kpi.impressions = sum(eng.filter((r) => ev(r).startsWith('impression')), (r) => col(r, 'Counts', 'Count'));
@@ -270,7 +279,7 @@ async function appStoreMetrics(status) {
     }
   }
 
-  const dl = await ascReport(rid, 'APP_STORE_COMMERCE', /^app downloads standard/i, notes);
+  const dl = await report('COMMERCE', /^app downloads standard/i);
   if (dl.length) {
     const type = (r) => (col(r, 'Download Type') || '').toLowerCase();
     const first = dl.filter((r) => type(r).startsWith('first'));
@@ -282,16 +291,16 @@ async function appStoreMetrics(status) {
     }
   }
 
-  const inst = await ascReport(rid, 'APP_USAGE', /installation and deletion standard/i, notes);
+  const inst = await report('APP_USAGE', /installation and deletion standard/i);
   if (inst.length) out.kpi.deletions = sum(inst.filter((r) => /delet/i.test(col(r, 'Event') || '')), (r) => col(r, 'Counts', 'Count'));
 
-  const ses = await ascReport(rid, 'APP_USAGE', /^app sessions standard/i, notes);
+  const ses = await report('APP_USAGE', /^app sessions standard/i);
   if (ses.length) {
     out.kpi.store_sessions = sum(ses, (r) => col(r, 'Sessions'));
     out.kpi.active_devices_avg = round(sum(ses, (r) => col(r, 'Unique Devices')) / 7, 1);
   }
 
-  const cr = await ascReport(rid, 'APP_USAGE', /^app crashes/i, notes);
+  const cr = await report('APP_USAGE', /^app crashes/i);
   if (cr.length) out.kpi.crashes = sum(cr, (r) => col(r, 'Crashes', 'Count'));
 
   // Sales report: complete download counts (analytics only covers users who
