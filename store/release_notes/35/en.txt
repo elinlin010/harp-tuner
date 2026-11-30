@@ -1,0 +1,5 @@
+The big note now shows its octave number. With a harp, choose the harp register used on the strings (3Ab) or scientific pitch (Ab4) in Settings → Note → Scientific octave numbers.
+
+Microphone alerts now tell you what to do, with one button to fix it: Open Settings, or Try Again when a call or another app is using the microphone.
+
+On iPhone: fixed crashes when starting the microphone.

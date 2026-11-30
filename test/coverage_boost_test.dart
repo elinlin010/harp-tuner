@@ -386,7 +386,22 @@ void main() {
           isPermissionError: false, message: 'oops'));
       await Future.delayed(const Duration(milliseconds: 20));
 
-      expect(c.read(tunerProvider).micError, 'oops');
+      expect(c.read(tunerProvider).micError, MicErrorKind.failed);
+    });
+
+    test('mic-busy PitchServiceError sets micError busy', () async {
+      SharedPreferences.setMockInitialValues({});
+      final svc = _FakePitchService(permissionResult: true);
+      final c = _containerWithFakes(svc, _FakeTonePlayer());
+      await Future.delayed(Duration.zero);
+      await c.read(tunerProvider.notifier).startListening();
+
+      svc.emitError(const PitchServiceError(
+          isPermissionError: false, message: 'raw', kind: MicErrorKind.busy));
+      await Future.delayed(const Duration(milliseconds: 20));
+
+      expect(c.read(tunerProvider).micError, MicErrorKind.busy);
+      expect(c.read(tunerProvider).isListening, isFalse);
     });
 
     test('unknown error with perm denied sets permissionDenied', () async {

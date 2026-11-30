@@ -8,6 +8,7 @@ import 'l10n/app_localizations.dart';
 import 'providers/locale_provider.dart';
 import 'screens/tuner_screen.dart';
 import 'services/analytics_service.dart';
+import 'services/crash_reporting_service.dart';
 import 'services/feedback_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
@@ -26,6 +27,9 @@ Future<void> main() async {
   // project is configured yet (run `flutterfire configure`), feedback is
   // silently disabled and the rest of the app runs normally.
   await FeedbackService.instance.tryInitialize();
+  // Report crashes and uncaught errors to Crashlytics (no-op without Firebase,
+  // off in debug builds). Native crashes are captured by the SDK itself.
+  await CrashReportingService.install();
   // Usage analytics rides on the same Firebase app (no-op without it).
   if (FeedbackService.instance.isAvailable) {
     // Not awaited: its consent call shouldn't hold the first frame.

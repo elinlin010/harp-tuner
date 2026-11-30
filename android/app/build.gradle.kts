@@ -7,6 +7,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
     // Firebase: reads android/app/google-services.json.
     id("com.google.gms.google-services")
+    // Firebase Crashlytics (see settings.gradle.kts).
+    id("com.google.firebase.crashlytics")
 }
 
 val keystoreProperties = Properties()

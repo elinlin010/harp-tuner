@@ -51,6 +51,8 @@ dependencies:
   package_info_plus: ^10.2.1
   device_info_plus: ^13.2.0
   firebase_analytics: ^11.6.0
+  # Crash reports (lib/services/crash_reporting_service.dart).
+  firebase_crashlytics: ^4.3.10
 
 dependency_overrides:
   # mic_stream 0.7.2 (pub.dev) is unmaintained, so we vendor a patched copy.
@@ -59,6 +61,8 @@ dependency_overrides:
   #  - Android: build.gradle for Gradle 9 / AGP 9 (no jcenter(), Java 17).
   #  - iOS: Swift Package Manager layout (ios/mic_stream/Package.swift); the
   #    Swift class is MicStreamPlugin and the Objective-C shim is gone.
+  #  - iOS: crash fixes in MicStreamPlugin.swift (serial sample queue, event
+  #    sink on the main thread, no force unwraps); see "Harpie patch".
   mic_stream:
     path: third_party/mic_stream
   # Force permission_handler to 12.x for iOS 26 compatibility.

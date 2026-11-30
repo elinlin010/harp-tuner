@@ -13,6 +13,8 @@ import '../providers/tuner_provider.dart';
 import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
 import '../services/tuning_analytics.dart';
+import '../services/pitch_detection_service.dart' show MicErrorKind;
+import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/feedback_dialog.dart';
@@ -230,6 +232,33 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     );
   }
 
+  // One alert at a time, all in the same card: icon for the problem, what
+  // happened, how to fix it, and a button that does the fix. Permission
+  // comes first: nothing else can work until it's granted.
+  Widget _micAlert(
+      TunerState tuner, AppLocalizations l10n, TunerThemeData theme) {
+    if (tuner.permissionDenied) {
+      return MicAlertBanner(
+        icon: Icons.mic_off_rounded,
+        title: l10n.errorMicDeniedTitle,
+        message: l10n.errorMicDeniedMsg,
+        actionLabel: l10n.errorMicDeniedBtn,
+        onAction: openAppSettings,
+        theme: theme,
+      );
+    }
+    final busy = tuner.micError == MicErrorKind.busy;
+    return MicAlertBanner(
+      // A call is the usual reason iOS/Android won't hand over the mic.
+      icon: busy ? Icons.phone_in_talk_rounded : Icons.warning_amber_rounded,
+      title: busy ? l10n.errorMicBusyTitle : l10n.errorMicStartFailedTitle,
+      message: busy ? l10n.errorMicBusyMsg : l10n.errorMicStartFailedMsg,
+      actionLabel: l10n.errorMicRetryBtn,
+      onAction: () => ref.read(tunerProvider.notifier).startListening(),
+      theme: theme,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tuner = ref.watch(tunerProvider);
@@ -434,26 +463,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                 ),
               ),
 
-              // ── Permission denied banner ───────────────────────────────────
-              if (tuner.permissionDenied) ...[
+              // ── Mic alert (permission off, mic busy, mic failed) ───────────
+              if (tuner.permissionDenied || tuner.micError != null) ...[
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: _PermissionBanner(theme: theme),
-                ),
-              ],
-
-              // ── Mic hardware/API error banner ──────────────────────────────
-              if (tuner.micError != null) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: _MicErrorBanner(
-                    message: tuner.micError!,
-                    onDismiss: () =>
-                        ref.read(tunerProvider.notifier).clearMicError(),
-                    theme: theme,
-                  ),
+                  child: _micAlert(tuner, AppLocalizations.of(context)!, theme),
                 ),
               ],
 
@@ -1158,131 +1173,6 @@ class _ListenButton extends StatelessWidget {
 
 
 
-// ── Mic hardware/API error banner ─────────────────────────────────────────────
-
-class _MicErrorBanner extends StatelessWidget {
-  final String message;
-  final VoidCallback onDismiss;
-  final TunerThemeData theme;
-
-  const _MicErrorBanner({
-    required this.message,
-    required this.onDismiss,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      label: l10n.errorMicDeniedTitle,
-      button: true,
-      hint: l10n.tapToDismiss,
-      child: GestureDetector(
-      onTap: onDismiss,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: theme.sharp.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: theme.sharp.withValues(alpha: 0.35), width: 1),
-        ),
-        child: Builder(builder: (ctx) {
-          final l10n = AppLocalizations.of(ctx)!;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 20, color: theme.sharp),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.errorMicUnavailableMsg(message),
-                      style: theme.sans(16, color: theme.textPrimary),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.tapToDismiss,
-                style: theme.sans(16,
-                    weight: FontWeight.w600,
-                    color: theme.textSecondary),
-              ),
-            ],
-          );
-        }),
-      ),
-      ),    // GestureDetector
-    );      // Semantics
-  }
-}
-
-// ── Permission denied banner ──────────────────────────────────────────────────
-
-class _PermissionBanner extends StatelessWidget {
-  final TunerThemeData theme;
-
-  const _PermissionBanner({required this.theme});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: theme.sharp.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: theme.sharp.withValues(alpha: 0.35), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.mic_off_rounded, size: 20, color: theme.sharp),
-              const SizedBox(width: 10),
-              Text(
-                l10n.errorMicDeniedTitle,
-                style: theme.sans(16, weight: FontWeight.w700, color: theme.sharp),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.errorMicDeniedMsg,
-            style: theme.sans(16, color: theme.sharp.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => openAppSettings(),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: theme.sharp.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: theme.sharp.withValues(alpha: 0.45), width: 1),
-              ),
-              child: Text(
-                l10n.errorMicDeniedBtn,
-                textAlign: TextAlign.center,
-                style: theme.sans(16, weight: FontWeight.w700, color: theme.sharp),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // ── A4 calibration stepper ────────────────────────────────────────────────────
 

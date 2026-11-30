@@ -47,7 +47,8 @@ class TunerState {
   final double? cents;
   final double? detectedHz;
   final String? closestNoteName;
-  final String? micError;
+  /// Why the mic couldn't start; the banner tells the user what to do.
+  final MicErrorKind? micError;
   final bool isStale;
   final bool showTuningReminder;
   /// "Share anonymous usage stats" (Firebase Analytics). Default on; saved
@@ -95,7 +96,7 @@ class TunerState {
     double? cents,
     double? detectedHz,
     String? closestNoteName,
-    String? micError,
+    MicErrorKind? micError,
     bool? isStale,
     bool clearPitch = false,
     bool clearMicError = false,
@@ -338,6 +339,8 @@ class TunerNotifier extends Notifier<TunerState> {
       return;
     }
 
+    // clearPitch also clears micError: a successful start (Start Tuning or
+    // the alert's Try Again) takes the mic alert down.
     state = state.copyWith(
       isListening: true,
       permissionDenied: false,
@@ -357,7 +360,7 @@ class TunerNotifier extends Notifier<TunerState> {
         if (e is PitchServiceError && e.isPermissionError) {
           state = state.copyWith(permissionDenied: true);
         } else if (e is PitchServiceError) {
-          state = state.copyWith(micError: e.message);
+          state = state.copyWith(micError: e.kind);
         } else {
           final granted = await _service.checkPermission();
           if (!granted) {
