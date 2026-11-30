@@ -44,6 +44,8 @@ lib/
     pitch_detection_service.dart  # Mic input + pitch detection (real implementation)
     tone_player_service.dart      # Reference tone playback (real implementation)
     screen_wake_service.dart      # Holds the screen awake while listening (wakelock_plus)
+    analytics_service.dart        # Firebase Analytics wrapper (no-op without Firebase; opt-out switch)
+    tuning_analytics.dart         # TunerState transitions → tuning_start/tuning_end/first_in_tune events
   screens/
     harp_select_screen.dart    # Harp type picker (entry screen)
     tuner_screen.dart          # Main tuner UI + settings bottom sheet
@@ -158,6 +160,7 @@ All core features are shipped:
 - **Wood themes** (Maple, Spruce, Mahogany, Walnut): Maple is the default for new installs only. See "Themes" above.
 - **Store screenshots**: `tool/store_screenshots/generate.sh [locales…]` renders the real `TunerScreen` at App Store (6.9", 6.5", iPad 13") and Play (1080×1920) sizes into `store/screenshots/`. Needs `pip install pillow`; fonts are downloaded on first run.
 - **Tuning reminder**: on mic start, a floating snackbar prompts pedal harp users to set pedals to flat and lever harp users to disengage levers. Dismissed via "Got it" or mic stop. Toggle in settings (`showTuningReminder`, persisted via SharedPreferences key `tuner_show_tuning_reminder`).
+- **Usage analytics + weekly growth dashboard**: Firebase Analytics (no advertising ID, no ad storage; native config in `ios/Podfile`, `ios/Runner/Info.plist`, `AndroidManifest.xml`). Events come from `TuningAnalytics.observe` in `TunerScreen`'s `ref.listen`; event parameters are enums and small integers only, never free text. Settings switch "Share anonymous usage stats" (`shareUsageStats`, key `tuner_share_usage_stats`, default on, saved only when toggled). `.github/workflows/metrics.yml` + `tool/metrics/fetch.mjs` collect store, Play, Firebase and feedback numbers into the PRIVATE repo `harpie-metrics` (this repo and its Actions logs are public: the script must never print a number, review or feedback text). A weekly Claude scheduled task turns it into the dashboard. Setup: `plan/METRICS-SETUP.md`. Adding an event parameter the dashboard reads means registering it as a GA4 custom dimension.
 - **Screen stays awake while listening**: `wakelock_plus` via `ScreenWakeService`, acquired in `startListening()` and released in `stopListening()`. Keyed to `isListening` intent, not the mic subscription, so the Android reference-tone path (which pauses the mic) keeps the hold. Platform failures are logged and swallowed. `TunerScreen` re-asserts the hold on `AppLifecycleState.resumed` (`reassertScreenWake`): Android's `FLAG_KEEP_SCREEN_ON` is a window flag that survives backgrounding on its own, but iOS's `isIdleTimerDisabled` is a process-global property the plugin sets once and never re-applies, so an interruption could otherwise leave a live session unpinned. The `ref.onDispose` release is belt-and-braces only — `tunerProvider` is not `autoDispose` and `TunerScreen` is the root route, so in practice it fires at process exit.
 
 ## Versioning

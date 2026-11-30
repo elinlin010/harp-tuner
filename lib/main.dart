@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/locale_provider.dart';
 import 'screens/tuner_screen.dart';
+import 'services/analytics_service.dart';
 import 'services/feedback_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
@@ -23,6 +26,11 @@ Future<void> main() async {
   // project is configured yet (run `flutterfire configure`), feedback is
   // silently disabled and the rest of the app runs normally.
   await FeedbackService.instance.tryInitialize();
+  // Usage analytics rides on the same Firebase app (no-op without it).
+  if (FeedbackService.instance.isAvailable) {
+    // Not awaited: its consent call shouldn't hold the first frame.
+    unawaited(AnalyticsService.instance.attachFirebase());
+  }
   // Resolve the theme before the first frame so the app opens on it directly
   // (new installs default to Maple, existing installs keep Linen). The native
   // splash covers the wait; the timeout keeps a stuck platform call from

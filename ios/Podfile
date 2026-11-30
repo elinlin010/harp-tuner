@@ -8,6 +8,10 @@
 # at 9.0–12.0 despite this being 13.0.
 platform :ios, '15.0'
 
+# Firebase Analytics without IDFA / AdSupport: usage analytics only, never
+# ads or tracking (see lib/services/analytics_service.dart).
+$FirebaseAnalyticsWithoutAdIdSupport = true
+
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 

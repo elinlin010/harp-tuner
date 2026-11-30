@@ -50,6 +50,7 @@ dependencies:
   cloud_firestore: ^5.4.0
   package_info_plus: ^10.2.1
   device_info_plus: ^13.2.0
+  firebase_analytics: ^11.6.0
 
 dependency_overrides:
   # mic_stream 0.7.2 (pub.dev) is unmaintained, so we vendor a patched copy.

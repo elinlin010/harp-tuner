@@ -1,0 +1,117 @@
+# Weekly growth dashboard — setup
+
+How the numbers get from the stores and Firebase to the dashboard, and the
+one-time setup each piece needs.
+
+```
+Firebase Analytics (app events)  ─┐
+App Store Connect API             ├─► .github/workflows/metrics.yml ─► private repo   ─► scheduled task ─► dashboard
+Google Play (bulk reports, API)   │    (tool/metrics/fetch.mjs)        harpie-metrics     (Claude, weekly)   (claude.ai)
+Firestore in-app feedback        ─┘
+```
+
+- **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
+  API only keeps 7 days of them).
+- **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
+  Wednesday leaves time for Apple's and Play's daily reports to arrive.
+- **Wednesday ~10:17 UTC:** a Claude scheduled task reads the private repo,
+  writes the findings and feedback themes, and updates the dashboard.
+
+**Why a private repo:** this repo is public, and so are its Actions logs and
+artifacts. Download counts and users' feedback must not land here. The
+script prints only one status line per source, never a number or a message.
+
+## 1. Private metrics repo
+
+1. Create a **private** repo `elinlin010/harpie-metrics` with a README (an
+   empty repo can't be checked out). Another name works if you set the
+   Actions variable `METRICS_REPO` to it.
+2. Make a deploy key:
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C harpie-metrics -f harpie-metrics-key
+   ```
+3. In **harpie-metrics** → Settings → Deploy keys → Add: paste
+   `harpie-metrics-key.pub`, tick **Allow write access**.
+4. In **harp-tuner** → Settings → Secrets and variables → Actions → New
+   secret `METRICS_REPO_DEPLOY_KEY`: paste `harpie-metrics-key` (the private
+   half). Then delete both files.
+
+## 2. App Store Connect
+
+Reuses the release secrets `APP_STORE_CONNECT_KEY_ID`, `…_ISSUER_ID`,
+`…_KEY_P8_BASE64`.
+
+- **Analytics reports** need the key's role to be **Admin** the first time:
+  the script creates Apple's ongoing report request, and only Admin keys may.
+  If the release key isn't Admin, create the request once with an Admin key
+  (or temporarily raise the role). Apple delivers the first daily reports
+  1–2 days after the request.
+- **Sales report** (complete download counts; analytics only counts users
+  who share analytics): set the Actions **variable** `ASC_VENDOR_NUMBER`
+  (App Store Connect → Payments and Financial Reports, top left). The key
+  needs Sales, Finance or Admin. Without it, iOS downloads come from
+  analytics and run low.
+
+## 3. Google Play
+
+Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
+
+1. Play Console → Users and permissions → the service account → Account
+   permissions: tick **View app information and download bulk reports**.
+2. Play Console → Download reports → Statistics → **Copy Cloud Storage URI**
+   (`gs://pubsite_prod_rev_…`). Set it as the Actions **variable**
+   `PLAY_REPORTS_BUCKET`.
+3. Enable the **Google Play Developer Reporting API** in the service
+   account's Google Cloud project (for crash and ANR rates).
+
+## 4. Firebase (Firestore feedback + Analytics)
+
+1. Firebase console → Project settings → Integrations → **Google
+   Analytics**: link it if it isn't. Note the GA4 **property ID** (Analytics →
+   Admin → Property details) and set it as the Actions **variable**
+   `GA4_PROPERTY_ID`.
+2. Google Cloud console (project `harpie-app`) → IAM → Service accounts →
+   create `metrics-reader`, role **Cloud Datastore Viewer**. Keys → Add key →
+   JSON. Save the whole file as the secret `FIREBASE_SERVICE_ACCOUNT_JSON`.
+3. Enable the **Google Analytics Data API** in the same project.
+4. Analytics → Admin → Property access management → add the service
+   account's email as **Viewer**.
+5. Analytics → Admin → Custom definitions → create these **event-scoped
+   custom dimensions** (the tuning-outcome chart needs them):
+   `harp`, `mode`, `outcome` (event parameter = same name). Optional:
+   user-scoped `harp`, `lever_strings`.
+
+## 5. App store privacy answers (before the release with analytics)
+
+Firebase Analytics ships in the app from this change. Both store forms must
+say so before that version is submitted.
+
+- **App Store Connect → App Privacy:** add **Usage Data → Product
+  Interaction** and **Identifiers → Device ID**, both *Analytics*, *not
+  linked to the user*, *not used for tracking*. `ios/Runner/PrivacyInfo.xcprivacy`
+  already declares them.
+- **Google Play → Data safety:** add **App activity → App interactions** and
+  **Device or other IDs**, *collected*, *not shared*, purpose *Analytics*,
+  optional (users can turn it off). Play Console → App content →
+  **Advertising ID**: "No" — the app removes the `AD_ID` permission.
+- **EU (GDPR / ePrivacy):** analytics is on by default with an opt-out
+  switch in settings. Strict readings of EU rules want opt-in consent before
+  any analytics storage. If you want that for EU users, add a first-launch
+  consent prompt for EEA locales.
+
+## 6. Test it
+
+1. Actions → **Metrics** → Run workflow (leave *week* empty). The log
+   shows one `ok` / `failed` line per source; the details are in
+   `harpie-metrics/weeks/<week>/status.json`.
+2. Firebase Analytics numbers start only once a build with analytics is
+   installed by users; until then those sources report zeros.
+
+## What the app logs
+
+See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
+`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune},
+`first_pitch` and `first_in_tune` (once per install), `mic_denied`,
+`reference_tone`, `feedback_prompt_shown`, `feedback_sent`. Plus Firebase's
+own `first_open`, `session_start`, `app_remove` (Android). No advertising ID,
+no account, no free text.

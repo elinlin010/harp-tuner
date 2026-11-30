@@ -445,6 +445,18 @@ abstract class AppLocalizations {
   /// **'Help us improve Harpie'**
   String get settingsFeedbackRowHint;
 
+  /// Settings switch: send anonymous usage analytics (Firebase Analytics).
+  ///
+  /// In en, this message translates to:
+  /// **'Share anonymous usage stats'**
+  String get settingsShareUsageStats;
+
+  /// No description provided for @settingsShareUsageStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No account, no ads. Helps us improve Harpie.'**
+  String get settingsShareUsageStatsHint;
+
   /// No description provided for @feedbackTitle.
   ///
   /// In en, this message translates to:

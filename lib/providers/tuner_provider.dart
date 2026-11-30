@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/harp_presets.dart';
 import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
+import '../services/analytics_service.dart';
 import '../services/pitch_detection_service.dart';
 import '../services/screen_wake_service.dart';
 import '../services/tone_player_service.dart';
@@ -49,6 +50,9 @@ class TunerState {
   final String? micError;
   final bool isStale;
   final bool showTuningReminder;
+  /// "Share anonymous usage stats" (Firebase Analytics). Default on; saved
+  /// only when the user toggles it (`tuner_share_usage_stats`).
+  final bool shareUsageStats;
 
   const TunerState({
     this.isListening = false,
@@ -68,6 +72,7 @@ class TunerState {
     this.micError,
     this.isStale = false,
     this.showTuningReminder = true,
+    this.shareUsageStats = true,
   });
 
   TunerState copyWith({
@@ -86,6 +91,7 @@ class TunerState {
     bool clearReferenceString = false,
     bool? isPlayingTone,
     bool? showTuningReminder,
+    bool? shareUsageStats,
     double? cents,
     double? detectedHz,
     String? closestNoteName,
@@ -108,6 +114,7 @@ class TunerState {
       referenceString: clearReferenceString ? null : (referenceString ?? this.referenceString),
       isPlayingTone: isPlayingTone ?? this.isPlayingTone,
       showTuningReminder: showTuningReminder ?? this.showTuningReminder,
+      shareUsageStats: shareUsageStats ?? this.shareUsageStats,
       cents: clearPitch ? null : (cents ?? this.cents),
       detectedHz: clearPitch ? null : (detectedHz ?? this.detectedHz),
       closestNoteName:
@@ -175,6 +182,7 @@ class TunerNotifier extends Notifier<TunerState> {
   static const _kLeverTopIndexKey     = 'tuner_lever_top_index';
   static const _kLeverRangeMigratedKey = 'tuner_lever_range_migrated';
   static const _kShowTuningReminderKey = 'tuner_show_tuning_reminder';
+  static const _kShareUsageStatsKey   = 'tuner_share_usage_stats';
   static const _kA4HzMin = 430;
   static const _kA4HzMax = 450;
   static const _kLeverStringMin = HarpPresets.leverStringMin;
@@ -262,6 +270,7 @@ class TunerNotifier extends Notifier<TunerState> {
       final savedLeverCount     = _prefs!.getInt(_kLeverStringCountKey);
       var savedLeverTop         = _prefs!.getInt(_kLeverTopIndexKey);
       final savedShowReminder   = _prefs!.getBool(_kShowTuningReminderKey);
+      final savedShareUsage     = _prefs!.getBool(_kShareUsageStatsKey);
 
       HarpType? harpType = HarpType.leverHarp; // default on first launch
       if (savedHarpType == _kHarpTypeNone) {
@@ -279,10 +288,15 @@ class TunerNotifier extends Notifier<TunerState> {
         selectedHarp: harpType,
         clearSelectedHarp: harpType == null,
         showTuningReminder: savedShowReminder ?? state.showTuningReminder,
+        shareUsageStats: savedShareUsage ?? state.shareUsageStats,
         leverStringCount: savedLeverCount != null
             ? savedLeverCount.clamp(_kLeverStringMin, _kLeverStringMax)
             : state.leverStringCount,
       );
+      // The native SDK also persists this; re-applying keeps the two in step.
+      if (savedShareUsage != null) {
+        unawaited(AnalyticsService.instance.setEnabled(savedShareUsage));
+      }
       if (_prefs!.getBool(_kLeverRangeMigratedKey) != true) {
         // Installs from before the lever range setting laid 23 strings out
         // as 4D–1E♭ (E♭7 on top). Keep that for them as a picked range
@@ -673,6 +687,18 @@ class TunerNotifier extends Notifier<TunerState> {
       await _prefs!.setBool(_kShowTuningReminderKey, newVal);
     } catch (e) {
       debugPrint('TunerNotifier: failed to save showTuningReminder: $e');
+    }
+  }
+
+  Future<void> toggleShareUsageStats() async {
+    final newVal = !state.shareUsageStats;
+    state = state.copyWith(shareUsageStats: newVal);
+    await AnalyticsService.instance.setEnabled(newVal);
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool(_kShareUsageStatsKey, newVal);
+    } catch (e) {
+      debugPrint('TunerNotifier: failed to save shareUsageStats: $e');
     }
   }
 
