@@ -1,5 +1,1 @@
-La grande note affiche maintenant son numéro d'octave. Avec une harpe, choisissez entre le registre de harpe des cordes (3Ab) et la notation scientifique (Ab4) dans Paramètres → Note → Octaves en notation scientifique.
-
-Les alertes du microphone indiquent maintenant quoi faire, avec un bouton pour régler le problème : « Ouvrir les réglages », ou « Réessayer » quand un appel ou une autre app utilise le microphone.
-
-Sur iPhone : correction de plantages au démarrage du microphone.
+La note de l'aiguille affiche maintenant son numéro d'octave, en deux formats. Avec une harpe, Paramètres > Note > « Octaves en notation scientifique » bascule entre la notation scientifique (Ab4, par défaut) et le registre de harpe des étiquettes de cordes (3Ab). Avec l'instrument « Aucun », Harpie accorde tout instrument, en notation scientifique. Un problème de micro affiche une alerte claire avec un bouton pour le régler. Sur iPhone, deux plantages au démarrage du micro sont corrigés.

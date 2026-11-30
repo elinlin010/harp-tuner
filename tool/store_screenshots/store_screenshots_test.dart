@@ -31,6 +31,7 @@ import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
+import 'package:harp_tuner/utils/music_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _fontDir = String.fromEnvironment('FONT_DIR');
@@ -106,6 +107,20 @@ TunerState _detected(
   cents: cents,
 );
 
+// No instrument: a plain chromatic tuner, with sharps (the default without a
+// harp) and no string rail. [hz] is the detected pitch.
+TunerState _chromatic(double hz) {
+  final info = MusicUtils.frequencyToNoteInfo(hz);
+  return TunerState(
+    preferFlats: false,
+    isListening: true,
+    showTuningReminder: false,
+    detectedHz: hz,
+    closestNoteName: info.noteName,
+    cents: info.cents,
+  );
+}
+
 List<_Scene> _scenes() {
   final lever = _lever34();
   final pedal = HarpPresets.pedalHarp;
@@ -137,9 +152,15 @@ List<_Scene> _scenes() {
       _detected(ab4, 2, reminder: true),
       openSettings: true,
     ),
+    // F♯4, 3 cents sharp.
     _Scene(
-      '05_walnut_pedal_in_tune',
-      TunerThemes.walnut,
+      '05_linen_no_instrument',
+      TunerThemes.linen,
+      _chromatic(369.99 * pow(2, 3 / 1200)),
+    ),
+    _Scene(
+      '06_blueprint_pedal_in_tune',
+      TunerThemes.blueprint,
       _detected(eb4, -3, harp: HarpType.pedalHarp),
     ),
   ];
@@ -172,7 +193,7 @@ class _SceneNotifier extends TunerNotifier {
     return TunerState(
       selectedHarp: target.selectedHarp,
       tunerMode: target.tunerMode,
-      preferFlats: true,
+      preferFlats: target.preferFlats,
       isListening: target.isListening,
       showTuningReminder: target.showTuningReminder,
     );
@@ -478,24 +499,46 @@ void main() {
           await tester.tap(find.byIcon(Icons.tune_rounded));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 600));
-          // Scroll so the sheet opens on the Tuning Reminder row, with Note
-          // display, A4 and the theme picker below it. (Scrolling further
-          // runs out of sheet on the shorter phones and cuts a row in half.)
+          // Scroll so the sheet opens on a row boundary with the whole theme
+          // picker (swatches and names) in view: on the Tuning Reminder row
+          // where it fits, else on the Note section (the Google Play phone
+          // is too short for Reminder → Note → A4 → Theme). Scrolling to an
+          // arbitrary offset would cut a row in half at the top.
           final l10n = AppLocalizations.of(
             tester.element(find.byType(TunerScreen)),
           )!;
-          final anchor = find.text(l10n.settingsShowReminderToggle);
-          await tester.runAsync(
-            () => Scrollable.ensureVisible(tester.element(anchor)),
+          final sheet = find.byType(Scrollable).last;
+          final picker = find.ancestor(
+            of: find.text(TunerThemes.maple.displayName),
+            matching: find.byType(Wrap),
           );
-          await tester.pump();
-          // Back off to the row's top padding. (A drag this short would
-          // register as a tap on whatever row sits under it.)
-          final position = tester
-              .state<ScrollableState>(find.byType(Scrollable).last)
-              .position;
-          position.jumpTo(max(0.0, position.pixels - 14));
-          await tester.pump(const Duration(milliseconds: 300));
+          // The home indicator is drawn over the bottom inset.
+          final visibleBottom = min(
+            tester.getBottomLeft(sheet).dy,
+            device.logical.height - device.bottomInset,
+          );
+          for (final label in [
+            l10n.settingsShowReminderToggle,
+            l10n.settingsNoteDisplayLabel,
+          ]) {
+            await tester.runAsync(
+              () => Scrollable.ensureVisible(
+                tester.element(find.text(label)),
+              ),
+            );
+            await tester.pump();
+            // Back off to the row's top padding. (A drag this short would
+            // register as a tap on whatever row sits under it.)
+            final position = tester.state<ScrollableState>(sheet).position;
+            position.jumpTo(max(0.0, position.pixels - 14));
+            await tester.pump(const Duration(milliseconds: 300));
+            if (tester.getBottomLeft(picker).dy + 12 <= visibleBottom) break;
+          }
+          expect(
+            tester.getBottomLeft(picker).dy,
+            lessThanOrEqualTo(visibleBottom),
+            reason: 'theme picker cut off',
+          );
         }
         expect(tester.takeException(), isNull);
 
