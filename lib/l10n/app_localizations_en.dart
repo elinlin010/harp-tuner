@@ -200,6 +200,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsFeedbackRowHint => 'Help us improve Harpie';
 
   @override
+  String get settingsShareUsageStats => 'Share anonymous usage stats';
+
+  @override
+  String get settingsShareUsageStatsHint =>
+      'No account, no ads. Helps us improve Harpie.';
+
+  @override
   String get feedbackTitle => 'Send feedback';
 
   @override

@@ -73,6 +73,8 @@
   "settingsDisplayHarpPedal": "A pedali",
   "settingsFeedbackRow": "Invia feedback",
   "settingsFeedbackRowHint": "Aiutaci a migliorare Harpie",
+  "settingsShareUsageStats": "Condividi statistiche anonime",
+  "settingsShareUsageStatsHint": "Nessun account, nessuna pubblicità. Ci aiuta a migliorare Harpie.",
   "feedbackTitle": "Invia feedback",
   "feedbackHint": "Cosa funziona? Cosa no?",
   "feedbackSendBtn": "Invia",

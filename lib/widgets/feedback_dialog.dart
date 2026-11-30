@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
@@ -79,6 +80,10 @@ class _FeedbackDialogState extends ConsumerState<_FeedbackDialog> {
         locale: Localizations.localeOf(context).toString(),
         rating: _rating,
       );
+      AnalyticsService.instance.log('feedback_sent', {
+        'trigger': widget.trigger.name,
+        if (_rating != null) 'rating': _rating!.score,
+      });
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
