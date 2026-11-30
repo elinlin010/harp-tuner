@@ -1,0 +1,5 @@
+Die große Note zeigt jetzt ihre Oktavzahl. Mit einer Harfe wählst du zwischen dem Harfenregister der Saiten (3Ab) und der wissenschaftlichen Schreibweise (Ab4): Einstellungen → Note → Wissenschaftliche Oktavzahlen.
+
+Mikrofon-Hinweise sagen jetzt, was zu tun ist, mit einer Taste zur Lösung: „Einstellungen öffnen“ oder „Erneut versuchen“, wenn ein Anruf oder eine andere App das Mikrofon nutzt.
+
+Auf dem iPhone: Abstürze beim Starten des Mikrofons behoben.
