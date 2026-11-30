@@ -5,6 +5,8 @@
 //   node tool/metrics/fetch.mjs --out <dir>                 full run for last week
 //   node tool/metrics/fetch.mjs --out <dir> --week 2026-11-23   a given Mon–Sun week
 //   node tool/metrics/fetch.mjs --out <dir> --reviews-only  only collect new reviews
+//   (backfill: run with --week for each older Monday; the workflow's
+//   backfill_weeks input does this, oldest first)
 //
 // <dir> is a checkout of the PRIVATE metrics repo. This repo is public, and so
 // are its Actions logs: this script never prints a metric, a review or a
@@ -72,6 +74,9 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(WEEK) || parseDay(WEEK).getUTCDay() !== 1) {
   console.error(`--week must be a Monday (YYYY-MM-DD), got ${WEEK}`); process.exit(2);
 }
 const WEEK_END = addDays(WEEK, 6);
+// A backfill (--week for an older week) mustn't move latest.json back or
+// stamp today's App Store rating on an old week.
+const IS_LATEST_WEEK = WEEK >= lastCompleteWeek();
 const inWeek = (day) => day >= WEEK && day <= WEEK_END;
 
 // ---- Small helpers ---------------------------------------------------------------
@@ -328,8 +333,9 @@ async function appStoreMetrics(status) {
   out.kpi.listing_conversions = out.kpi.store_downloads ?? null;
 
   // Ratings (all versions) from the public lookup API, summed over storefronts.
+  // The API only knows today's rating, so a backfilled week gets none.
   let count = 0, weighted = 0;
-  for (const c of CFG.ratingStorefronts) {
+  for (const c of (IS_LATEST_WEEK ? CFG.ratingStorefronts : [])) {
     try {
       const j = await http(`https://itunes.apple.com/lookup?id=${CFG.ascAppId}&country=${c}`);
       const r = j.results?.[0];
@@ -674,6 +680,9 @@ writeJson(path.join(OUT, 'weeks', WEEK, 'feedback.json'), {
   inAppFeedback: feedback || [],
 });
 writeJson(path.join(OUT, 'weeks', WEEK, 'status.json'), status);
-writeJson(path.join(OUT, 'latest.json'), { week: WEEK, weekEnd: WEEK_END, generatedAt: status.generatedAt });
+const prevLatest = readJson(path.join(OUT, 'latest.json'), null);
+if (!prevLatest || WEEK >= prevLatest.week) {
+  writeJson(path.join(OUT, 'latest.json'), { week: WEEK, weekEnd: WEEK_END, generatedAt: status.generatedAt });
+}
 const failed = Object.entries(status.sources).filter(([, s]) => !s.ok).map(([k]) => k);
 console.log(failed.length ? `done with failures: ${failed.join(', ')}` : 'done');

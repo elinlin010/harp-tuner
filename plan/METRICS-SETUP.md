@@ -117,6 +117,17 @@ say so before that version is submitted.
 2. Firebase Analytics numbers start only once a build with analytics is
    installed by users; until then those sources report zeros.
 
+## Backfill older weeks
+
+Actions → Metrics → Run workflow with **backfill_weeks** (e.g. `12`) also
+collects that many weeks before the report week, oldest first. Older weeks
+get what the stores keep history for: iOS downloads (sales report), Android
+installs, store traffic and ratings (Play exports), and in-app feedback. They
+get no App Store analytics (only from the report request onward), no reviews
+(Play's API keeps 7 days), no iOS rating (the lookup only knows today's) and
+no usage analytics before the release that added it. A backfill never moves
+`latest.json` back, so the weekly report is unaffected.
+
 ## What the app logs
 
 See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,

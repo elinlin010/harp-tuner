@@ -24,6 +24,10 @@ on:
         description: 'Only collect new reviews'
         type: boolean
         default: false
+      backfill_weeks:
+        description: 'Also collect this many weeks before it (0–52), e.g. 12. Older weeks get store numbers only.'
+        required: false
+        default: '0'
 
 permissions:
   contents: read
@@ -57,6 +61,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           WEEK: ${{ inputs.week }}
           REVIEWS_ONLY: ${{ inputs.reviews_only }}
+          BACKFILL_WEEKS: ${{ inputs.backfill_weeks }}
           # A metrics-only Admin key (analytics + sales reports need Admin).
           # The release key's secrets live in the `production` environment,
           # which this job doesn't use (its protection rules would block the
@@ -78,6 +83,17 @@ jobs:
           week_arg=()
           if [ -n "${WEEK:-}" ]; then week_arg=(--week "$WEEK"); fi
           node tool/metrics/fetch.mjs --out metrics-data $mode "${week_arg[@]}"
+          # Backfill: the N weeks before the report week, oldest first.
+          n="${BACKFILL_WEEKS:-0}"
+          if [ -z "$mode" ] && [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -gt 0 ]; then
+            [ "$n" -gt 52 ] && n=52
+            last="${WEEK:-$(node -p "require('./metrics-data/latest.json').week")}"
+            for i in $(seq "$n" -1 1); do
+              w=$(date -u -d "$last -$((7 * i)) days" +%F)
+              echo "backfill week $w"
+              node tool/metrics/fetch.mjs --out metrics-data --week "$w"
+            done
+          fi
 
       - name: Save to the metrics repo
         working-directory: metrics-data
