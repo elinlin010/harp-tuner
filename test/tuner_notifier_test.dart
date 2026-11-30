@@ -103,22 +103,23 @@ void main() {
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 20));
       final n = c.read(tunerProvider.notifier);
-      await n.toggleChromaticOctave(); // harp register
+      await n.toggleChromaticOctave(); // show scientific octave
       await n.setSelectedHarp(null);
       await n.setSelectedHarp(HarpType.pedalHarp);
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      expect(c.read(tunerProvider).chromaticOctave, isTrue);
     });
   });
 
   // ── toggleChromaticOctave ────────────────────────────────────────────────
 
   group('TunerNotifier.toggleChromaticOctave', () {
-    test('defaults to chromatic, not saved until changed', () async {
+    test('defaults to off (no octave with a harp), not saved until changed',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final c = _container();
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 10));
-      expect(c.read(tunerProvider).chromaticOctave, isTrue);
+      expect(c.read(tunerProvider).chromaticOctave, isFalse);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('tuner_chromatic_octave'), isNull);
     });
@@ -128,17 +129,17 @@ void main() {
       final c = _container();
       await Future.delayed(Duration.zero);
       await c.read(tunerProvider.notifier).toggleChromaticOctave();
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      expect(c.read(tunerProvider).chromaticOctave, isTrue);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('tuner_chromatic_octave'), isFalse);
+      expect(prefs.getBool('tuner_chromatic_octave'), isTrue);
     });
 
     test('loads the saved choice', () async {
-      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': false});
+      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': true});
       final c = _container();
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 10));
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      expect(c.read(tunerProvider).chromaticOctave, isTrue);
     });
   });
 

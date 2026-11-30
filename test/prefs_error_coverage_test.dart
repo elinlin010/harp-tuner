@@ -109,7 +109,7 @@ void main() {
 
     test('toggleChromaticOctave catch: state still flips', () async {
       await container.read(tunerProvider.notifier).toggleChromaticOctave();
-      expect(container.read(tunerProvider).chromaticOctave, isFalse);
+      expect(container.read(tunerProvider).chromaticOctave, isTrue);
     });
 
     test('toggleShowTuningReminder catch (line 436)', () async {

@@ -212,7 +212,7 @@ const _aFlat4 = HarpStringModel(
 );
 
 class _LeverNoteNotifier extends TunerNotifier {
-  _LeverNoteNotifier({this.chromatic = true});
+  _LeverNoteNotifier({this.chromatic = false});
   final bool chromatic;
 
   @override
@@ -241,23 +241,22 @@ class _NoHarpNoteNotifier extends TunerNotifier {
 
 void main() {
   group('TunerScreen — gauge octave', () {
-    testWidgets('lever harp passes the chromatic octave by default',
-        (tester) async {
+    testWidgets('lever harp shows no octave by default', (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
-      expect(gauge.octave, 4);
+      expect(gauge.octave, isNull);
     });
 
-    testWidgets('lever harp passes the harp register when chosen',
+    testWidgets('lever harp passes the scientific octave when turned on',
         (tester) async {
       await tester.pumpWidget(
-          _screenWith(() => _LeverNoteNotifier(chromatic: false)));
+          _screenWith(() => _LeverNoteNotifier(chromatic: true)));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
-      expect(gauge.octave, 3);
+      expect(gauge.octave, 4);
     });
 
     Future<void> openOctaveToggle(WidgetTester tester) async {
@@ -269,7 +268,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.ensureVisible(find.text('Scientific octave numbers'));
+      await tester.ensureVisible(find.text('Show scientific octave'));
       await tester.pump();
     }
 
@@ -277,19 +276,19 @@ void main() {
           tester.element(find.byType(TunerScreen)),
         ).read(tunerProvider);
 
-    testWidgets('settings toggle switches octave numbering with a harp',
+    testWidgets('settings toggle shows and hides the octave with a harp',
         (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await openOctaveToggle(tester);
-      expect(stateOf(tester).chromaticOctave, isTrue);
-      var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
-      expect((gauge.octave, gauge.octaveIsRegister), (4, false));
-      await tester.tap(find.text('Scientific octave numbers'));
-      await tester.pump();
       expect(stateOf(tester).chromaticOctave, isFalse);
-      // The gauge behind the sheet switches to the harp register.
+      var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      expect(gauge.octave, isNull);
+      await tester.tap(find.text('Show scientific octave'));
+      await tester.pump();
+      expect(stateOf(tester).chromaticOctave, isTrue);
+      // The gauge behind the sheet now shows the scientific octave.
       gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
-      expect((gauge.octave, gauge.octaveIsRegister), (3, true));
+      expect(gauge.octave, 4);
     });
 
     testWidgets('settings toggle is on and locked with no instrument',
@@ -297,14 +296,14 @@ void main() {
       await tester.pumpWidget(_screenWith(_NoHarpNotifier.new));
       await openOctaveToggle(tester);
       final row = find.ancestor(
-        of: find.text('Scientific octave numbers'),
+        of: find.text('Show scientific octave'),
         matching: find.byWidgetPredicate(
             (w) => w.runtimeType.toString() == '_SheetSwitchRow'),
       );
       expect((row.evaluate().first.widget as dynamic).disabled, isTrue);
       expect((row.evaluate().first.widget as dynamic).value, isTrue);
       final before = stateOf(tester).chromaticOctave;
-      await tester.tap(find.text('Scientific octave numbers'),
+      await tester.tap(find.text('Show scientific octave'),
           warnIfMissed: false);
       await tester.pump();
       expect(stateOf(tester).chromaticOctave, before);

@@ -29,10 +29,11 @@ class TunerState {
   final bool isListening;
   final bool permissionDenied;
   final bool preferFlats;
-  /// Gauge octave numbering with a harp selected: `true` (default) =
-  /// chromatic / scientific pitch ("A♭₄" for string 3A♭); `false` = harp
-  /// register, as on the string rail ("A♭₃"). Saved once the user changes it.
-  /// With no instrument the gauge is always chromatic.
+  /// "Show scientific octave" with a harp selected: `true` = the gauge shows
+  /// the chromatic / scientific octave ("A♭₄" for string 3A♭); `false`
+  /// (default) = no octave number on the gauge ("A♭"); the string rail
+  /// already names the string. Saved once the user changes it. With no
+  /// instrument the gauge always shows the scientific octave.
   final bool chromaticOctave;
   final int a4Hz;
   final int leverStringCount;
@@ -55,7 +56,7 @@ class TunerState {
     this.isListening = false,
     this.permissionDenied = false,
     this.preferFlats = false,
-    this.chromaticOctave = true,
+    this.chromaticOctave = false,
     this.a4Hz = 440,
     this.leverStringCount = 34,
     this.leverTopIndex,
@@ -654,9 +655,9 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  /// Switches the gauge between harp-register and chromatic octave numbers.
-  /// Only offered with a harp selected (no instrument is always chromatic),
-  /// so the saved choice is kept untouched while no instrument is selected.
+  /// Shows or hides the scientific octave on the gauge with a harp.
+  /// Only offered with a harp selected (no instrument always shows it), so
+  /// the saved choice is kept untouched while no instrument is selected.
   Future<void> toggleChromaticOctave() async {
     final newVal = !state.chromaticOctave;
     state = state.copyWith(chromaticOctave: newVal);

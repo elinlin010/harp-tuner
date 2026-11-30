@@ -150,13 +150,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsChromaticOctaveToggle.
   ///
   /// In en, this message translates to:
-  /// **'Scientific octave numbers'**
+  /// **'Show scientific octave'**
   String get settingsChromaticOctaveToggle;
 
   /// No description provided for @settingsChromaticOctaveHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. A♭4 instead of the harp register 3A♭'**
+  /// **'e.g. A♭4 instead of A♭'**
   String get settingsChromaticOctaveHint;
 
   /// No description provided for @settingsOctaveNumberLabel.
