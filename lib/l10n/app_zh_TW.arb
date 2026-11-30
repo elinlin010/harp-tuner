@@ -73,6 +73,8 @@
   "settingsDisplayHarpPedal": "踏板",
   "settingsFeedbackRow": "傳送意見",
   "settingsFeedbackRowHint": "協助我們改進 Harpie",
+  "settingsShareUsageStats": "分享匿名使用統計",
+  "settingsShareUsageStatsHint": "無需帳號，無廣告。協助我們改進 Harpie。",
   "feedbackTitle": "傳送意見",
   "feedbackHint": "哪些好用？哪些不好用？",
   "feedbackSendBtn": "傳送",

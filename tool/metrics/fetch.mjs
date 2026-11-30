@@ -1,0 +1,679 @@
+#!/usr/bin/env node
+// Weekly growth metrics for Harpie (App Store, Google Play, Firebase).
+// Run by .github/workflows/metrics.yml; setup in plan/METRICS-SETUP.md.
+//
+//   node tool/metrics/fetch.mjs --out <dir>                 full run for last week
+//   node tool/metrics/fetch.mjs --out <dir> --week 2026-11-23   a given Mon–Sun week
+//   node tool/metrics/fetch.mjs --out <dir> --reviews-only  only collect new reviews
+//
+// <dir> is a checkout of the PRIVATE metrics repo. This repo is public, and so
+// are its Actions logs: this script never prints a metric, a review or a
+// feedback message. It prints one status line per source; error details go to
+// <dir>/weeks/<week>/status.json.
+//
+// Output (rows are what the dashboard's datasets read; history is merged):
+//   data/kpis.json       one row per week × platform
+//   data/countries.json  week × platform × country: product page views, downloads
+//   data/sources.json    week × platform × traffic source
+//   data/languages.json  week × platform × country × device language: app users
+//                        (Firebase Analytics), for deciding which languages to add
+//   data/funnel.json     week × platform × step (new users, from Firebase Analytics)
+//   data/tuning.json     week × platform × harp × mode × outcome: tuning sessions
+//   data/retention.json  cohort week × platform × weeks later
+//   data/versions.json   week × platform × app version: active users
+//   data/reviews.json    every store review seen (accumulated daily; Play's API
+//                        only serves the last 7 days)
+//   weeks/<week>/feedback.json  that week's reviews + in-app feedback, for the report
+//   weeks/<week>/status.json    per-source ok / error / notes
+//   latest.json          {week, generatedAt}
+//
+// No npm dependencies: JWTs are signed with node:crypto, gzip via node:zlib.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+
+// ---- Config -------------------------------------------------------------------
+const env = process.env;
+const CFG = {
+  ascKeyId: env.ASC_KEY_ID,
+  ascIssuer: env.ASC_ISSUER_ID,
+  ascKeyP8: env.ASC_KEY_P8_BASE64 ? Buffer.from(env.ASC_KEY_P8_BASE64, 'base64').toString('utf8') : env.ASC_KEY_P8,
+  ascAppId: env.ASC_APP_ID || '6761980826',
+  ascVendor: env.ASC_VENDOR_NUMBER || '',
+  ratingStorefronts: (env.ASC_RATING_STOREFRONTS || 'us,gb,ca,au,de,at,ch,fr,it,tw,hk,cn,jp').split(',').map((s) => s.trim()).filter(Boolean),
+  playKey: env.PLAY_SERVICE_ACCOUNT_JSON ? JSON.parse(env.PLAY_SERVICE_ACCOUNT_JSON) : null,
+  playPackage: env.PLAY_PACKAGE || 'com.career010.harpie',
+  playBucket: (env.PLAY_REPORTS_BUCKET || '').replace(/^gs:\/\//, '').replace(/\/.*$/, ''),
+  fbKey: env.FIREBASE_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) : null,
+  fbProject: env.FIREBASE_PROJECT || 'harpie-app',
+  ga4Property: env.GA4_PROPERTY_ID || '',
+};
+
+const args = process.argv.slice(2);
+const argVal = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const OUT = argVal('--out');
+if (!OUT) { console.error('usage: fetch.mjs --out <metrics repo checkout> [--week YYYY-MM-DD] [--reviews-only]'); process.exit(2); }
+const REVIEWS_ONLY = args.includes('--reviews-only');
+
+// ---- Dates (weeks run Monday–Sunday) -------------------------------------------
+const DAY = 864e5;
+const iso = (d) => d.toISOString().slice(0, 10);
+const parseDay = (s) => new Date(`${s}T00:00:00Z`);
+const addDays = (s, n) => iso(new Date(parseDay(s).getTime() + n * DAY));
+function lastCompleteWeek(now = new Date()) {
+  const today = parseDay(iso(now));
+  const dow = (today.getUTCDay() + 6) % 7; // Monday = 0
+  return addDays(iso(today), -dow - 7);
+}
+const WEEK = argVal('--week') || lastCompleteWeek();
+if (!/^\d{4}-\d{2}-\d{2}$/.test(WEEK) || parseDay(WEEK).getUTCDay() !== 1) {
+  console.error(`--week must be a Monday (YYYY-MM-DD), got ${WEEK}`); process.exit(2);
+}
+const WEEK_END = addDays(WEEK, 6);
+const inWeek = (day) => day >= WEEK && day <= WEEK_END;
+
+// ---- Small helpers ---------------------------------------------------------------
+const b64url = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+const readJson = (p, dflt) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return dflt; } };
+const writeJson = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v, null, 1) + '\n'); };
+const num = (v) => { if (v == null || v === '') return null; const n = Number(String(v).replace(/[,%]/g, '')); return Number.isFinite(n) ? n : null; };
+const sum = (rows, f) => rows.reduce((a, r) => a + (num(f(r)) || 0), 0);
+const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+
+class HttpError extends Error {}
+async function http(url, opts = {}, kind = 'json') {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    // API error bodies describe the request, not the data; keep them short.
+    throw new HttpError(`${res.status} ${url.split('?')[0]}: ${text.slice(0, 800)}`);
+  }
+  if (kind === 'json') return res.json();
+  return Buffer.from(await res.arrayBuffer());
+}
+
+function decodeText(buf) {
+  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+  if (buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le');
+  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return buf.subarray(3).toString('utf8');
+  return buf.toString('utf8');
+}
+
+// CSV/TSV with quoted fields → array of objects keyed by header.
+function parseDelimited(text, delim) {
+  const rows = [];
+  let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  if (!rows.length) return [];
+  const head = rows[0].map((h) => h.trim());
+  return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()])));
+}
+
+// Column lookup that survives renamed headers: exact names first, then a
+// case-insensitive substring match.
+function col(row, ...names) {
+  for (const n of names) if (n in row) return row[n];
+  const keys = Object.keys(row);
+  for (const n of names) {
+    const k = keys.find((k) => k.toLowerCase().includes(n.toLowerCase()));
+    if (k) return row[k];
+  }
+  return undefined;
+}
+
+// Country as an ISO 3166 alpha-2 code. Play and the sales report give codes;
+// Apple's analytics reports may give names. Unknown values pass through.
+const REGION_CODES = (() => {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const map = new Map();
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+    const code = String.fromCharCode(a, b);
+    try { const n = names.of(code); if (n && n !== code) map.set(n.toLowerCase(), code); } catch { /* not a region */ }
+  }
+  return map;
+})();
+function countryCode(v) {
+  const t = String(v ?? '').trim();
+  if (!t) return t;
+  if (/^[A-Za-z]{2}$/.test(t)) return t.toUpperCase();
+  return REGION_CODES.get(t.toLowerCase()) || t;
+}
+
+// ---- Auth --------------------------------------------------------------------------
+function ascToken() {
+  if (!CFG.ascKeyId || !CFG.ascIssuer || !CFG.ascKeyP8) throw new Error('App Store Connect key not configured (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64)');
+  const t = Math.floor(Date.now() / 1000);
+  const unsigned = `${b64url({ alg: 'ES256', kid: CFG.ascKeyId, typ: 'JWT' })}.${b64url({ iss: CFG.ascIssuer, iat: t, exp: t + 1100, aud: 'appstoreconnect-v1' })}`;
+  const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: CFG.ascKeyP8, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return `${unsigned}.${sig}`;
+}
+const asc = (pathOrUrl, opts = {}, kind = 'json') => http(
+  pathOrUrl.startsWith('http') ? pathOrUrl : `https://api.appstoreconnect.apple.com${pathOrUrl}`,
+  { ...opts, headers: { authorization: `Bearer ${ascToken()}`, ...(opts.headers || {}) } }, kind);
+
+const googleTokens = new Map();
+async function googleToken(key, scope) {
+  if (!key) throw new Error('service account not configured');
+  const cacheKey = `${key.client_email} ${scope}`;
+  if (googleTokens.has(cacheKey)) return googleTokens.get(cacheKey);
+  const t = Math.floor(Date.now() / 1000);
+  const unsigned = `${b64url({ alg: 'RS256', typ: 'JWT' })}.${b64url({ iss: key.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 })}`;
+  const sig = crypto.sign('RSA-SHA256', Buffer.from(unsigned), key.private_key).toString('base64url');
+  const tok = await http('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${unsigned}.${sig}`,
+  });
+  googleTokens.set(cacheKey, tok.access_token);
+  return tok.access_token;
+}
+async function google(key, scope, url, body) {
+  const token = await googleToken(key, scope);
+  return http(url, body === undefined
+    ? { headers: { authorization: `Bearer ${token}` } }
+    : { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+// ---- App Store: Analytics Reports API ---------------------------------------------------
+// Needs a one-time ONGOING report request (created here if missing, which needs
+// an Admin key); Apple starts delivering daily reports one to two days later.
+async function ascAnalyticsRequest(notes) {
+  const list = await asc(`/v1/apps/${CFG.ascAppId}/analyticsReportRequests?filter[accessType]=ONGOING&limit=10`);
+  const live = list.data.find((r) => !r.attributes?.stoppedDueToInactivity);
+  if (live) return live.id;
+  const made = await asc('/v1/analyticsReportRequests', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ data: { type: 'analyticsReportRequests', attributes: { accessType: 'ONGOING' },
+      relationships: { app: { data: { type: 'apps', id: CFG.ascAppId } } } } }),
+  });
+  notes.push('Created the App Store analytics report request; Apple delivers the first reports in 1–2 days.');
+  return made.data.id;
+}
+
+async function ascReport(requestId, category, namePattern, notes) {
+  let url = `/v1/analyticsReportRequests/${requestId}/reports?filter[category]=${category}&limit=200`;
+  let report;
+  const names = [];
+  while (url && !report) {
+    const page = await asc(url);
+    for (const r of page.data) { names.push(r.attributes.name); if (namePattern.test(r.attributes.name)) { report = r; break; } }
+    url = page.links?.next;
+  }
+  if (!report) { notes.push(`App Store report ${namePattern} not found in ${category} (have: ${names.join('; ')})`); return []; }
+
+  // Daily instances processed during or shortly after the week.
+  const instances = [];
+  url = `/v1/analyticsReports/${report.id}/instances?filter[granularity]=DAILY&limit=200`;
+  while (url) {
+    const page = await asc(url);
+    for (const i of page.data) {
+      const pd = i.attributes.processingDate;
+      if (pd >= WEEK && pd <= addDays(WEEK_END, 7)) instances.push(i);
+    }
+    url = page.links?.next;
+  }
+  // Per data date keep the rows of the latest-processed instance (no double counting).
+  const byDate = new Map();
+  for (const inst of instances.sort((a, b) => a.attributes.processingDate.localeCompare(b.attributes.processingDate))) {
+    const segs = await asc(`/v1/analyticsReportInstances/${inst.id}/segments?limit=200`);
+    const rows = [];
+    for (const s of segs.data) {
+      const buf = await http(s.attributes.url, {}, 'buf'); // pre-signed; no auth header
+      rows.push(...parseDelimited(decodeText(buf), '\t'));
+    }
+    const dates = new Map();
+    for (const r of rows) {
+      const d = (col(r, 'Date') || '').slice(0, 10);
+      if (!inWeek(d)) continue;
+      if (!dates.has(d)) dates.set(d, []);
+      dates.get(d).push(r);
+    }
+    for (const [d, rs] of dates) byDate.set(d, rs);
+  }
+  if (!instances.length) notes.push(`App Store "${report.attributes.name}": no daily reports for this week yet.`);
+  return [...byDate.values()].flat();
+}
+
+async function appStoreMetrics(status) {
+  const notes = status.notes;
+  const out = { kpi: {}, countries: new Map(), sources: new Map(), versions: [] };
+  const rid = await ascAnalyticsRequest(notes);
+  // Categories: APP_STORE_ENGAGEMENT, COMMERCE, APP_USAGE, FRAMEWORKS_USAGE,
+  // PERFORMANCE. A report that fails is noted and skipped, so the others and
+  // the sales report still run.
+  const report = async (category, pattern) => {
+    try { return await ascReport(rid, category, pattern, notes); } catch (e) {
+      notes.push(`App Store ${category} report ${pattern}: ${e.message}`);
+      return [];
+    }
+  };
+  const add = (map, key, field, v) => {
+    if (!key) return;
+    const o = map.get(key) || { page_views: 0, downloads: 0 };
+    o[field] += num(v) || 0; map.set(key, o);
+  };
+
+  const eng = await report('APP_STORE_ENGAGEMENT', /discovery and engagement standard/i);
+  if (eng.length) {
+    const ev = (r) => (col(r, 'Event') || '').toLowerCase();
+    out.kpi.impressions = sum(eng.filter((r) => ev(r).startsWith('impression')), (r) => col(r, 'Counts', 'Count'));
+    const views = eng.filter((r) => ev(r).startsWith('page view'));
+    out.kpi.page_views = sum(views, (r) => col(r, 'Counts', 'Count'));
+    for (const r of views) {
+      add(out.countries, countryCode(col(r, 'Territory')), 'page_views', col(r, 'Counts', 'Count'));
+      add(out.sources, col(r, 'Source Type'), 'page_views', col(r, 'Counts', 'Count'));
+    }
+  }
+
+  const dl = await report('COMMERCE', /^app downloads standard/i);
+  if (dl.length) {
+    const type = (r) => (col(r, 'Download Type') || '').toLowerCase();
+    const first = dl.filter((r) => type(r).startsWith('first'));
+    out.kpi.store_downloads = sum(first, (r) => col(r, 'Counts', 'Count'));
+    out.kpi.redownloads = sum(dl.filter((r) => type(r).startsWith('redownload')), (r) => col(r, 'Counts', 'Count'));
+    for (const r of first) {
+      add(out.countries, countryCode(col(r, 'Territory')), 'downloads', col(r, 'Counts', 'Count'));
+      add(out.sources, col(r, 'Source Type'), 'downloads', col(r, 'Counts', 'Count'));
+    }
+  }
+
+  const inst = await report('APP_USAGE', /installation and deletion standard/i);
+  if (inst.length) out.kpi.deletions = sum(inst.filter((r) => /delet/i.test(col(r, 'Event') || '')), (r) => col(r, 'Counts', 'Count'));
+
+  const ses = await report('APP_USAGE', /^app sessions standard/i);
+  if (ses.length) {
+    out.kpi.store_sessions = sum(ses, (r) => col(r, 'Sessions'));
+    out.kpi.active_devices_avg = round(sum(ses, (r) => col(r, 'Unique Devices')) / 7, 1);
+  }
+
+  const cr = await report('APP_USAGE', /^app crashes/i);
+  if (cr.length) out.kpi.crashes = sum(cr, (r) => col(r, 'Crashes', 'Count'));
+
+  // Sales report: complete download counts (analytics only covers users who
+  // share analytics with developers). Weekly reports end on Sunday.
+  if (CFG.ascVendor) {
+    try {
+      const buf = await asc(`/v1/salesReports?filter[frequency]=WEEKLY&filter[reportDate]=${WEEK_END}` +
+        `&filter[reportSubType]=SUMMARY&filter[reportType]=SALES&filter[vendorNumber]=${CFG.ascVendor}&filter[version]=1_1`,
+      { headers: { accept: 'application/a-gzip' } }, 'buf');
+      const rows = parseDelimited(decodeText(buf), '\t')
+        .filter((r) => String(col(r, 'Apple Identifier')) === CFG.ascAppId);
+      const pt = (r) => String(col(r, 'Product Type Identifier') || '');
+      const firstRows = rows.filter((r) => /^1/.test(pt(r)));
+      out.kpi.store_downloads = sum(firstRows, (r) => col(r, 'Units'));
+      out.kpi.redownloads = sum(rows.filter((r) => /^3/.test(pt(r))), (r) => col(r, 'Units'));
+      out.kpi.downloads_source = 'sales';
+      // Countries: replace analytics-sampled downloads with complete ones.
+      for (const v of out.countries.values()) v.downloads = 0;
+      for (const r of firstRows) add(out.countries, countryCode(col(r, 'Country Code')), 'downloads', col(r, 'Units'));
+    } catch (e) {
+      notes.push(`App Store sales report: ${e.message}`);
+    }
+  }
+  if (out.kpi.store_downloads != null && !out.kpi.downloads_source) out.kpi.downloads_source = 'analytics';
+  out.kpi.listing_conversions = out.kpi.store_downloads ?? null;
+
+  // Ratings (all versions) from the public lookup API, summed over storefronts.
+  let count = 0, weighted = 0;
+  for (const c of CFG.ratingStorefronts) {
+    try {
+      const j = await http(`https://itunes.apple.com/lookup?id=${CFG.ascAppId}&country=${c}`);
+      const r = j.results?.[0];
+      if (r?.userRatingCount) { count += r.userRatingCount; weighted += r.userRatingCount * r.averageUserRating; }
+    } catch { /* storefront without the app */ }
+  }
+  if (count) { out.kpi.rating_avg = round(weighted / count, 2); out.kpi.rating_count = count; }
+  return out;
+}
+
+// ---- Google Play: Cloud Storage report exports + Play Developer Reporting API -------------
+async function playCsv(prefix, suffix) {
+  const months = [...new Set([WEEK.slice(0, 7), WEEK_END.slice(0, 7)])].map((m) => m.replace('-', ''));
+  const rows = [];
+  for (const m of months) {
+    const name = `stats/${prefix}/${prefix}_${CFG.playPackage}_${m}_${suffix}.csv`;
+    try {
+      const buf = await (async () => {
+        const token = await googleToken(CFG.playKey, 'https://www.googleapis.com/auth/devstorage.read_only');
+        return http(`https://storage.googleapis.com/storage/v1/b/${CFG.playBucket}/o/${encodeURIComponent(name)}?alt=media`,
+          { headers: { authorization: `Bearer ${token}` } }, 'buf');
+      })();
+      rows.push(...parseDelimited(decodeText(buf), ','));
+    } catch (e) {
+      if (!(e instanceof HttpError && /^404/.test(e.message))) throw e;
+    }
+  }
+  return rows.filter((r) => inWeek((col(r, 'Date') || '').slice(0, 10)));
+}
+
+async function vitalsRate(metricSet, metric) {
+  const d = (s) => { const [y, m, dd] = s.split('-').map(Number); return { year: y, month: m, day: dd, timeZone: { id: 'America/Los_Angeles' } }; };
+  const res = await google(CFG.playKey, 'https://www.googleapis.com/auth/playdeveloperreporting',
+    `https://playdeveloperreporting.googleapis.com/v1beta1/apps/${CFG.playPackage}/${metricSet}:query`,
+    { timelineSpec: { aggregationPeriod: 'DAILY', startTime: d(WEEK), endTime: d(addDays(WEEK_END, 1)) }, metrics: [metric, 'distinctUsers'] });
+  let users = 0, weighted = 0;
+  for (const row of res.rows || []) {
+    const get = (name) => num(row.metrics?.find((x) => x.metric === name)?.decimalValue?.value);
+    const u = get('distinctUsers') || 0, r = get(metric);
+    if (r != null) { users += u; weighted += u * r; }
+  }
+  return users ? round(weighted / users, 5) : null;
+}
+
+async function playMetrics(status) {
+  if (!CFG.playBucket) throw new Error('PLAY_REPORTS_BUCKET not set');
+  const out = { kpi: { impressions: null }, countries: new Map(), sources: new Map() };
+  const inst = await playCsv('installs', 'overview');
+  if (inst.length) {
+    out.kpi.store_downloads = sum(inst, (r) => col(r, 'Daily User Installs'));
+    out.kpi.deletions = sum(inst, (r) => col(r, 'Daily User Uninstalls'));
+    out.kpi.active_devices_avg = round(sum(inst, (r) => col(r, 'Active Device Installs')) / inst.length, 1);
+    out.kpi.downloads_source = 'play';
+  } else status.notes.push('Play installs report has no rows for this week yet.');
+
+  const add = (map, key, r) => {
+    if (!key) return;
+    const o = map.get(key) || { page_views: 0, downloads: 0 };
+    o.page_views += num(col(r, 'Store listing visitors')) || 0;
+    o.downloads += num(col(r, 'Store listing acquisitions')) || 0;
+    map.set(key, o);
+  };
+  const byCountry = await playCsv('store_performance', 'country');
+  for (const r of byCountry) add(out.countries, countryCode(col(r, 'Country/region', 'Country')), r);
+  if (byCountry.length) {
+    out.kpi.page_views = sum(byCountry, (r) => col(r, 'Store listing visitors'));
+    out.kpi.listing_conversions = sum(byCountry, (r) => col(r, 'Store listing acquisitions'));
+  }
+  for (const r of await playCsv('store_performance', 'traffic_source')) add(out.sources, col(r, 'Traffic source'), r);
+
+  const ratings = await playCsv('ratings', 'overview');
+  if (ratings.length) {
+    const lastDay = ratings.sort((a, b) => col(a, 'Date').localeCompare(col(b, 'Date'))).at(-1);
+    out.kpi.rating_avg = num(col(lastDay, 'Total Average Rating'));
+  }
+  const crashes = await playCsv('crashes', 'overview');
+  if (crashes.length) {
+    out.kpi.crashes = sum(crashes, (r) => col(r, 'Daily Crashes'));
+    out.kpi.anrs = sum(crashes, (r) => col(r, "Daily ANRs"));
+  }
+  try {
+    out.kpi.crash_rate = await vitalsRate('crashRateMetricSet', 'userPerceivedCrashRate');
+    out.kpi.anr_rate = await vitalsRate('anrRateMetricSet', 'userPerceivedAnrRate');
+  } catch (e) {
+    status.notes.push(`Play vitals: ${e.message}`);
+  }
+  return out;
+}
+
+// ---- Reviews (both stores), accumulated across runs ----------------------------------------
+async function appStoreReviews() {
+  const items = [];
+  const stop = addDays(iso(new Date()), -45);
+  let url = `/v1/apps/${CFG.ascAppId}/customerReviews?sort=-createdDate&limit=200&include=response`;
+  while (url) {
+    const page = await asc(url);
+    let older = false;
+    for (const r of page.data) {
+      const a = r.attributes;
+      const date = new Date(a.createdDate).toISOString();
+      if (date.slice(0, 10) < stop) { older = true; break; }
+      items.push({ store: 'ios', id: r.id, date, rating: a.rating, title: a.title, text: a.body, territory: a.territory,
+        replied: Boolean(r.relationships?.response?.data) });
+    }
+    url = older ? null : page.links?.next;
+  }
+  return items;
+}
+
+async function playReviews() {
+  const items = [];
+  let token = '';
+  do {
+    const page = await google(CFG.playKey, 'https://www.googleapis.com/auth/androidpublisher',
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${CFG.playPackage}/reviews?maxResults=100${token ? `&token=${encodeURIComponent(token)}` : ''}`);
+    for (const r of page.reviews || []) {
+      const uc = r.comments?.find((c) => c.userComment)?.userComment;
+      if (!uc) continue;
+      items.push({ store: 'android', id: r.reviewId, date: new Date(Number(uc.lastModified.seconds) * 1000).toISOString(),
+        rating: uc.starRating, text: (uc.text || '').trim(), language: uc.reviewerLanguage, appVersion: uc.appVersionName,
+        replied: Boolean(r.comments?.some((c) => c.developerComment)) });
+    }
+    token = page.tokenPagination?.nextPageToken || '';
+  } while (token);
+  return items;
+}
+
+// ---- Firestore in-app feedback ---------------------------------------------------------------
+async function inAppFeedback() {
+  const rows = await google(CFG.fbKey, 'https://www.googleapis.com/auth/datastore',
+    `https://firestore.googleapis.com/v1/projects/${CFG.fbProject}/databases/(default)/documents:runQuery`,
+    { structuredQuery: {
+      from: [{ collectionId: 'feedback' }],
+      where: { compositeFilter: { op: 'AND', filters: [
+        { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: `${WEEK}T00:00:00Z` } } },
+        { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { timestampValue: `${addDays(WEEK_END, 1)}T00:00:00Z` } } },
+      ] } },
+      orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }],
+    } });
+  const val = (f) => f && (f.stringValue ?? f.integerValue ?? f.doubleValue ?? f.timestampValue ?? f.booleanValue);
+  return rows.filter((r) => r.document).map(({ document: d }) => {
+    const f = d.fields;
+    return { id: d.name.split('/').pop(), date: new Date(val(f.createdAt)).toISOString(), text: val(f.message),
+      trigger: val(f.trigger), rating: f.rating ? Number(val(f.rating)) : null, locale: val(f.locale),
+      platform: val(f.platform), appVersion: val(f.appVersion) };
+  });
+}
+
+// ---- Firebase Analytics (GA4 Data API) -------------------------------------------------------
+const PLATFORM = { iOS: 'ios', Android: 'android' };
+async function ga4(body) {
+  if (!CFG.ga4Property) throw new Error('GA4_PROPERTY_ID not set');
+  const res = await google(CFG.fbKey, 'https://www.googleapis.com/auth/analytics.readonly',
+    `https://analyticsdata.googleapis.com/v1beta/properties/${CFG.ga4Property}:runReport`, body);
+  const dims = (res.dimensionHeaders || []).map((h) => h.name);
+  const mets = (res.metricHeaders || []).map((h) => h.name);
+  return (res.rows || []).map((r) => Object.fromEntries([
+    ...dims.map((d, i) => [d, r.dimensionValues[i].value]),
+    ...mets.map((m, i) => [m, num(r.metricValues[i].value)]),
+  ]));
+}
+const range = [{ startDate: WEEK, endDate: WEEK_END }];
+const eventFilter = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+
+async function analyticsMetrics(status) {
+  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], retention: [], versions: [], languages: [] };
+  const P = (p) => PLATFORM[p];
+
+  for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }],
+    metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }, { name: 'sessions' }, { name: 'userEngagementDuration' }] })) {
+    const k = out.kpi[P(r.platform)]; if (!k) continue;
+    Object.assign(k, { active_users: r.activeUsers, new_users: r.newUsers, app_sessions: r.sessions,
+      engagement_min_per_user: r.activeUsers ? round(r.userEngagementDuration / 60 / r.activeUsers, 2) : null });
+  }
+
+  const ev = await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, { name: 'eventName' }],
+    metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+    dimensionFilter: eventFilter(['tuning_start', 'tuning_end', 'reference_tone', 'mic_denied', 'feedback_prompt_shown', 'feedback_sent']) });
+  for (const r of ev) {
+    const k = out.kpi[P(r.platform)]; if (!k) continue;
+    if (r.eventName === 'tuning_end') k.tuning_sessions = r.eventCount;
+    if (r.eventName === 'tuning_start') k.tuning_users = r.totalUsers;
+    if (r.eventName === 'reference_tone') k.reference_tones = r.eventCount;
+    if (r.eventName === 'mic_denied') k.mic_denied_users = r.totalUsers;
+    if (r.eventName === 'feedback_prompt_shown') k.feedback_prompts = r.eventCount;
+  }
+
+  // Funnel of this week's new users: installed → tuned → heard a note → in tune.
+  const steps = ['first_open', 'tuning_start', 'first_pitch', 'first_in_tune'];
+  const fun = await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, { name: 'eventName' }, { name: 'newVsReturning' }],
+    metrics: [{ name: 'totalUsers' }], dimensionFilter: eventFilter(steps) });
+  for (const p of ['ios', 'android']) {
+    steps.forEach((s, i) => {
+      const users = sum(fun.filter((r) => P(r.platform) === p && r.eventName === s && r.newVsReturning === 'new'), (r) => r.totalUsers);
+      out.funnel.push({ week: WEEK, platform: p, step: s, step_order: i + 1, users });
+    });
+    const k = out.kpi[p];
+    k.activated_users = out.funnel.find((f) => f.platform === p && f.step === 'first_in_tune').users;
+  }
+
+  try {
+    const tun = await ga4({ dateRanges: range,
+      dimensions: [{ name: 'platform' }, { name: 'customEvent:harp' }, { name: 'customEvent:mode' }, { name: 'customEvent:outcome' }],
+      metrics: [{ name: 'eventCount' }], dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'tuning_end' } } } });
+    for (const r of tun) {
+      if (!P(r.platform)) continue;
+      out.tuning.push({ week: WEEK, platform: P(r.platform), harp: r['customEvent:harp'], mode: r['customEvent:mode'],
+        outcome: r['customEvent:outcome'], sessions: r.eventCount });
+    }
+    for (const p of ['ios', 'android']) {
+      out.kpi[p].tuning_in_tune = sum(out.tuning.filter((t) => t.platform === p && t.outcome === 'in_tune'), (t) => t.sessions);
+    }
+  } catch (e) {
+    status.notes.push(`Tuning breakdown needs the custom dimensions harp, mode, outcome registered in GA4: ${e.message}`);
+  }
+
+  // Weekly retention for the last five weekly cohorts of new users.
+  for (const [ga, p] of Object.entries(PLATFORM)) {
+    const cohorts = [0, 1, 2, 3, 4].map((n) => addDays(WEEK, -7 * n)).map((w) => ({
+      name: w, dimension: 'firstSessionDate', dateRange: { startDate: w, endDate: addDays(w, 6) } }));
+    const rows = await ga4({
+      dimensions: [{ name: 'cohort' }, { name: 'cohortNthWeek' }],
+      metrics: [{ name: 'cohortActiveUsers' }, { name: 'cohortTotalUsers' }],
+      dimensionFilter: { filter: { fieldName: 'platform', stringFilter: { value: ga } } },
+      cohortSpec: { cohorts, cohortsRange: { granularity: 'WEEKLY', startOffset: 0, endOffset: 4 } },
+    });
+    for (const r of rows) {
+      const n = Number(r.cohortNthWeek);
+      if (addDays(r.cohort, 7 * n + 6) > WEEK_END) continue; // week not over yet
+      out.retention.push({ cohort_week: r.cohort, platform: p, week_n: n, users: r.cohortActiveUsers,
+        cohort_users: r.cohortTotalUsers, retained: r.cohortTotalUsers ? round(r.cohortActiveUsers / r.cohortTotalUsers) : null });
+    }
+  }
+
+  // Device language by country: who uses Harpie in a language it doesn't speak.
+  for (const r of await ga4({ dateRanges: range,
+    dimensions: [{ name: 'platform' }, { name: 'countryId' }, { name: 'languageCode' }],
+    metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }], limit: 5000 })) {
+    if (!P(r.platform)) continue;
+    out.languages.push({ week: WEEK, platform: P(r.platform), country: countryCode(r.countryId),
+      language: String(r.languageCode || '').toLowerCase(), active_users: r.activeUsers, new_users: r.newUsers });
+  }
+
+  for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, { name: 'appVersion' }], metrics: [{ name: 'activeUsers' }] })) {
+    if (P(r.platform)) out.versions.push({ week: WEEK, platform: P(r.platform), version: r.appVersion, active_users: r.activeUsers });
+  }
+  return out;
+}
+
+// ---- Merge into history ----------------------------------------------------------------------
+const DATA = path.join(OUT, 'data');
+function merge(file, rows, isStale, keep = (r) => true) {
+  const p = path.join(DATA, file);
+  const old = readJson(p, []);
+  const next = [...old.filter((r) => !isStale(r) && keep(r)), ...rows];
+  writeJson(p, next);
+}
+const thisWeek = (r) => r.week === WEEK;
+const recentWeeks = (n) => (r) => (r.week || r.cohort_week) >= addDays(WEEK, -7 * n);
+
+// ---- Run -------------------------------------------------------------------------------------
+const status = { week: WEEK, weekEnd: WEEK_END, generatedAt: new Date().toISOString(), sources: {} };
+async function run(name, fn) {
+  const s = { ok: false, notes: [] };
+  status.sources[name] = s;
+  try {
+    const r = await fn(s);
+    s.ok = true;
+    console.log(`${name}: ok${s.notes.length ? ` (${s.notes.length} note${s.notes.length > 1 ? 's' : ''})` : ''}`);
+    return r;
+  } catch (e) {
+    s.error = String(e.message || e);
+    console.log(`${name}: failed (details in status.json)`);
+    return null;
+  }
+}
+
+// Reviews: every run (daily), so Play's 7-day window never loses any.
+const reviewsPath = path.join(DATA, 'reviews.json');
+const reviews = new Map(readJson(reviewsPath, []).map((r) => [`${r.store}:${r.id}`, r]));
+for (const [name, fn] of [['appStoreReviews', appStoreReviews], ['playReviews', playReviews]]) {
+  const items = await run(name, fn);
+  for (const it of items || []) reviews.set(`${it.store}:${it.id}`, it);
+}
+const keepFrom = addDays(iso(new Date()), -400);
+writeJson(reviewsPath, [...reviews.values()].filter((r) => r.date.slice(0, 10) >= keepFrom).sort((a, b) => a.date.localeCompare(b.date)));
+
+if (REVIEWS_ONLY) {
+  writeJson(path.join(OUT, 'reviews-status.json'), status);
+  process.exit(0);
+}
+
+const [ios, android, ga, feedback] = [
+  await run('appStore', appStoreMetrics),
+  await run('play', playMetrics),
+  await run('firebaseAnalytics', analyticsMetrics),
+  await run('inAppFeedback', inAppFeedback),
+];
+
+const weekReviews = [...reviews.values()].filter((r) => inWeek(r.date.slice(0, 10)));
+const KPI_FIELDS = ['impressions', 'page_views', 'listing_conversions', 'store_downloads', 'redownloads', 'downloads_source',
+  'deletions', 'active_devices_avg', 'store_sessions', 'crashes', 'anrs', 'crash_rate', 'anr_rate', 'rating_avg', 'rating_count',
+  'reviews', 'reviews_low', 'feedback', 'new_users', 'active_users', 'app_sessions', 'engagement_min_per_user', 'tuning_users',
+  'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts'];
+// A source that failed on this run keeps the values an earlier run of the same
+// week got, so a rerun can't blank out good numbers.
+const oldKpis = readJson(path.join(DATA, 'kpis.json'), []);
+const kpis = ['ios', 'android'].map((p) => {
+  const store = (p === 'ios' ? ios : android)?.kpi || {};
+  const row = { week: WEEK, platform: p, is_sample: false };
+  for (const f of KPI_FIELDS) row[f] = null;
+  Object.assign(row, oldKpis.find((r) => r.week === WEEK && r.platform === p && !r.is_sample) || {});
+  Object.assign(row, store, ga?.kpi?.[p] || {});
+  const rv = weekReviews.filter((r) => r.store === p);
+  row.reviews = rv.length;
+  row.reviews_low = rv.filter((r) => r.rating <= 2).length;
+  if (feedback) row.feedback = feedback.filter((f) => (f.platform || '').toLowerCase().startsWith(p === 'ios' ? 'ios' : 'android')).length;
+  return row;
+});
+
+merge('kpis.json', kpis, (r) => thisWeek(r) || r.is_sample);
+const storeOk = { ios: Boolean(ios), android: Boolean(android) };
+const replacedStore = (r) => r.is_sample || (thisWeek(r) && storeOk[r.platform]);
+const rowsOf = (src, p) => [...(src?.[p] || new Map())].map(([key, v]) => ({ key, ...v }));
+merge('countries.json', ['ios', 'android'].flatMap((p) => rowsOf(p === 'ios' ? ios : android, 'countries')
+  .map(({ key, ...v }) => ({ week: WEEK, platform: p, country: key, ...v }))), replacedStore, recentWeeks(12));
+merge('sources.json', ['ios', 'android'].flatMap((p) => rowsOf(p === 'ios' ? ios : android, 'sources')
+  .map(({ key, ...v }) => ({ week: WEEK, platform: p, source: key, ...v }))), replacedStore, recentWeeks(12));
+if (ga) {
+  merge('funnel.json', ga.funnel, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
+  merge('tuning.json', ga.tuning, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
+  const cohorts = new Set(ga.retention.map((r) => r.cohort_week));
+  merge('retention.json', ga.retention, (r) => cohorts.has(r.cohort_week) || r.is_sample, recentWeeks(26));
+  merge('versions.json', ga.versions, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
+  merge('languages.json', ga.languages, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
+}
+
+writeJson(path.join(OUT, 'weeks', WEEK, 'feedback.json'), {
+  week: WEEK, weekEnd: WEEK_END,
+  reviews: weekReviews,
+  unrepliedLowReviews: [...reviews.values()].filter((r) => !r.replied && r.rating <= 3 && r.date.slice(0, 10) >= addDays(WEEK, -21)),
+  inAppFeedback: feedback || [],
+});
+writeJson(path.join(OUT, 'weeks', WEEK, 'status.json'), status);
+writeJson(path.join(OUT, 'latest.json'), { week: WEEK, weekEnd: WEEK_END, generatedAt: status.generatedAt });
+const failed = Object.entries(status.sources).filter(([, s]) => !s.ok).map(([k]) => k);
+console.log(failed.length ? `done with failures: ${failed.join(', ')}` : 'done');

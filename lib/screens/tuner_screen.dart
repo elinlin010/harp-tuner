@@ -10,7 +10,9 @@ import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
 import '../providers/locale_provider.dart';
 import '../providers/tuner_provider.dart';
+import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
+import '../services/tuning_analytics.dart';
 import '../services/pitch_detection_service.dart' show MicErrorKind;
 import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
@@ -43,6 +45,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   bool _lockedThisSession = false;
   bool _troubleNudgeShown = false;
   static const _minSessionForNudge = Duration(seconds: 8);
+
+  // Usage analytics: tuning sessions, activation milestones, harp in use.
+  final _tuningAnalytics = TuningAnalytics();
 
   @override
   void initState() {
@@ -260,6 +265,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final theme = ref.watch(tunerThemeProvider);
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
+      _tuningAnalytics.observe(prev, next);
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
       final harpChangedWhileListening = next.isListening &&
@@ -293,6 +299,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           _sessionStart != null &&
           DateTime.now().difference(_sessionStart!) >= _minSessionForNudge) {
         _troubleNudgeShown = true;
+        AnalyticsService.instance.log('feedback_prompt_shown');
         _showTroubleNudge(theme);
       }
     });
@@ -808,6 +815,18 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                 navigator.pop();
                 showFeedbackDialog(navigator.context, FeedbackTrigger.settings);
               },
+            )),
+            // Usage analytics shares the Firebase app, so it lives (and
+            // hides) with feedback.
+            _hPad(_SheetSwitchRow(
+              label: l10n.settingsShareUsageStats,
+              subtitle: l10n.settingsShareUsageStatsHint,
+              value: tuner.shareUsageStats,
+              onToggle: () => ref
+                  .read(tunerProvider.notifier)
+                  .toggleShareUsageStats(),
+              theme: theme,
+              animDuration: animDuration,
             )),
           ],
           const SizedBox(height: 8),

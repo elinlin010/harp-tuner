@@ -195,6 +195,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsFeedbackRowHint => '帮助我们改进 Harpie';
 
   @override
+  String get settingsShareUsageStats => '分享匿名使用统计';
+
+  @override
+  String get settingsShareUsageStatsHint => '无需账号，无广告。帮助我们改进 Harpie。';
+
+  @override
   String get feedbackTitle => '发送反馈';
 
   @override
@@ -423,6 +429,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsFeedbackRowHint => '協助我們改進 Harpie';
+
+  @override
+  String get settingsShareUsageStats => '分享匿名使用統計';
+
+  @override
+  String get settingsShareUsageStatsHint => '無需帳號，無廣告。協助我們改進 Harpie。';
 
   @override
   String get feedbackTitle => '傳送意見';

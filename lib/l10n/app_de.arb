@@ -73,6 +73,8 @@
   "settingsDisplayHarpPedal": "Pedal",
   "settingsFeedbackRow": "Feedback senden",
   "settingsFeedbackRowHint": "Hilf uns, Harpie zu verbessern",
+  "settingsShareUsageStats": "Anonyme Nutzungsstatistik teilen",
+  "settingsShareUsageStatsHint": "Kein Konto, keine Werbung. Hilft uns, Harpie zu verbessern.",
   "feedbackTitle": "Feedback senden",
   "feedbackHint": "Was funktioniert? Was nicht?",
   "feedbackSendBtn": "Senden",
