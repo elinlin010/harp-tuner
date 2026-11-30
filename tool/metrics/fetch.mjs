@@ -7,6 +7,8 @@
 //   node tool/metrics/fetch.mjs --out <dir> --reviews-only  only collect new reviews
 //   (backfill: run with --week for each older Monday; the workflow's
 //   backfill_weeks input does this, oldest first)
+//   node tool/metrics/fetch.mjs --out <dir> --asc-snapshot  fill past iOS weeks from
+//   Apple's one-time history snapshot (first run requests it; run again later)
 //
 // <dir> is a checkout of the PRIVATE metrics repo. This repo is public, and so
 // are its Actions logs: this script never prints a metric, a review or a
@@ -58,6 +60,7 @@ const argVal = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const OUT = argVal('--out');
 if (!OUT) { console.error('usage: fetch.mjs --out <metrics repo checkout> [--week YYYY-MM-DD] [--reviews-only]'); process.exit(2); }
 const REVIEWS_ONLY = args.includes('--reviews-only');
+const ASC_SNAPSHOT = args.includes('--asc-snapshot');
 
 // ---- Dates (weeks run Monday–Sunday) -------------------------------------------
 const DAY = 864e5;
@@ -196,20 +199,25 @@ async function google(key, scope, url, body) {
 // ---- App Store: Analytics Reports API ---------------------------------------------------
 // Needs a one-time ONGOING report request (created here if missing, which needs
 // an Admin key); Apple starts delivering daily reports one to two days later.
-async function ascAnalyticsRequest(notes) {
-  const list = await asc(`/v1/apps/${CFG.ascAppId}/analyticsReportRequests?filter[accessType]=ONGOING&limit=10`);
+// accessType ONGOING: daily reports from the request onward. ONE_TIME_SNAPSHOT:
+// one delivery of past data, used once to backfill (--asc-snapshot).
+async function ascAnalyticsRequest(notes, accessType = 'ONGOING') {
+  const list = await asc(`/v1/apps/${CFG.ascAppId}/analyticsReportRequests?filter[accessType]=${accessType}&limit=10`);
   const live = list.data.find((r) => !r.attributes?.stoppedDueToInactivity);
-  if (live) return live.id;
+  if (live) return { id: live.id, created: false };
   const made = await asc('/v1/analyticsReportRequests', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ data: { type: 'analyticsReportRequests', attributes: { accessType: 'ONGOING' },
+    body: JSON.stringify({ data: { type: 'analyticsReportRequests', attributes: { accessType },
       relationships: { app: { data: { type: 'apps', id: CFG.ascAppId } } } } }),
   });
-  notes.push('Created the App Store analytics report request; Apple delivers the first reports in 1–2 days.');
-  return made.data.id;
+  notes.push(accessType === 'ONGOING'
+    ? 'Created the App Store analytics report request; Apple delivers the first reports in 1–2 days.'
+    : 'Created the App Store history snapshot request; Apple prepares it within a day or two. Run the snapshot again then.');
+  return { id: made.data.id, created: true };
 }
 
-async function ascReport(requestId, category, namePattern, notes) {
+async function ascReport(requestId, category, namePattern, notes, span = { from: WEEK, to: WEEK_END }) {
+  const inSpan = (d) => d >= span.from && d <= span.to;
   let url = `/v1/analyticsReportRequests/${requestId}/reports?filter[category]=${category}&limit=200`;
   let report;
   const names = [];
@@ -226,11 +234,14 @@ async function ascReport(requestId, category, namePattern, notes) {
   while (url) {
     const page = await asc(url);
     for (const i of page.data) {
-      const pd = i.attributes.processingDate;
-      if (pd >= WEEK && pd <= addDays(WEEK_END, 7)) instances.push(i);
+      instances.push(i);
     }
     url = page.links?.next;
   }
+  // Instances processed during or shortly after the span. A snapshot may date
+  // all its instances on the day it was made; then every one is read.
+  const near = instances.filter((i) => { const pd = i.attributes.processingDate; return pd >= span.from && pd <= addDays(span.to, 7); });
+  instances.splice(0, instances.length, ...(near.length || !span.snapshot ? near : instances));
   // Per data date keep the rows of the latest-processed instance (no double counting).
   const byDate = new Map();
   for (const inst of instances.sort((a, b) => a.attributes.processingDate.localeCompare(b.attributes.processingDate))) {
@@ -243,36 +254,25 @@ async function ascReport(requestId, category, namePattern, notes) {
     const dates = new Map();
     for (const r of rows) {
       const d = (col(r, 'Date') || '').slice(0, 10);
-      if (!inWeek(d)) continue;
+      if (!inSpan(d)) continue;
       if (!dates.has(d)) dates.set(d, []);
       dates.get(d).push(r);
     }
     for (const [d, rs] of dates) byDate.set(d, rs);
   }
-  if (!instances.length) notes.push(`App Store "${report.attributes.name}": no daily reports for this week yet.`);
+  if (!instances.length) notes.push(`App Store "${report.attributes.name}": no daily reports for ${span.snapshot ? 'the snapshot' : 'this week'} yet.`);
   return [...byDate.values()].flat();
 }
 
-async function appStoreMetrics(status) {
-  const notes = status.notes;
-  const out = { kpi: {}, countries: new Map(), sources: new Map(), versions: [] };
-  const rid = await ascAnalyticsRequest(notes);
-  // Categories: APP_STORE_ENGAGEMENT, COMMERCE, APP_USAGE, FRAMEWORKS_USAGE,
-  // PERFORMANCE. A report that fails is noted and skipped, so the others and
-  // the sales report still run.
-  const report = async (category, pattern) => {
-    try { return await ascReport(rid, category, pattern, notes); } catch (e) {
-      notes.push(`App Store ${category} report ${pattern}: ${e.message}`);
-      return [];
-    }
-  };
+// App Store analytics rows → kpi fields, countries and sources. `days` is the
+// number of days the rows cover (for the daily average of active devices).
+function ascAggregate({ eng = [], dl = [], inst = [], ses = [], cr = [] }, days = 7) {
+  const out = { kpi: {}, countries: new Map(), sources: new Map() };
   const add = (map, key, field, v) => {
     if (!key) return;
     const o = map.get(key) || { page_views: 0, downloads: 0 };
     o[field] += num(v) || 0; map.set(key, o);
   };
-
-  const eng = await report('APP_STORE_ENGAGEMENT', /discovery and engagement standard/i);
   if (eng.length) {
     const ev = (r) => (col(r, 'Event') || '').toLowerCase();
     out.kpi.impressions = sum(eng.filter((r) => ev(r).startsWith('impression')), (r) => col(r, 'Counts', 'Count'));
@@ -283,8 +283,6 @@ async function appStoreMetrics(status) {
       add(out.sources, col(r, 'Source Type'), 'page_views', col(r, 'Counts', 'Count'));
     }
   }
-
-  const dl = await report('COMMERCE', /^app downloads standard/i);
   if (dl.length) {
     const type = (r) => (col(r, 'Download Type') || '').toLowerCase();
     const first = dl.filter((r) => type(r).startsWith('first'));
@@ -295,18 +293,46 @@ async function appStoreMetrics(status) {
       add(out.sources, col(r, 'Source Type'), 'downloads', col(r, 'Counts', 'Count'));
     }
   }
-
-  const inst = await report('APP_USAGE', /installation and deletion standard/i);
   if (inst.length) out.kpi.deletions = sum(inst.filter((r) => /delet/i.test(col(r, 'Event') || '')), (r) => col(r, 'Counts', 'Count'));
-
-  const ses = await report('APP_USAGE', /^app sessions standard/i);
   if (ses.length) {
     out.kpi.store_sessions = sum(ses, (r) => col(r, 'Sessions'));
-    out.kpi.active_devices_avg = round(sum(ses, (r) => col(r, 'Unique Devices')) / 7, 1);
+    out.kpi.active_devices_avg = round(sum(ses, (r) => col(r, 'Unique Devices')) / days, 1);
   }
-
-  const cr = await report('APP_USAGE', /^app crashes/i);
   if (cr.length) out.kpi.crashes = sum(cr, (r) => col(r, 'Crashes', 'Count'));
+  return out;
+}
+const ASC_REPORTS = [
+  ['eng', 'APP_STORE_ENGAGEMENT', /discovery and engagement standard/i],
+  ['dl', 'COMMERCE', /^app downloads standard/i],
+  ['inst', 'APP_USAGE', /installation and deletion standard/i],
+  ['ses', 'APP_USAGE', /^app sessions standard/i],
+  ['cr', 'APP_USAGE', /^app crashes/i],
+];
+
+async function appStoreMetrics(status) {
+  const notes = status.notes;
+  const out = { kpi: {}, countries: new Map(), sources: new Map(), versions: [] };
+  const rid = (await ascAnalyticsRequest(notes)).id;
+  // Categories: APP_STORE_ENGAGEMENT, COMMERCE, APP_USAGE, FRAMEWORKS_USAGE,
+  // PERFORMANCE. A report that fails is noted and skipped, so the others and
+  // the sales report still run.
+  const report = async (category, pattern) => {
+    try { return await ascReport(rid, category, pattern, notes); } catch (e) {
+      notes.push(`App Store ${category} report ${pattern}: ${e.message}`);
+      return [];
+    }
+  };
+  const rows = {};
+  for (const [key, category, pattern] of ASC_REPORTS) rows[key] = await report(category, pattern);
+  const agg = ascAggregate(rows);
+  Object.assign(out.kpi, agg.kpi);
+  out.countries = agg.countries;
+  out.sources = agg.sources;
+  const add = (map, key, field, v) => {
+    if (!key) return;
+    const o = map.get(key) || { page_views: 0, downloads: 0 };
+    o[field] += num(v) || 0; map.set(key, o);
+  };
 
   // Sales report: complete download counts (analytics only covers users who
   // share analytics with developers). Weekly reports end on Sunday.
@@ -611,6 +637,67 @@ async function run(name, fn) {
     console.log(`${name}: failed (details in status.json)`);
     return null;
   }
+}
+
+// ---- --asc-snapshot: fill past iOS weeks from Apple's one-time snapshot ----------------------
+// Fills only what the weekly runs couldn't get for those weeks (page views,
+// impressions, sources, deletions, sessions, crashes); downloads stay from the
+// sales report. Prints status lines only.
+if (ASC_SNAPSHOT) {
+  const notes = [];
+  const s = { generatedAt: new Date().toISOString(), ok: false, notes, weeksFilled: [] };
+  try {
+    const kpis = readJson(path.join(DATA, 'kpis.json'), []);
+    const weeks = [...new Set(kpis.filter((r) => r.platform === 'ios' && !r.is_sample).map((r) => r.week))].sort();
+    if (!weeks.length) throw new Error('no iOS weeks in data/kpis.json to fill; run the Metrics workflow first');
+    const span = { from: weeks[0], to: addDays(weeks.at(-1), 6), snapshot: true };
+    const { id, created } = await ascAnalyticsRequest(notes, 'ONE_TIME_SNAPSHOT');
+    if (!created) {
+      const rows = {};
+      for (const [key, category, pattern] of ASC_REPORTS) {
+        try { rows[key] = await ascReport(id, category, pattern, notes, span); } catch (e) {
+          notes.push(`App Store ${category} report ${pattern}: ${e.message}`); rows[key] = [];
+        }
+      }
+      const weekOfDay = (d) => { const t = parseDay(d); return addDays(d, -((t.getUTCDay() + 6) % 7)); };
+      const countries = readJson(path.join(DATA, 'countries.json'), []);
+      let sources = readJson(path.join(DATA, 'sources.json'), []);
+      for (const w of weeks) {
+        const pick = (list) => list.filter((r) => weekOfDay((col(r, 'Date') || '').slice(0, 10)) === w);
+        const weekRows = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, pick(v)]));
+        if (!Object.values(weekRows).some((v) => v.length)) continue;
+        const agg = ascAggregate(weekRows);
+        const row = kpis.find((r) => r.week === w && r.platform === 'ios');
+        for (const f of ['impressions', 'page_views', 'deletions', 'store_sessions', 'active_devices_avg', 'crashes']) {
+          if (row[f] == null && agg.kpi[f] != null) row[f] = agg.kpi[f];
+        }
+        if (row.store_downloads == null && agg.kpi.store_downloads != null) {
+          Object.assign(row, { store_downloads: agg.kpi.store_downloads, redownloads: agg.kpi.redownloads, downloads_source: 'analytics' });
+        }
+        if (row.listing_conversions == null) row.listing_conversions = row.store_downloads ?? null;
+        for (const [c, v] of agg.countries) {
+          const r = countries.find((x) => x.week === w && x.platform === 'ios' && x.country === c);
+          if (r) r.page_views = r.page_views || v.page_views;
+          else countries.push({ week: w, platform: 'ios', country: c, page_views: v.page_views, downloads: 0 });
+        }
+        if (agg.sources.size) {
+          sources = sources.filter((x) => !(x.week === w && x.platform === 'ios'));
+          for (const [src, v] of agg.sources) sources.push({ week: w, platform: 'ios', source: src, ...v });
+        }
+        s.weeksFilled.push(w);
+      }
+      writeJson(path.join(DATA, 'kpis.json'), kpis);
+      writeJson(path.join(DATA, 'countries.json'), countries);
+      writeJson(path.join(DATA, 'sources.json'), sources);
+    }
+    s.ok = true;
+    console.log(`ascSnapshot: ${created ? 'requested (run again in a day or two)' : `ok, ${s.weeksFilled.length} weeks filled`}`);
+  } catch (e) {
+    s.error = String(e.message || e);
+    console.log('ascSnapshot: failed (details in snapshot-status.json)');
+  }
+  writeJson(path.join(OUT, 'snapshot-status.json'), s);
+  process.exit(0);
 }
 
 // Reviews: every run (daily), so Play's 7-day window never loses any.
