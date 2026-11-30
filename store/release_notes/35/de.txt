@@ -1,5 +1,1 @@
-Die große Note zeigt jetzt ihre Oktavzahl. Mit einer Harfe wählst du zwischen dem Harfenregister der Saiten (3Ab) und der wissenschaftlichen Schreibweise (Ab4): Einstellungen → Note → Wissenschaftliche Oktavzahlen.
-
-Mikrofon-Hinweise sagen jetzt, was zu tun ist, mit einer Taste zur Lösung: „Einstellungen öffnen“ oder „Erneut versuchen“, wenn ein Anruf oder eine andere App das Mikrofon nutzt.
-
-Auf dem iPhone: Abstürze beim Starten des Mikrofons behoben.
+Die Note auf der Anzeige zeigt jetzt ihre Oktavzahl, in zwei Formaten. Mit einer Harfe wechselt Einstellungen > Note > „Wissenschaftliche Oktavzahlen“ zwischen wissenschaftlicher Tonhöhe (Ab4, Standard) und dem Harfenregister der Saitenbeschriftung (3Ab). Mit Instrument „Keines“ stimmt Harpie jedes Instrument und zeigt immer die wissenschaftliche Tonhöhe. Bei Mikrofonproblemen erscheint ein klarer Hinweis mit Lösungstaste. Auf dem iPhone sind zwei Abstürze beim Mikrofonstart behoben.

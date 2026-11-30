@@ -1,5 +1,1 @@
-La nota grande ora mostra il numero d'ottava. Con un'arpa puoi scegliere tra il registro dell'arpa delle corde (3Ab) e la notazione scientifica (Ab4) in Impostazioni → Nota → Ottave in notazione scientifica.
-
-Gli avvisi del microfono ora dicono cosa fare, con un pulsante per risolvere: «Apri impostazioni», oppure «Riprova» quando una chiamata o un'altra app usa il microfono.
-
-Su iPhone: corretti i crash all'avvio del microfono.
+La nota dell'indicatore ora mostra il numero di ottava, in due formati. Con un'arpa, Impostazioni > Nota > "Ottave in notazione scientifica" passa dalla notazione scientifica (Ab4, predefinita) al registro dell'arpa usato sulle corde (3Ab). Con lo strumento "Nessuno", Harpie accorda qualsiasi strumento, sempre in notazione scientifica. I problemi del microfono ora mostrano un avviso chiaro con un pulsante che li risolve. Su iPhone sono stati corretti due arresti all'avvio del microfono.
