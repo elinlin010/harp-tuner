@@ -141,6 +141,20 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 10));
       expect(c.read(tunerProvider).showScientificOctave, isTrue);
     });
+
+    // Value: protects=the 1.5.1 TestFlight key tuner_chromatic_octave (a
+    // different setting) is ignored; fails_when=_loadPrefs reads or migrates
+    // it; why_new=no test seeds the old key; seam=none; no_claim=a real
+    // device upgrade (mocked SharedPreferences)
+    test('ignores the 1.5.1 TestFlight tuner_chromatic_octave key', () async {
+      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': true});
+      final c = _container();
+      c.read(tunerProvider);
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(c.read(tunerProvider).showScientificOctave, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tuner_show_scientific_octave'), isNull);
+    });
   });
 
   // ── togglePreferFlats ────────────────────────────────────────────────────
