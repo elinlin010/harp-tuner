@@ -33,18 +33,14 @@
   "pitchLightFlatLabel": "Flat",
   "pitchLightInTuneLabel": "In Tune",
   "pitchLightSharpLabel": "Sharp",
-  "errorMicDeniedTitle": "Microphone access denied",
-  "errorMicDeniedMsg": "Go to Settings → Tuner → Microphone and turn it on.",
+  "errorMicDeniedTitle": "Microphone access is off.",
+  "errorMicDeniedMsg": "Tap Open Settings, turn on Microphone, then come back and tap Start Tuning.",
   "errorMicDeniedBtn": "Open Settings",
-  "tapToDismiss": "Tap to dismiss",
-  "errorMicUnavailableMsg": "Microphone unavailable: {message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "Another app or a call is using the microphone.",
+  "errorMicBusyMsg": "End the call or close the app, then tap Try Again.",
+  "errorMicStartFailedTitle": "The microphone couldn't start.",
+  "errorMicStartFailedMsg": "Close other apps that use the microphone, then tap Try Again. If it keeps happening, restart Harpie.",
+  "errorMicRetryBtn": "Try Again",
   "harpTypeLeverHarpSubtitleFmt": "{count} strings · {bottomNote}–{topNote} · E♭ maj",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

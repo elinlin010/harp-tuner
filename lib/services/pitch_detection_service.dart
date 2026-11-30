@@ -10,6 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:pitch_detector_dart/pitch_detector.dart';
 import 'package:pitch_detector_dart/pitch_detector_result.dart';
 
+import 'crash_reporting_service.dart';
+
 // ── Persistent YIN isolate ────────────────────────────────────────────────────
 // compute() spawns a new Dart isolate on EVERY call — on Android this costs
 // 50–200 ms of OS thread creation before YIN even starts, making detection feel
@@ -85,13 +87,31 @@ class PitchResult {
   PitchResult(this.frequency);
 }
 
+/// Why the microphone couldn't be used, so the UI can tell the user what to
+/// do. The raw platform error is kept in [PitchServiceError.message] for
+/// crash reporting, never shown.
+enum MicErrorKind {
+  /// The OS wouldn't give us the mic: a call, or another app recording
+  /// (iOS: audio session activation failed; Android: AudioRecord didn't
+  /// initialise).
+  busy,
+
+  /// Anything else that stopped the mic stream.
+  failed,
+}
+
 class PitchServiceError implements Exception {
   final bool isPermissionError;
   final String message;
+  final MicErrorKind kind;
   const PitchServiceError({
     required this.isPermissionError,
     required this.message,
+    this.kind = MicErrorKind.failed,
   });
+
+  @override
+  String toString() => 'PitchServiceError(${kind.name}): $message';
 }
 
 /// Streams detected fundamental frequencies from the device microphone.
@@ -313,9 +333,19 @@ class PitchDetectionService {
 
     _micSub = rawStream.listen(
       (bytes) => _onAudioChunk(bytes),
-      onError: (e) => _ctrl?.addError(e is PitchServiceError
-          ? e
-          : PitchServiceError(isPermissionError: false, message: '$e')),
+      onError: (Object e, StackTrace st) {
+        if (e is PitchServiceError) {
+          _ctrl?.addError(e);
+          return;
+        }
+        // Not a crash, but we want to know which platform errors users hit.
+        CrashReportingService.recordNonFatal(e, st, reason: 'mic stream error');
+        _ctrl?.addError(PitchServiceError(
+          isPermissionError: false,
+          message: '$e',
+          kind: classifyMicError(e),
+        ));
+      },
       cancelOnError: false,
     );
 
@@ -327,6 +357,26 @@ class PitchDetectionService {
         _actualSampleRate = actualRate.toDouble();
       }).catchError((_) {}); // default of 44100 Hz remains on error
     }
+  }
+
+  /// Maps a raw mic_stream error to what the user can do about it.
+  ///
+  /// iOS: `startCapture` failing to set up the audio session reports code
+  /// -3 "Error encountered starting audio capture…" — iOS refuses the
+  /// session while a call or another recording app holds the mic.
+  /// Android: `initRecorder` reports -1 "PlatformError" when AudioRecord
+  /// can't initialise, which is the same situation there.
+  @visibleForTesting
+  static MicErrorKind classifyMicError(Object e) {
+    if (e is PlatformException) {
+      final msg = e.message ?? '';
+      if (e.code == '-3' &&
+          msg.startsWith('Error encountered starting audio capture')) {
+        return MicErrorKind.busy;
+      }
+      if (e.code == '-1' && msg == 'PlatformError') return MicErrorKind.busy;
+    }
+    return MicErrorKind.failed;
   }
 
   Future<void> _onAudioChunk(Uint8List bytes) async {

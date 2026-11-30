@@ -33,18 +33,14 @@
   "pitchLightFlatLabel": "偏低",
   "pitchLightInTuneLabel": "准确",
   "pitchLightSharpLabel": "偏高",
-  "errorMicDeniedTitle": "麦克风访问被拒",
-  "errorMicDeniedMsg": "请前往「设置」→「调音器」→「麦克风」并开启权限。",
+  "errorMicDeniedTitle": "麦克风访问权限已关闭。",
+  "errorMicDeniedMsg": "点「打开设置」，开启「麦克风」，再回来点「开始调音」。",
   "errorMicDeniedBtn": "打开设置",
-  "tapToDismiss": "点击关闭",
-  "errorMicUnavailableMsg": "麦克风无法使用：{message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "其他 App 或通话正在使用麦克风。",
+  "errorMicBusyMsg": "请结束通话或关闭该 App，再点「重试」。",
+  "errorMicStartFailedTitle": "无法启动麦克风。",
+  "errorMicStartFailedMsg": "请关闭其他使用麦克风的 App，再点「重试」。若问题持续发生，请重新启动 Harpie。",
+  "errorMicRetryBtn": "重试",
   "harpTypeLeverHarpSubtitleFmt": "{count} 弦 · {bottomNote}–{topNote} · 降E大调",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

@@ -33,18 +33,14 @@
   "pitchLightFlatLabel": "Zu tief",
   "pitchLightInTuneLabel": "Gestimmt",
   "pitchLightSharpLabel": "Zu hoch",
-  "errorMicDeniedTitle": "Mikrofonzugriff verweigert",
-  "errorMicDeniedMsg": "Einstellungen → Stimmgerät → Mikrofon öffnen und aktivieren.",
+  "errorMicDeniedTitle": "Mikrofonzugriff ist aus.",
+  "errorMicDeniedMsg": "Tippe auf „Einstellungen öffnen“, aktiviere „Mikrofon“, komm zurück und tippe auf „Stimmen starten“.",
   "errorMicDeniedBtn": "Einstellungen öffnen",
-  "tapToDismiss": "Tippen zum Schließen",
-  "errorMicUnavailableMsg": "Mikrofon nicht verfügbar: {message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "Eine andere App oder ein Anruf nutzt das Mikrofon.",
+  "errorMicBusyMsg": "Beende den Anruf oder schließe die App und tippe dann auf „Erneut versuchen“.",
+  "errorMicStartFailedTitle": "Das Mikrofon konnte nicht starten.",
+  "errorMicStartFailedMsg": "Schließe andere Apps, die das Mikrofon nutzen, und tippe dann auf „Erneut versuchen“. Passiert das weiterhin, starte Harpie neu.",
+  "errorMicRetryBtn": "Erneut versuchen",
   "harpTypeLeverHarpSubtitleFmt": "{count} Saiten · {bottomNote}–{topNote} · Es-Dur",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

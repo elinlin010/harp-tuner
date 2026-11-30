@@ -108,21 +108,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麦克风访问被拒';
+  String get errorMicDeniedTitle => '麦克风访问权限已关闭。';
 
   @override
-  String get errorMicDeniedMsg => '请前往「设置」→「调音器」→「麦克风」并开启权限。';
+  String get errorMicDeniedMsg => '点「打开设置」，开启「麦克风」，再回来点「开始调音」。';
 
   @override
   String get errorMicDeniedBtn => '打开设置';
 
   @override
-  String get tapToDismiss => '点击关闭';
+  String get errorMicBusyTitle => '其他 App 或通话正在使用麦克风。';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麦克风无法使用：$message';
-  }
+  String get errorMicBusyMsg => '请结束通话或关闭该 App，再点「重试」。';
+
+  @override
+  String get errorMicStartFailedTitle => '无法启动麦克风。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '请关闭其他使用麦克风的 App，再点「重试」。若问题持续发生，请重新启动 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重试';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -330,21 +338,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麥克風存取被拒';
+  String get errorMicDeniedTitle => '麥克風存取已關閉。';
 
   @override
-  String get errorMicDeniedMsg => '請前往「設定」→「調音器」→「麥克風」並開啟權限。';
+  String get errorMicDeniedMsg => '點「開啟設定」，開啟「麥克風」，再回來點「開始調音」。';
 
   @override
   String get errorMicDeniedBtn => '開啟設定';
 
   @override
-  String get tapToDismiss => '點擊關閉';
+  String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麥克風無法使用：$message';
-  }
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「重試」。';
+
+  @override
+  String get errorMicStartFailedTitle => '無法啟動麥克風。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '請關閉其他使用麥克風的 App，再點「重試」。若問題持續發生，請重新啟動 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重試';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
