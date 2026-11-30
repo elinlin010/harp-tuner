@@ -33,18 +33,14 @@
   "pitchLightFlatLabel": "Trop bas",
   "pitchLightInTuneLabel": "Juste",
   "pitchLightSharpLabel": "Trop haut",
-  "errorMicDeniedTitle": "Accès au microphone refusé",
-  "errorMicDeniedMsg": "Allez dans Réglages → Accordeur → Microphone et activez-le.",
+  "errorMicDeniedTitle": "L'accès au microphone est désactivé.",
+  "errorMicDeniedMsg": "Appuyez sur « Ouvrir les réglages », activez « Micro », puis revenez et appuyez sur « Accorder ».",
   "errorMicDeniedBtn": "Ouvrir les réglages",
-  "tapToDismiss": "Appuyez pour fermer",
-  "errorMicUnavailableMsg": "Microphone indisponible : {message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "Une autre app ou un appel utilise le microphone.",
+  "errorMicBusyMsg": "Terminez l'appel ou fermez l'app, puis appuyez sur « Réessayer ».",
+  "errorMicStartFailedTitle": "Le microphone n'a pas pu démarrer.",
+  "errorMicStartFailedMsg": "Fermez les autres apps qui utilisent le microphone, puis appuyez sur « Réessayer ». Si le problème persiste, redémarrez Harpie.",
+  "errorMicRetryBtn": "Réessayer",
   "harpTypeLeverHarpSubtitleFmt": "{count} cordes · {bottomNote}–{topNote} · Mi♭ maj",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

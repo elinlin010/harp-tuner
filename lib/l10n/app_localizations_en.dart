@@ -109,22 +109,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pitchLightSharpLabel => 'Sharp';
 
   @override
-  String get errorMicDeniedTitle => 'Microphone access denied';
+  String get errorMicDeniedTitle => 'Microphone access is off.';
 
   @override
   String get errorMicDeniedMsg =>
-      'Go to Settings → Tuner → Microphone and turn it on.';
+      'Tap Open Settings, turn on Microphone, then come back and tap Start Tuning.';
 
   @override
   String get errorMicDeniedBtn => 'Open Settings';
 
   @override
-  String get tapToDismiss => 'Tap to dismiss';
+  String get errorMicBusyTitle =>
+      'Another app or a call is using the microphone.';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return 'Microphone unavailable: $message';
-  }
+  String get errorMicBusyMsg =>
+      'End the call or close the app, then tap Try Again.';
+
+  @override
+  String get errorMicStartFailedTitle => 'The microphone couldn\'t start.';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      'Close other apps that use the microphone, then tap Try Again. If it keeps happening, restart Harpie.';
+
+  @override
+  String get errorMicRetryBtn => 'Try Again';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(

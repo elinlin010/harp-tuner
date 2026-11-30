@@ -42,8 +42,16 @@ void _allKeys(AppLocalizations l) {
   expect(l.errorMicDeniedTitle, isNotEmpty);
   expect(l.errorMicDeniedMsg, isNotEmpty);
   expect(l.errorMicDeniedBtn, isNotEmpty);
-  expect(l.tapToDismiss, isNotEmpty);
-  expect(l.errorMicUnavailableMsg('some error'), isNotEmpty);
+  expect(l.errorMicBusyTitle, isNotEmpty);
+  expect(l.errorMicBusyMsg, isNotEmpty);
+  expect(l.errorMicStartFailedTitle, isNotEmpty);
+  expect(l.errorMicStartFailedMsg, isNotEmpty);
+  expect(l.errorMicRetryBtn, isNotEmpty);
+  // The fix-it text must name the buttons the user taps.
+  expect(l.errorMicDeniedMsg, contains(l.errorMicDeniedBtn));
+  expect(l.errorMicDeniedMsg, contains(l.tunerStartBtn));
+  expect(l.errorMicBusyMsg, contains(l.errorMicRetryBtn));
+  expect(l.errorMicStartFailedMsg, contains(l.errorMicRetryBtn));
   expect(l.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), isNotEmpty);
   expect(l.settingsLeverStringCountLabel, isNotEmpty);
   expect(l.settingsLeverStringCountValue(34), isNotEmpty);
@@ -66,9 +74,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('en'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('No device'), contains('No device'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(36, 'A♭1', 'E♭7'), contains('36'));
     });
@@ -83,9 +88,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('de'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('Fehler'), contains('Fehler'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });
@@ -100,9 +102,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('fr'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('erreur'), contains('erreur'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });
@@ -117,9 +116,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('it'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('errore'), contains('errore'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });
@@ -134,9 +130,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('zh'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('错误'), contains('错误'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });
@@ -151,9 +144,6 @@ void main() {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('zh', 'TW'); });
     test('all keys are non-empty', () => _allKeys(l10n));
-    test('parametric: errorMicUnavailableMsg interpolates message', () {
-      expect(l10n.errorMicUnavailableMsg('錯誤'), contains('錯誤'));
-    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });
