@@ -108,29 +108,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麥克風存取被拒';
+  String get errorMicDeniedTitle => '麥克風存取已關閉。';
 
   @override
-  String get errorMicDeniedMsg => '請前往「設定」→「調音器」→「麥克風」並開啟權限。';
+  String get errorMicDeniedMsg => '點「開啟設定」，開啟「麥克風」，再回來點「開始調音」。';
 
   @override
   String get errorMicDeniedBtn => '開啟設定';
 
   @override
-  String get tapToDismiss => '點擊關閉';
-
-  @override
   String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
 
   @override
-  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「開始調音」。';
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「重試」。';
 
   @override
   String get errorMicStartFailedTitle => '無法啟動麥克風。';
 
   @override
   String get errorMicStartFailedMsg =>
-      '請關閉其他使用麥克風的 App，再點「開始調音」。若問題持續發生，請重新啟動 Harpie。';
+      '請關閉其他使用麥克風的 App，再點「重試」。若問題持續發生，請重新啟動 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重試';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -338,29 +338,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麥克風存取被拒';
+  String get errorMicDeniedTitle => '麥克風存取已關閉。';
 
   @override
-  String get errorMicDeniedMsg => '請前往「設定」→「調音器」→「麥克風」並開啟權限。';
+  String get errorMicDeniedMsg => '點「開啟設定」，開啟「麥克風」，再回來點「開始調音」。';
 
   @override
   String get errorMicDeniedBtn => '開啟設定';
 
   @override
-  String get tapToDismiss => '點擊關閉';
-
-  @override
   String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
 
   @override
-  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「開始調音」。';
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「重試」。';
 
   @override
   String get errorMicStartFailedTitle => '無法啟動麥克風。';
 
   @override
   String get errorMicStartFailedMsg =>
-      '請關閉其他使用麥克風的 App，再點「開始調音」。若問題持續發生，請重新啟動 Harpie。';
+      '請關閉其他使用麥克風的 App，再點「重試」。若問題持續發生，請重新啟動 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重試';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(

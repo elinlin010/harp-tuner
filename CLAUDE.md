@@ -43,6 +43,7 @@ lib/
   services/
     pitch_detection_service.dart  # Mic input + pitch detection (real implementation)
     tone_player_service.dart      # Reference tone playback (real implementation)
+    crash_reporting_service.dart  # Firebase Crashlytics hooks + recordNonFatal
     screen_wake_service.dart      # Holds the screen awake while listening (wakelock_plus)
   screens/
     harp_select_screen.dart    # Harp type picker (entry screen)
@@ -52,6 +53,7 @@ lib/
     string_visualizer.dart     # Horizontal string list (tap-to-reference in reference mode)
     mode_toggle.dart           # AUTO / REFERENCE segmented pill
     pitch_light_indicator.dart # ♭ / ✓ / ♯ traffic-light bulbs
+    mic_alert_banner.dart      # MicAlertBanner: the one card for mic problems (icon, title, fix, button)
   l10n/                        # ARB files + generated app_localizations*.dart (6 locales)
   utils/music_utils.dart       # frequencyToNoteInfo(), cents math
 ```
@@ -139,6 +141,8 @@ In QA mode, flag any code that doesn't match `DESIGN.md`.
 
 **Visual gaps in CustomPaint come from the SizedBox, not the paint.** A triangle drawn centered in a 48×48 SizedBox has ~17px of dead space on each side. Reduce the SizedBox width (e.g. 36px) to tighten spacing — the touch target height can stay tall independently.
 
+**Before creating a component, look for similar ones and align them.** Search the repo (`lib/widgets/`, private `_Widgets` in `lib/screens/`, and the snackbars/dialogs) for anything that does a similar job — same role, look or interaction. Then either reuse it, extend it, or merge both into one shared component so they look and behave the same, and say which ones you aligned. Two parallel versions of one idea drift apart (e.g. the permission banner and the mic-error banner had different styles, dismissal and wording until they became `MicAlertBanner`).
+
 **Touch targets: 44pt minimum, always opaque.** Wrap small tap surfaces in `GestureDetector(behavior: HitTestBehavior.opaque)` so taps on transparent areas still register. Add `Semantics(button: true, label: ...)` on icon-only buttons.
 
 **Accidentals (♭ ♮ ♯) — always `NoteText`, superscript top-right.** Every note name the app shows uses it: the gauge's big note, string labels ("3A♭"), and settings subtitles ("5G–1E♭ · E♭ maj", "e.g. B♭ instead of A♯"). Exception: a ♭ used as an icon in a primary label keeps full size.
@@ -158,7 +162,7 @@ All core features are shipped:
 - **Wood themes** (Maple, Spruce, Mahogany, Walnut): Maple is the default for new installs only. See "Themes" above.
 - **Store screenshots**: `tool/store_screenshots/generate.sh [locales…]` renders the real `TunerScreen` at App Store (6.9", 6.5", iPad 13") and Play (1080×1920) sizes into `store/screenshots/`. Needs `pip install pillow`; fonts are downloaded on first run.
 - **Tuning reminder**: on mic start, a floating snackbar prompts pedal harp users to set pedals to flat and lever harp users to disengage levers. Dismissed via "Got it" or mic stop. Toggle in settings (`showTuningReminder`, persisted via SharedPreferences key `tuner_show_tuning_reminder`).
-- **Mic error banner**: a mic stream error is classified by `PitchDetectionService.classifyMicError` into `MicErrorKind.busy` (iOS audio-session start failure `-3 "Error encountered starting audio capture…"`, Android AudioRecord init failure `-1 "PlatformError"` — a call or another app holds the mic) or `.failed`. `TunerState.micError` holds the kind; the banner shows a localized what-happened title + how-to-fix message (`errorMicBusy*` / `errorMicStartFailed*`, which name the Start Tuning button). The raw platform error is never shown: it goes to Crashlytics as a non-fatal (`CrashReportingService.recordNonFatal`).
+- **Mic alerts**: one component, `MicAlertBanner` (`lib/widgets/mic_alert_banner.dart`), for every mic problem: an icon naming the problem, a title (what happened), a message (how to fix it, naming the button) and one full-width action button. No dismiss gesture; it clears when the problem is fixed. `TunerScreen._micAlert` picks one, permission first: permission off (`mic_off`, **Open Settings**), mic busy (`phone_in_talk`, **Try Again**), mic failed (`warning_amber`, **Try Again**); Try Again calls `startListening()`, which clears the alert on success. Mic stream errors are classified by `PitchDetectionService.classifyMicError` into `MicErrorKind.busy` (iOS audio-session start failure `-3 "Error encountered starting audio capture…"`, Android AudioRecord init failure `-1 "PlatformError"` — a call or another app holds the mic) or `.failed`; `TunerState.micError` holds the kind. The raw platform error is never shown: it goes to Crashlytics as a non-fatal (`CrashReportingService.recordNonFatal`).
 - **Crash reporting**: Firebase Crashlytics (`firebase_crashlytics`). `CrashReportingService.install()` in `main()` (after Firebase init) routes `FlutterError.onError` and `PlatformDispatcher.onError` to Crashlytics; native crashes are caught by the SDK. Collection is off in debug builds; a no-op without Firebase. iOS: the Runner build phase "Upload Crashlytics dSYMs" uploads the Runner dSYM and every pod framework dSYM on device non-Debug builds (Xcode Cloud archives); a failed upload never fails the build. Android: Crashlytics Gradle plugin in `settings.gradle.kts` / `app/build.gradle.kts` (the SDK needs its build ID at startup, so don't remove the plugin while the package is in `pubspec.yaml`).
 - **Screen stays awake while listening**: `wakelock_plus` via `ScreenWakeService`, acquired in `startListening()` and released in `stopListening()`. Keyed to `isListening` intent, not the mic subscription, so the Android reference-tone path (which pauses the mic) keeps the hold. Platform failures are logged and swallowed. `TunerScreen` re-asserts the hold on `AppLifecycleState.resumed` (`reassertScreenWake`): Android's `FLAG_KEEP_SCREEN_ON` is a window flag that survives backgrounding on its own, but iOS's `isIdleTimerDisabled` is a process-global property the plugin sets once and never re-applies, so an interruption could otherwise leave a live session unpinned. The `ref.onDispose` release is belt-and-braces only — `tunerProvider` is not `autoDispose` and `TunerScreen` is the root route, so in practice it fires at process exit.
 

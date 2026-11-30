@@ -306,13 +306,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorMicDeniedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Microphone access denied'**
+  /// **'Microphone access is off.'**
   String get errorMicDeniedTitle;
 
   /// No description provided for @errorMicDeniedMsg.
   ///
   /// In en, this message translates to:
-  /// **'Go to Settings → Tuner → Microphone and turn it on.'**
+  /// **'Tap Open Settings, turn on Microphone, then come back and tap Start Tuning.'**
   String get errorMicDeniedMsg;
 
   /// No description provided for @errorMicDeniedBtn.
@@ -320,12 +320,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Settings'**
   String get errorMicDeniedBtn;
-
-  /// No description provided for @tapToDismiss.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to dismiss'**
-  String get tapToDismiss;
 
   /// No description provided for @errorMicBusyTitle.
   ///
@@ -336,7 +330,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorMicBusyMsg.
   ///
   /// In en, this message translates to:
-  /// **'End the call or close the app, then tap Start Tuning again.'**
+  /// **'End the call or close the app, then tap Try Again.'**
   String get errorMicBusyMsg;
 
   /// No description provided for @errorMicStartFailedTitle.
@@ -348,8 +342,14 @@ abstract class AppLocalizations {
   /// No description provided for @errorMicStartFailedMsg.
   ///
   /// In en, this message translates to:
-  /// **'Close other apps that use the microphone, then tap Start Tuning again. If it keeps happening, restart Harpie.'**
+  /// **'Close other apps that use the microphone, then tap Try Again. If it keeps happening, restart Harpie.'**
   String get errorMicStartFailedMsg;
+
+  /// No description provided for @errorMicRetryBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get errorMicRetryBtn;
 
   /// No description provided for @harpTypeLeverHarpSubtitleFmt.
   ///

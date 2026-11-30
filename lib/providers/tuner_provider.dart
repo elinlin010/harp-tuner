@@ -325,6 +325,8 @@ class TunerNotifier extends Notifier<TunerState> {
       return;
     }
 
+    // clearPitch also clears micError: a successful start (Start Tuning or
+    // the alert's Try Again) takes the mic alert down.
     state = state.copyWith(
       isListening: true,
       permissionDenied: false,

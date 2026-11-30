@@ -42,14 +42,16 @@ void _allKeys(AppLocalizations l) {
   expect(l.errorMicDeniedTitle, isNotEmpty);
   expect(l.errorMicDeniedMsg, isNotEmpty);
   expect(l.errorMicDeniedBtn, isNotEmpty);
-  expect(l.tapToDismiss, isNotEmpty);
   expect(l.errorMicBusyTitle, isNotEmpty);
   expect(l.errorMicBusyMsg, isNotEmpty);
   expect(l.errorMicStartFailedTitle, isNotEmpty);
   expect(l.errorMicStartFailedMsg, isNotEmpty);
-  // The fix-it text must name the button the user taps.
-  expect(l.errorMicBusyMsg, contains(l.tunerStartBtn));
-  expect(l.errorMicStartFailedMsg, contains(l.tunerStartBtn));
+  expect(l.errorMicRetryBtn, isNotEmpty);
+  // The fix-it text must name the buttons the user taps.
+  expect(l.errorMicDeniedMsg, contains(l.errorMicDeniedBtn));
+  expect(l.errorMicDeniedMsg, contains(l.tunerStartBtn));
+  expect(l.errorMicBusyMsg, contains(l.errorMicRetryBtn));
+  expect(l.errorMicStartFailedMsg, contains(l.errorMicRetryBtn));
   expect(l.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), isNotEmpty);
   expect(l.settingsLeverStringCountLabel, isNotEmpty);
   expect(l.settingsLeverStringCountValue(34), isNotEmpty);

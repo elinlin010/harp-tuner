@@ -108,17 +108,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pitchLightSharpLabel => 'Zu hoch';
 
   @override
-  String get errorMicDeniedTitle => 'Mikrofonzugriff verweigert';
+  String get errorMicDeniedTitle => 'Mikrofonzugriff ist aus.';
 
   @override
   String get errorMicDeniedMsg =>
-      'Einstellungen → Stimmgerät → Mikrofon öffnen und aktivieren.';
+      'Tippe auf „Einstellungen öffnen“, aktiviere „Mikrofon“, komm zurück und tippe auf „Stimmen starten“.';
 
   @override
   String get errorMicDeniedBtn => 'Einstellungen öffnen';
-
-  @override
-  String get tapToDismiss => 'Tippen zum Schließen';
 
   @override
   String get errorMicBusyTitle =>
@@ -126,14 +123,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errorMicBusyMsg =>
-      'Beende den Anruf oder schließe die App und tippe dann erneut auf „Stimmen starten“.';
+      'Beende den Anruf oder schließe die App und tippe dann auf „Erneut versuchen“.';
 
   @override
   String get errorMicStartFailedTitle => 'Das Mikrofon konnte nicht starten.';
 
   @override
   String get errorMicStartFailedMsg =>
-      'Schließe andere Apps, die das Mikrofon nutzen, und tippe dann erneut auf „Stimmen starten“. Passiert das weiterhin, starte Harpie neu.';
+      'Schließe andere Apps, die das Mikrofon nutzen, und tippe dann auf „Erneut versuchen“. Passiert das weiterhin, starte Harpie neu.';
+
+  @override
+  String get errorMicRetryBtn => 'Erneut versuchen';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(

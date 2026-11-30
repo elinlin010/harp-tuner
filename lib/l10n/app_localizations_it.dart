@@ -109,17 +109,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pitchLightSharpLabel => 'Alto';
 
   @override
-  String get errorMicDeniedTitle => 'Accesso al microfono negato';
+  String get errorMicDeniedTitle => 'L\'accesso al microfono è disattivato.';
 
   @override
   String get errorMicDeniedMsg =>
-      'Vai in Impostazioni → Accordatore → Microfono e attivalo.';
+      'Tocca «Apri impostazioni», attiva «Microfono», poi torna qui e tocca «Inizia accordatura».';
 
   @override
   String get errorMicDeniedBtn => 'Apri impostazioni';
-
-  @override
-  String get tapToDismiss => 'Tocca per chiudere';
 
   @override
   String get errorMicBusyTitle =>
@@ -127,14 +124,17 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get errorMicBusyMsg =>
-      'Termina la chiamata o chiudi l\'app, poi tocca di nuovo «Inizia accordatura».';
+      'Termina la chiamata o chiudi l\'app, poi tocca «Riprova».';
 
   @override
   String get errorMicStartFailedTitle => 'Impossibile avviare il microfono.';
 
   @override
   String get errorMicStartFailedMsg =>
-      'Chiudi le altre app che usano il microfono, poi tocca di nuovo «Inizia accordatura». Se il problema persiste, riavvia Harpie.';
+      'Chiudi le altre app che usano il microfono, poi tocca «Riprova». Se il problema persiste, riavvia Harpie.';
+
+  @override
+  String get errorMicRetryBtn => 'Riprova';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
