@@ -212,13 +212,13 @@ const _aFlat4 = HarpStringModel(
 );
 
 class _LeverNoteNotifier extends TunerNotifier {
-  _LeverNoteNotifier({this.chromatic = false});
-  final bool chromatic;
+  _LeverNoteNotifier({this.scientific = false});
+  final bool scientific;
 
   @override
   TunerState build() => TunerState(
         selectedHarp: HarpType.leverHarp,
-        chromaticOctave: chromatic,
+        showScientificOctave: scientific,
         tunerMode: TunerMode.auto,
         isListening: true,
         detectedHz: 415.3,
@@ -252,7 +252,7 @@ void main() {
     testWidgets('lever harp passes the scientific octave when turned on',
         (tester) async {
       await tester.pumpWidget(
-          _screenWith(() => _LeverNoteNotifier(chromatic: true)));
+          _screenWith(() => _LeverNoteNotifier(scientific: true)));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
@@ -280,12 +280,12 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await openOctaveToggle(tester);
-      expect(stateOf(tester).chromaticOctave, isFalse);
+      expect(stateOf(tester).showScientificOctave, isFalse);
       var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.octave, isNull);
       await tester.tap(find.text('Show scientific octave'));
       await tester.pump();
-      expect(stateOf(tester).chromaticOctave, isTrue);
+      expect(stateOf(tester).showScientificOctave, isTrue);
       // The gauge behind the sheet now shows the scientific octave.
       gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.octave, 4);
@@ -302,11 +302,11 @@ void main() {
       );
       expect((row.evaluate().first.widget as dynamic).disabled, isTrue);
       expect((row.evaluate().first.widget as dynamic).value, isTrue);
-      final before = stateOf(tester).chromaticOctave;
+      final before = stateOf(tester).showScientificOctave;
       await tester.tap(find.text('Show scientific octave'),
           warnIfMissed: false);
       await tester.pump();
-      expect(stateOf(tester).chromaticOctave, before);
+      expect(stateOf(tester).showScientificOctave, before);
     });
 
     testWidgets('no instrument passes no octave (name carries it)',

@@ -34,7 +34,7 @@ class TunerState {
   /// (default) = no octave number on the gauge ("A♭"); the string rail
   /// already names the string. Saved once the user changes it. With no
   /// instrument the gauge always shows the scientific octave.
-  final bool chromaticOctave;
+  final bool showScientificOctave;
   final int a4Hz;
   final int leverStringCount;
   /// Top lever string as a [HarpPresets.leverPool] index; `null` = the
@@ -56,7 +56,7 @@ class TunerState {
     this.isListening = false,
     this.permissionDenied = false,
     this.preferFlats = false,
-    this.chromaticOctave = false,
+    this.showScientificOctave = false,
     this.a4Hz = 440,
     this.leverStringCount = 34,
     this.leverTopIndex,
@@ -76,7 +76,7 @@ class TunerState {
     bool? isListening,
     bool? permissionDenied,
     bool? preferFlats,
-    bool? chromaticOctave,
+    bool? showScientificOctave,
     int? a4Hz,
     int? leverStringCount,
     int? leverTopIndex,
@@ -100,7 +100,7 @@ class TunerState {
       isListening: isListening ?? this.isListening,
       permissionDenied: permissionDenied ?? this.permissionDenied,
       preferFlats: preferFlats ?? this.preferFlats,
-      chromaticOctave: chromaticOctave ?? this.chromaticOctave,
+      showScientificOctave: showScientificOctave ?? this.showScientificOctave,
       a4Hz: a4Hz ?? this.a4Hz,
       leverStringCount: leverStringCount ?? this.leverStringCount,
       leverTopIndex:
@@ -168,7 +168,9 @@ class TunerNotifier extends Notifier<TunerState> {
 
   static const _kA4HzKey              = 'tuner_a4_hz';
   static const _kPreferFlatsKey       = 'tuner_prefer_flats';
-  static const _kChromaticOctaveKey   = 'tuner_chromatic_octave';
+  // "Show scientific octave". Replaces 'tuner_chromatic_octave' from 1.5.1
+  // TestFlight builds (a different setting), which is ignored.
+  static const _kShowScientificOctaveKey = 'tuner_show_scientific_octave';
   static const _kHarpTypeKey          = 'tuner_harp_type';
   // Stored under _kHarpTypeKey when the user picks "None". A missing key
   // means first launch (→ lever harp), so "None" must be stored explicitly.
@@ -259,7 +261,7 @@ class TunerNotifier extends Notifier<TunerState> {
       _prefs = await SharedPreferences.getInstance();
       final savedA4             = _prefs!.getInt(_kA4HzKey);
       final savedFlats          = _prefs!.getBool(_kPreferFlatsKey);
-      final savedChromatic      = _prefs!.getBool(_kChromaticOctaveKey);
+      final savedScientific     = _prefs!.getBool(_kShowScientificOctaveKey);
       final savedHarpType       = _prefs!.getString(_kHarpTypeKey);
       final savedLeverCount     = _prefs!.getInt(_kLeverStringCountKey);
       var savedLeverTop         = _prefs!.getInt(_kLeverTopIndexKey);
@@ -277,7 +279,7 @@ class TunerNotifier extends Notifier<TunerState> {
       state = state.copyWith(
         a4Hz: savedA4 != null ? savedA4.clamp(_kA4HzMin, _kA4HzMax) : state.a4Hz,
         preferFlats: savedFlats ?? state.preferFlats,
-        chromaticOctave: savedChromatic ?? state.chromaticOctave,
+        showScientificOctave: savedScientific ?? state.showScientificOctave,
         selectedHarp: harpType,
         clearSelectedHarp: harpType == null,
         showTuningReminder: savedShowReminder ?? state.showTuningReminder,
@@ -658,14 +660,14 @@ class TunerNotifier extends Notifier<TunerState> {
   /// Shows or hides the scientific octave on the gauge with a harp.
   /// Only offered with a harp selected (no instrument always shows it), so
   /// the saved choice is kept untouched while no instrument is selected.
-  Future<void> toggleChromaticOctave() async {
-    final newVal = !state.chromaticOctave;
-    state = state.copyWith(chromaticOctave: newVal);
+  Future<void> toggleShowScientificOctave() async {
+    final newVal = !state.showScientificOctave;
+    state = state.copyWith(showScientificOctave: newVal);
     try {
       _prefs ??= await SharedPreferences.getInstance();
-      await _prefs!.setBool(_kChromaticOctaveKey, newVal);
+      await _prefs!.setBool(_kShowScientificOctaveKey, newVal);
     } catch (e) {
-      debugPrint('TunerNotifier: failed to save chromaticOctave: $e');
+      debugPrint('TunerNotifier: failed to save showScientificOctave: $e');
     }
   }
 

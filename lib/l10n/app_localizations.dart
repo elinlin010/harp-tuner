@@ -147,17 +147,17 @@ abstract class AppLocalizations {
   /// **'e.g. B♭ instead of A♯'**
   String get settingsAlwaysShowFlatsHint;
 
-  /// No description provided for @settingsChromaticOctaveToggle.
+  /// No description provided for @settingsShowScientificOctaveToggle.
   ///
   /// In en, this message translates to:
   /// **'Show scientific octave'**
-  String get settingsChromaticOctaveToggle;
+  String get settingsShowScientificOctaveToggle;
 
-  /// No description provided for @settingsChromaticOctaveHint.
+  /// No description provided for @settingsShowScientificOctaveHint.
   ///
   /// In en, this message translates to:
   /// **'e.g. A♭4 instead of A♭'**
-  String get settingsChromaticOctaveHint;
+  String get settingsShowScientificOctaveHint;
 
   /// No description provided for @settingsOctaveNumberLabel.
   ///

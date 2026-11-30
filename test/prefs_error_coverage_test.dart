@@ -107,9 +107,9 @@ void main() {
       await container.read(tunerProvider.notifier).setLeverStringCount(36);
     });
 
-    test('toggleChromaticOctave catch: state still flips', () async {
-      await container.read(tunerProvider.notifier).toggleChromaticOctave();
-      expect(container.read(tunerProvider).chromaticOctave, isTrue);
+    test('toggleShowScientificOctave catch: state still flips', () async {
+      await container.read(tunerProvider.notifier).toggleShowScientificOctave();
+      expect(container.read(tunerProvider).showScientificOctave, isTrue);
     });
 
     test('toggleShowTuningReminder catch (line 436)', () async {

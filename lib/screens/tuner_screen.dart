@@ -327,7 +327,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // note name already ends in its chromatic octave ("A4"), so nothing is
     // passed.
     int? noteOctave;
-    if (tuner.chromaticOctave) {
+    if (tuner.showScientificOctave) {
       for (final s in harpStrings) {
         if (s.label == noteName) {
           noteOctave = s.octave;
@@ -724,16 +724,16 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             animDuration: animDuration,
           )),
           _hPad(_SheetSwitchRow(
-            label: l10n.settingsChromaticOctaveToggle,
-            subtitle: l10n.settingsChromaticOctaveHint,
+            label: l10n.settingsShowScientificOctaveToggle,
+            subtitle: l10n.settingsShowScientificOctaveHint,
             // Only a choice with a harp (off by default). With no instrument
             // the gauge always shows the scientific octave, so the locked
             // switch shows on — like Always show flats, which shows on with a
             // harp.
-            value: tuner.selectedHarp == null ? true : tuner.chromaticOctave,
+            value: tuner.selectedHarp == null ? true : tuner.showScientificOctave,
             disabled: tuner.selectedHarp == null,
             onToggle: () =>
-                ref.read(tunerProvider.notifier).toggleChromaticOctave(),
+                ref.read(tunerProvider.notifier).toggleShowScientificOctave(),
             theme: theme,
             animDuration: animDuration,
           )),
