@@ -31,6 +31,7 @@ import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
+import 'package:harp_tuner/utils/music_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _fontDir = String.fromEnvironment('FONT_DIR');
@@ -106,6 +107,20 @@ TunerState _detected(
   cents: cents,
 );
 
+// No instrument: a plain chromatic tuner, with sharps (the default without a
+// harp) and no string rail. [hz] is the detected pitch.
+TunerState _chromatic(double hz) {
+  final info = MusicUtils.frequencyToNoteInfo(hz);
+  return TunerState(
+    preferFlats: false,
+    isListening: true,
+    showTuningReminder: false,
+    detectedHz: hz,
+    closestNoteName: info.noteName,
+    cents: info.cents,
+  );
+}
+
 List<_Scene> _scenes() {
   final lever = _lever34();
   final pedal = HarpPresets.pedalHarp;
@@ -137,9 +152,15 @@ List<_Scene> _scenes() {
       _detected(ab4, 2, reminder: true),
       openSettings: true,
     ),
+    // F♯4, 3 cents sharp.
     _Scene(
-      '05_walnut_pedal_in_tune',
-      TunerThemes.walnut,
+      '05_linen_no_instrument',
+      TunerThemes.linen,
+      _chromatic(369.99 * pow(2, 3 / 1200)),
+    ),
+    _Scene(
+      '06_blueprint_pedal_in_tune',
+      TunerThemes.blueprint,
       _detected(eb4, -3, harp: HarpType.pedalHarp),
     ),
   ];
@@ -172,7 +193,7 @@ class _SceneNotifier extends TunerNotifier {
     return TunerState(
       selectedHarp: target.selectedHarp,
       tunerMode: target.tunerMode,
-      preferFlats: true,
+      preferFlats: target.preferFlats,
       isListening: target.isListening,
       showTuningReminder: target.showTuningReminder,
     );

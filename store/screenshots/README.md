@@ -10,14 +10,15 @@ All images are opaque RGB PNGs at the exact pixel sizes the stores accept.
 | `ios_ipad_13/` | App Store Connect → iPad 13" display | 2064 × 2752 |
 | `android_phone/` | Play Console → Phone screenshots | 1080 × 1920 |
 
-Each folder has one subfolder per locale (`en`, `zh_TW`), with five scenes in
+Each folder has one subfolder per locale (`en`, `zh_TW`), with six scenes in
 upload order:
 
 1. `01_maple_in_tune`: Maple, lever harp, A♭ in tune
 2. `02_mahogany_flat`: Mahogany, E♭ reading flat
 3. `03_spruce_reference`: Spruce, reference mode on C, reading sharp
 4. `04_maple_themes`: settings sheet with the theme picker
-5. `05_walnut_pedal_in_tune`: Walnut, pedal harp, E♭ in tune
+5. `05_linen_no_instrument`: Linen, no instrument (chromatic tuner), F♯ in tune
+6. `06_blueprint_pedal_in_tune`: Blueprint, pedal harp, E♭ in tune
 
 ## Regenerating
 
