@@ -15,6 +15,8 @@
 //   data/kpis.json       one row per week × platform
 //   data/countries.json  week × platform × country: product page views, downloads
 //   data/sources.json    week × platform × traffic source
+//   data/languages.json  week × platform × country × device language: app users
+//                        (Firebase Analytics), for deciding which languages to add
 //   data/funnel.json     week × platform × step (new users, from Firebase Analytics)
 //   data/tuning.json     week × platform × harp × mode × outcome: tuning sessions
 //   data/retention.json  cohort week × platform × weeks later
@@ -134,6 +136,24 @@ function col(row, ...names) {
   return undefined;
 }
 
+// Country as an ISO 3166 alpha-2 code. Play and the sales report give codes;
+// Apple's analytics reports may give names. Unknown values pass through.
+const REGION_CODES = (() => {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const map = new Map();
+  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+    const code = String.fromCharCode(a, b);
+    try { const n = names.of(code); if (n && n !== code) map.set(n.toLowerCase(), code); } catch { /* not a region */ }
+  }
+  return map;
+})();
+function countryCode(v) {
+  const t = String(v ?? '').trim();
+  if (!t) return t;
+  if (/^[A-Za-z]{2}$/.test(t)) return t.toUpperCase();
+  return REGION_CODES.get(t.toLowerCase()) || t;
+}
+
 // ---- Auth --------------------------------------------------------------------------
 function ascToken() {
   if (!CFG.ascKeyId || !CFG.ascIssuer || !CFG.ascKeyP8) throw new Error('App Store Connect key not configured (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64)');
@@ -245,7 +265,7 @@ async function appStoreMetrics(status) {
     const views = eng.filter((r) => ev(r).startsWith('page view'));
     out.kpi.page_views = sum(views, (r) => col(r, 'Counts', 'Count'));
     for (const r of views) {
-      add(out.countries, col(r, 'Territory'), 'page_views', col(r, 'Counts', 'Count'));
+      add(out.countries, countryCode(col(r, 'Territory')), 'page_views', col(r, 'Counts', 'Count'));
       add(out.sources, col(r, 'Source Type'), 'page_views', col(r, 'Counts', 'Count'));
     }
   }
@@ -257,7 +277,7 @@ async function appStoreMetrics(status) {
     out.kpi.store_downloads = sum(first, (r) => col(r, 'Counts', 'Count'));
     out.kpi.redownloads = sum(dl.filter((r) => type(r).startsWith('redownload')), (r) => col(r, 'Counts', 'Count'));
     for (const r of first) {
-      add(out.countries, col(r, 'Territory'), 'downloads', col(r, 'Counts', 'Count'));
+      add(out.countries, countryCode(col(r, 'Territory')), 'downloads', col(r, 'Counts', 'Count'));
       add(out.sources, col(r, 'Source Type'), 'downloads', col(r, 'Counts', 'Count'));
     }
   }
@@ -290,7 +310,7 @@ async function appStoreMetrics(status) {
       out.kpi.downloads_source = 'sales';
       // Countries: replace analytics-sampled downloads with complete ones.
       for (const v of out.countries.values()) v.downloads = 0;
-      for (const r of firstRows) add(out.countries, col(r, 'Country Code'), 'downloads', col(r, 'Units'));
+      for (const r of firstRows) add(out.countries, countryCode(col(r, 'Country Code')), 'downloads', col(r, 'Units'));
     } catch (e) {
       notes.push(`App Store sales report: ${e.message}`);
     }
@@ -364,7 +384,7 @@ async function playMetrics(status) {
     map.set(key, o);
   };
   const byCountry = await playCsv('store_performance', 'country');
-  for (const r of byCountry) add(out.countries, col(r, 'Country/region', 'Country'), r);
+  for (const r of byCountry) add(out.countries, countryCode(col(r, 'Country/region', 'Country')), r);
   if (byCountry.length) {
     out.kpi.page_views = sum(byCountry, (r) => col(r, 'Store listing visitors'));
     out.kpi.listing_conversions = sum(byCountry, (r) => col(r, 'Store listing acquisitions'));
@@ -466,7 +486,7 @@ const range = [{ startDate: WEEK, endDate: WEEK_END }];
 const eventFilter = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
 
 async function analyticsMetrics(status) {
-  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], retention: [], versions: [] };
+  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], retention: [], versions: [], languages: [] };
   const P = (p) => PLATFORM[p];
 
   for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }],
@@ -533,6 +553,15 @@ async function analyticsMetrics(status) {
       out.retention.push({ cohort_week: r.cohort, platform: p, week_n: n, users: r.cohortActiveUsers,
         cohort_users: r.cohortTotalUsers, retained: r.cohortTotalUsers ? round(r.cohortActiveUsers / r.cohortTotalUsers) : null });
     }
+  }
+
+  // Device language by country: who uses Harpie in a language it doesn't speak.
+  for (const r of await ga4({ dateRanges: range,
+    dimensions: [{ name: 'platform' }, { name: 'countryId' }, { name: 'languageCode' }],
+    metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }], limit: 5000 })) {
+    if (!P(r.platform)) continue;
+    out.languages.push({ week: WEEK, platform: P(r.platform), country: countryCode(r.countryId),
+      language: String(r.languageCode || '').toLowerCase(), active_users: r.activeUsers, new_users: r.newUsers });
   }
 
   for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, { name: 'appVersion' }], metrics: [{ name: 'activeUsers' }] })) {
@@ -626,6 +655,7 @@ if (ga) {
   const cohorts = new Set(ga.retention.map((r) => r.cohort_week));
   merge('retention.json', ga.retention, (r) => cohorts.has(r.cohort_week) || r.is_sample, recentWeeks(26));
   merge('versions.json', ga.versions, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
+  merge('languages.json', ga.languages, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
 }
 
 writeJson(path.join(OUT, 'weeks', WEEK, 'feedback.json'), {
