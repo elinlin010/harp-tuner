@@ -2,6 +2,22 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.1+35] - 2026-11-30
+
+### Added
+- The big note on the gauge now shows its octave number, set under the flat or sharp sign (or in that place when there is none).
+- Settings → Note → **Scientific octave numbers** chooses the format with a harp: on (the default) shows scientific pitch, e.g. A♭4; off shows the harp register used on the string labels, e.g. 3A♭. With Instrument set to **None**, Harpie is a chromatic tuner for any instrument and always shows scientific pitch, so the switch is shown on and locked (like Always show flats, which is locked on with a harp). Switching instrument never changes either saved choice.
+- Microphone problems now show one alert that says what happened and how to fix it, with a single button that does the fix: **Open Settings** when microphone access is off, **Try Again** when a call or another app is using the microphone or it couldn't start. The raw platform error is no longer shown.
+- Crash reporting (Firebase Crashlytics), so crashes can be found and fixed. Off in debug builds.
+
+### Fixed
+- iOS: two crashes when starting the microphone in 1.5.0. One happened when the audio session couldn't start (for example during a call); the other came from sending microphone data from a background thread.
+- ♭ and ♯ no longer draw bigger than the letters at large accessibility text sizes.
+- Simplified Chinese now uses Simplified characters throughout. Most of it was showing Traditional Chinese.
+
+### Changed
+- Store screenshots: a new scene shows Harpie with no instrument, the pedal harp scene uses the Blueprint theme, and every scene shows the octave number.
+
 ## [1.5.0+34] - 2026-10-19
 
 ### Added
