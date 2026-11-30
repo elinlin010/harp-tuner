@@ -20,7 +20,8 @@ class TunerGauge extends StatefulWidget {
   /// Chromatic octave shown under the accidental for a harp string, when the
   /// user turned on Show scientific octave. Null to show no octave number
   /// (the default with a harp), or when the note name already ends in its
-  /// chromatic octave (no instrument), or there is no note.
+  /// chromatic octave (no instrument), or there is no note. A harp string
+  /// shown without an octave is read out by its rail name ("3A♭").
   final int? octave;
   final bool isListening;
   final bool isStale;
@@ -713,6 +714,13 @@ class _SignalReadout extends StatelessWidget {
     final trailing = match?.group(4) ?? '';
     final octaveText =
         trailing.isNotEmpty ? trailing : (octave?.toString() ?? '');
+    // A harp string shown without an octave ("A♭" for 3A♭) is read out as
+    // the rail's name ("3A♭"), so screen-reader users still hear which
+    // string it is.
+    final register = match?.group(1) ?? '';
+    final railName = octaveText.isEmpty && register.isNotEmpty
+        ? '$register$noteLetter$noteAcc'
+        : null;
 
     final isWood = theme.isWood;
 
@@ -809,6 +817,7 @@ class _SignalReadout extends StatelessWidget {
                   // Octave number, in the accidental's column.
                   subscript: octaveText,
                   subscriptScale: _octaveSize / _letterSize,
+                  semanticsLabel: railName,
                 ),
               ),
             ),

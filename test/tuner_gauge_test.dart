@@ -69,9 +69,10 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_gauge(cents: 0, noteName: '3A♭'));
       await tester.pump(const Duration(milliseconds: 400));
-      // Neither the rail's register (3) nor an octave is shown or read.
+      // No number is shown; screen readers hear the rail's name.
       expect(find.text('3'), findsNothing);
-      expect(find.bySemanticsLabel(RegExp(r'\d')), findsNothing);
+      expect(find.bySemanticsLabel('3A♭'), findsOneWidget);
+      expect(find.bySemanticsLabel('A♭3'), findsNothing);
       handle.dispose();
     });
 
