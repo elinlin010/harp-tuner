@@ -57,9 +57,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           WEEK: ${{ inputs.week }}
           REVIEWS_ONLY: ${{ inputs.reviews_only }}
-          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          # A metrics-only Admin key if set (analytics + sales reports need
+          # Admin), else the release key. Same issuer for every team key.
+          ASC_KEY_ID: ${{ secrets.METRICS_ASC_KEY_ID || secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          ASC_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+          ASC_KEY_P8_BASE64: ${{ secrets.METRICS_ASC_KEY_P8_BASE64 || secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
           ASC_VENDOR_NUMBER: ${{ vars.ASC_VENDOR_NUMBER }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_REPORTS_BUCKET: ${{ vars.PLAY_REPORTS_BUCKET }}

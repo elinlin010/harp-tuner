@@ -38,19 +38,24 @@ script prints only one status line per source, never a number or a message.
 
 ## 2. App Store Connect
 
-Reuses the release secrets `APP_STORE_CONNECT_KEY_ID`, `…_ISSUER_ID`,
-`…_KEY_P8_BASE64`.
+Apple's analytics reports need an **Admin** key (only Admin may create the
+ongoing report request), and the sales report needs Admin, Finance or Sales.
+The release key is App Manager, so the workflow takes a separate key when it
+exists and falls back to the release key otherwise (reviews only).
 
-- **Analytics reports** need the key's role to be **Admin** the first time:
-  the script creates Apple's ongoing report request, and only Admin keys may.
-  If the release key isn't Admin, create the request once with an Admin key
-  (or temporarily raise the role). Apple delivers the first daily reports
-  1–2 days after the request.
-- **Sales report** (complete download counts; analytics only counts users
-  who share analytics): set the Actions **variable** `ASC_VENDOR_NUMBER`
-  (App Store Connect → Payments and Financial Reports, top left). The key
-  needs Sales, Finance or Admin. Without it, iOS downloads come from
-  analytics and run low.
+1. App Store Connect → Users and Access → Integrations → App Store Connect
+   API → Team Keys → **+**. Name `Harpie metrics`, Access **Admin**.
+   Download the `.p8` (only once).
+2. harp-tuner → Settings → Secrets and variables → Actions:
+   - secret `METRICS_ASC_KEY_ID`: the new key's Key ID
+   - secret `METRICS_ASC_KEY_P8_BASE64`: `base64 -i AuthKey_<KEYID>.p8 | pbcopy`
+   - The issuer ID is the same for every team key (`APP_STORE_CONNECT_ISSUER_ID`).
+3. Variable `ASC_VENDOR_NUMBER` (Payments and Financial Reports, top left):
+   complete download counts from the sales report. Without it, iOS downloads
+   come from analytics, which only counts users who share analytics.
+
+Apple delivers the first daily analytics reports 1–2 days after the first
+run creates the report request.
 
 ## 3. Google Play
 
