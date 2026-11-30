@@ -37,14 +37,10 @@
   "errorMicDeniedMsg": "Go to Settings → Tuner → Microphone and turn it on.",
   "errorMicDeniedBtn": "Open Settings",
   "tapToDismiss": "Tap to dismiss",
-  "errorMicUnavailableMsg": "Microphone unavailable: {message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "Another app or a call is using the microphone.",
+  "errorMicBusyMsg": "End the call or close the app, then tap Start Tuning again.",
+  "errorMicStartFailedTitle": "The microphone couldn't start.",
+  "errorMicStartFailedMsg": "Close other apps that use the microphone, then tap Start Tuning again. If it keeps happening, restart Harpie.",
   "harpTypeLeverHarpSubtitleFmt": "{count} strings · {bottomNote}–{topNote} · E♭ maj",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

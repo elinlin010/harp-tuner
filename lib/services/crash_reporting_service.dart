@@ -16,6 +16,21 @@ import 'package:flutter/foundation.dart';
 class CrashReportingService {
   CrashReportingService._();
 
+  static bool _enabled = false;
+
+  /// Records a handled error (e.g. a mic start-up failure the UI recovered
+  /// from) so we can see which platform errors users hit. No-op until
+  /// [install] has enabled Crashlytics, so tests and debug builds skip it.
+  static void recordNonFatal(Object error, StackTrace? stack,
+      {String? reason}) {
+    if (!_enabled) return;
+    try {
+      FirebaseCrashlytics.instance
+          .recordError(error, stack, reason: reason, fatal: false)
+          .catchError((_) {});
+    } catch (_) {}
+  }
+
   /// Hooks Crashlytics into Flutter's error handlers. Call once, after
   /// Firebase has been initialized (see `FeedbackService.tryInitialize`).
   static Future<void> install() async {
@@ -41,6 +56,7 @@ class CrashReportingService {
         crashlytics.recordError(error, stack, fatal: true);
         return true;
       };
+      _enabled = true;
     } catch (e) {
       debugPrint('CrashReportingService: Crashlytics unavailable ($e)');
     }

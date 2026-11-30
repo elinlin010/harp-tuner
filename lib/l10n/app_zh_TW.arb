@@ -37,14 +37,10 @@
   "errorMicDeniedMsg": "請前往「設定」→「調音器」→「麥克風」並開啟權限。",
   "errorMicDeniedBtn": "開啟設定",
   "tapToDismiss": "點擊關閉",
-  "errorMicUnavailableMsg": "麥克風無法使用：{message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "其他 App 或通話正在使用麥克風。",
+  "errorMicBusyMsg": "請結束通話或關閉該 App，再點「開始調音」。",
+  "errorMicStartFailedTitle": "無法啟動麥克風。",
+  "errorMicStartFailedMsg": "請關閉其他使用麥克風的 App，再點「開始調音」。若問題持續發生，請重新啟動 Harpie。",
   "harpTypeLeverHarpSubtitleFmt": "{count} 弦 · {bottomNote}–{topNote} · 降E大調",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {

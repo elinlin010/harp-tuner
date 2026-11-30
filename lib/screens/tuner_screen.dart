@@ -11,6 +11,7 @@ import '../models/harp_type.dart';
 import '../providers/locale_provider.dart';
 import '../providers/tuner_provider.dart';
 import '../services/feedback_service.dart';
+import '../services/pitch_detection_service.dart' show MicErrorKind;
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/feedback_dialog.dart';
@@ -442,7 +443,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: _MicErrorBanner(
-                    message: tuner.micError!,
+                    kind: tuner.micError!,
                     onDismiss: () =>
                         ref.read(tunerProvider.notifier).clearMicError(),
                     theme: theme,
@@ -1142,12 +1143,12 @@ class _ListenButton extends StatelessWidget {
 // ── Mic hardware/API error banner ─────────────────────────────────────────────
 
 class _MicErrorBanner extends StatelessWidget {
-  final String message;
+  final MicErrorKind kind;
   final VoidCallback onDismiss;
   final TunerThemeData theme;
 
   const _MicErrorBanner({
-    required this.message,
+    required this.kind,
     required this.onDismiss,
     required this.theme,
   });
@@ -1156,7 +1157,9 @@ class _MicErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Semantics(
-      label: l10n.errorMicDeniedTitle,
+      label: kind == MicErrorKind.busy
+          ? '${l10n.errorMicBusyTitle} ${l10n.errorMicBusyMsg}'
+          : '${l10n.errorMicStartFailedTitle} ${l10n.errorMicStartFailedMsg}',
       button: true,
       hint: l10n.tapToDismiss,
       child: GestureDetector(
@@ -1171,6 +1174,7 @@ class _MicErrorBanner extends StatelessWidget {
         ),
         child: Builder(builder: (ctx) {
           final l10n = AppLocalizations.of(ctx)!;
+          final busy = kind == MicErrorKind.busy;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1180,13 +1184,23 @@ class _MicErrorBanner extends StatelessWidget {
                   Icon(Icons.warning_amber_rounded,
                       size: 20, color: theme.sharp),
                   const SizedBox(width: 10),
+                  // Says what happened and how to fix it; the raw platform
+                  // error goes to Crashlytics, never to the user.
                   Expanded(
                     child: Text(
-                      l10n.errorMicUnavailableMsg(message),
-                      style: theme.sans(16, color: theme.textPrimary),
+                      busy
+                          ? l10n.errorMicBusyTitle
+                          : l10n.errorMicStartFailedTitle,
+                      style: theme.sans(16,
+                          weight: FontWeight.w700, color: theme.sharp),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                busy ? l10n.errorMicBusyMsg : l10n.errorMicStartFailedMsg,
+                style: theme.sans(16, color: theme.textPrimary),
               ),
               const SizedBox(height: 8),
               Text(

@@ -122,9 +122,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tapToDismiss => 'Tocca per chiudere';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return 'Microfono non disponibile: $message';
-  }
+  String get errorMicBusyTitle =>
+      'Un\'altra app o una chiamata sta usando il microfono.';
+
+  @override
+  String get errorMicBusyMsg =>
+      'Termina la chiamata o chiudi l\'app, poi tocca di nuovo «Inizia accordatura».';
+
+  @override
+  String get errorMicStartFailedTitle => 'Impossibile avviare il microfono.';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      'Chiudi le altre app che usano il microfono, poi tocca di nuovo «Inizia accordatura». Se il problema persiste, riavvia Harpie.';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(

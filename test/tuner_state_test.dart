@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
+import 'package:harp_tuner/services/pitch_detection_service.dart';
 
 void main() {
   // ── Default values ────────────────────────────────────────────────────────────
@@ -116,8 +117,8 @@ void main() {
       expect(s.closestNoteName, 'A4');
     });
     test('micError updates', () {
-      final s = const TunerState().copyWith(micError: 'No mic');
-      expect(s.micError, 'No mic');
+      final s = const TunerState().copyWith(micError: MicErrorKind.busy);
+      expect(s.micError, MicErrorKind.busy);
     });
     test('referenceString updates', () {
       const string =
@@ -156,7 +157,7 @@ void main() {
       cents: 10.0,
       detectedHz: 440.0,
       closestNoteName: 'A4',
-      micError: 'err',
+      micError: MicErrorKind.failed,
       isStale: true,
     );
 
@@ -178,7 +179,7 @@ void main() {
   group('TunerState.copyWith — clearMicError', () {
     test('clearMicError=true clears micError only', () {
       final state = const TunerState().copyWith(
-        micError: 'some error',
+        micError: MicErrorKind.busy,
         cents: 5.0,
       );
       final s = state.copyWith(clearMicError: true);

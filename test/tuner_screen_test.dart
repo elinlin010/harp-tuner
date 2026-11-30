@@ -6,6 +6,7 @@ import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
+import 'package:harp_tuner/services/pitch_detection_service.dart';
 import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
@@ -39,10 +40,13 @@ Widget _screenWith(TunerNotifier Function() factory) {
 }
 
 class _MicErrNotifier extends TunerNotifier {
+  _MicErrNotifier([this.kind = MicErrorKind.busy]);
+  final MicErrorKind kind;
+
   @override
-  TunerState build() => const TunerState(
+  TunerState build() => TunerState(
         selectedHarp: HarpType.leverHarp,
-        micError: 'Microphone unavailable: no device found',
+        micError: kind,
       );
 }
 
@@ -508,7 +512,8 @@ void main() {
       expect(find.text('Tap to dismiss'), findsOneWidget);
     });
 
-    testWidgets('mic error banner shows unavailable message', (tester) async {
+    testWidgets('mic busy banner says what to do, without raw errors',
+        (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -518,7 +523,29 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.textContaining('Microphone unavailable'), findsOneWidget);
+      expect(find.text('Another app or a call is using the microphone.'),
+          findsOneWidget);
+      expect(
+          find.text(
+              'End the call or close the app, then tap Start Tuning again.'),
+          findsOneWidget);
+      expect(find.textContaining('PlatformException'), findsNothing);
+    });
+
+    testWidgets('other mic errors show the generic fix-it message',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+          _screenWith(() => _MicErrNotifier(MicErrorKind.failed)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text("The microphone couldn't start."), findsOneWidget);
+      expect(find.textContaining('restart Harpie'), findsOneWidget);
     });
 
     testWidgets('tapping mic error banner does not throw', (tester) async {

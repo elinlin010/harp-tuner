@@ -327,11 +327,29 @@ abstract class AppLocalizations {
   /// **'Tap to dismiss'**
   String get tapToDismiss;
 
-  /// No description provided for @errorMicUnavailableMsg.
+  /// No description provided for @errorMicBusyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Microphone unavailable: {message}'**
-  String errorMicUnavailableMsg(String message);
+  /// **'Another app or a call is using the microphone.'**
+  String get errorMicBusyTitle;
+
+  /// No description provided for @errorMicBusyMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'End the call or close the app, then tap Start Tuning again.'**
+  String get errorMicBusyMsg;
+
+  /// No description provided for @errorMicStartFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone couldn\'t start.'**
+  String get errorMicStartFailedTitle;
+
+  /// No description provided for @errorMicStartFailedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps that use the microphone, then tap Start Tuning again. If it keeps happening, restart Harpie.'**
+  String get errorMicStartFailedMsg;
 
   /// No description provided for @harpTypeLeverHarpSubtitleFmt.
   ///

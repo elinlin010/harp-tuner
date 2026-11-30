@@ -120,9 +120,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tapToDismiss => '點擊關閉';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麥克風無法使用：$message';
-  }
+  String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
+
+  @override
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「開始調音」。';
+
+  @override
+  String get errorMicStartFailedTitle => '無法啟動麥克風。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '請關閉其他使用麥克風的 App，再點「開始調音」。若問題持續發生，請重新啟動 Harpie。';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -342,9 +350,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get tapToDismiss => '點擊關閉';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麥克風無法使用：$message';
-  }
+  String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
+
+  @override
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「開始調音」。';
+
+  @override
+  String get errorMicStartFailedTitle => '無法啟動麥克風。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '請關閉其他使用麥克風的 App，再點「開始調音」。若問題持續發生，請重新啟動 Harpie。';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(

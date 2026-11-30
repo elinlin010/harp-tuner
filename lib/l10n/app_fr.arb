@@ -37,14 +37,10 @@
   "errorMicDeniedMsg": "Allez dans Réglages → Accordeur → Microphone et activez-le.",
   "errorMicDeniedBtn": "Ouvrir les réglages",
   "tapToDismiss": "Appuyez pour fermer",
-  "errorMicUnavailableMsg": "Microphone indisponible : {message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "Une autre app ou un appel utilise le microphone.",
+  "errorMicBusyMsg": "Terminez l'appel ou fermez l'app, puis appuyez à nouveau sur « Accorder ».",
+  "errorMicStartFailedTitle": "Le microphone n'a pas pu démarrer.",
+  "errorMicStartFailedMsg": "Fermez les autres apps qui utilisent le microphone, puis appuyez à nouveau sur « Accorder ». Si le problème persiste, redémarrez Harpie.",
   "harpTypeLeverHarpSubtitleFmt": "{count} cordes · {bottomNote}–{topNote} · Mi♭ maj",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {
