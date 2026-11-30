@@ -64,29 +64,13 @@ void main() {
       expect(find.text('5'), findsOneWidget);
     });
 
-    testWidgets('a harp register is read as the rail name, not a pitch',
+    testWidgets('a harp string with the octave off shows only the note',
         (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        home: Scaffold(
-          body: SizedBox(
-            width: 400,
-            height: 500,
-            child: TunerGauge(
-              cents: 0,
-              noteName: '3A♭',
-              octave: 3,
-              octaveIsRegister: true,
-              isListening: true,
-              theme: TunerThemes.linen,
-            ),
-          ),
-        ),
-      ));
+      await tester.pumpWidget(_gauge(cents: 0, noteName: '3A♭'));
       await tester.pump(const Duration(milliseconds: 400));
+      // No number is shown; screen readers hear the rail's name.
+      expect(find.text('3'), findsNothing);
       expect(find.bySemanticsLabel('3A♭'), findsOneWidget);
       expect(find.bySemanticsLabel('A♭3'), findsNothing);
       handle.dispose();

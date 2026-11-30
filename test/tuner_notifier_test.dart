@@ -103,42 +103,57 @@ void main() {
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 20));
       final n = c.read(tunerProvider.notifier);
-      await n.toggleChromaticOctave(); // harp register
+      await n.toggleShowScientificOctave(); // show scientific octave
       await n.setSelectedHarp(null);
       await n.setSelectedHarp(HarpType.pedalHarp);
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      expect(c.read(tunerProvider).showScientificOctave, isTrue);
     });
   });
 
-  // ── toggleChromaticOctave ────────────────────────────────────────────────
+  // ── toggleShowScientificOctave ────────────────────────────────────────────────
 
-  group('TunerNotifier.toggleChromaticOctave', () {
-    test('defaults to chromatic, not saved until changed', () async {
+  group('TunerNotifier.toggleShowScientificOctave', () {
+    test('defaults to off (no octave with a harp), not saved until changed',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final c = _container();
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 10));
-      expect(c.read(tunerProvider).chromaticOctave, isTrue);
+      expect(c.read(tunerProvider).showScientificOctave, isFalse);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('tuner_chromatic_octave'), isNull);
+      expect(prefs.getBool('tuner_show_scientific_octave'), isNull);
     });
 
     test('toggling saves the choice', () async {
       SharedPreferences.setMockInitialValues({});
       final c = _container();
       await Future.delayed(Duration.zero);
-      await c.read(tunerProvider.notifier).toggleChromaticOctave();
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      await c.read(tunerProvider.notifier).toggleShowScientificOctave();
+      expect(c.read(tunerProvider).showScientificOctave, isTrue);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('tuner_chromatic_octave'), isFalse);
+      expect(prefs.getBool('tuner_show_scientific_octave'), isTrue);
     });
 
     test('loads the saved choice', () async {
-      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': false});
+      SharedPreferences.setMockInitialValues({'tuner_show_scientific_octave': true});
       final c = _container();
       c.read(tunerProvider);
       await Future.delayed(const Duration(milliseconds: 10));
-      expect(c.read(tunerProvider).chromaticOctave, isFalse);
+      expect(c.read(tunerProvider).showScientificOctave, isTrue);
+    });
+
+    // Value: protects=the 1.5.1 TestFlight key tuner_chromatic_octave (a
+    // different setting) is ignored; fails_when=_loadPrefs reads or migrates
+    // it; why_new=no test seeds the old key; seam=none; no_claim=a real
+    // device upgrade (mocked SharedPreferences)
+    test('ignores the 1.5.1 TestFlight tuner_chromatic_octave key', () async {
+      SharedPreferences.setMockInitialValues({'tuner_chromatic_octave': true});
+      final c = _container();
+      c.read(tunerProvider);
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(c.read(tunerProvider).showScientificOctave, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tuner_show_scientific_octave'), isNull);
     });
   });
 
