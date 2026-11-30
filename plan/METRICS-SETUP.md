@@ -49,7 +49,9 @@ exists and falls back to the release key otherwise (reviews only).
 2. harp-tuner → Settings → Secrets and variables → Actions:
    - secret `METRICS_ASC_KEY_ID`: the new key's Key ID
    - secret `METRICS_ASC_KEY_P8_BASE64`: `base64 -i AuthKey_<KEYID>.p8 | pbcopy`
-   - The issuer ID is the same for every team key (`APP_STORE_CONNECT_ISSUER_ID`).
+   - secret `METRICS_ASC_ISSUER_ID`: the Issuer ID shown above the Team Keys
+     list (the same for every key). The release workflow's copy lives in the
+     `production` environment, which the Metrics job can't read.
 3. Variable `ASC_VENDOR_NUMBER` (Payments and Financial Reports, top left):
    complete download counts from the sales report. Without it, iOS downloads
    come from analytics, which only counts users who share analytics.
