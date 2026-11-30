@@ -88,11 +88,14 @@ say so before that version is submitted.
 
 - **App Store Connect → App Privacy:** add **Usage Data → Product
   Interaction** and **Identifiers → Device ID**, both *Analytics*, *not
-  linked to the user*, *not used for tracking*. `ios/Runner/PrivacyInfo.xcprivacy`
-  already declares them.
+  linked to the user*, *not used for tracking*. Also **Diagnostics → Crash
+  Data** for Crashlytics: *App Functionality*, not linked, not used for
+  tracking. `ios/Runner/PrivacyInfo.xcprivacy` already declares all three.
 - **Google Play → Data safety:** add **App activity → App interactions** and
   **Device or other IDs**, *collected*, *not shared*, purpose *Analytics*,
-  optional (users can turn it off). Play Console → App content →
+  optional (users can turn it off). For Crashlytics: **App info and
+  performance → Crash logs**, *collected*, *not shared*, purpose *App
+  functionality*. Play Console → App content →
   **Advertising ID**: "No" — the app removes the `AD_ID` permission.
 - **EU (GDPR / ePrivacy):** analytics is on by default with an opt-out
   switch in settings. Strict readings of EU rules want opt-in consent before
