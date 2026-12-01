@@ -2,7 +2,7 @@
 
 All notable changes to Harp Tuner are documented here.
 
-## [Unreleased]
+## [1.5.2+36] - 2026-12-01
 
 ### Added
 - On first launch, Harpie asks once for help making it better: sharing usage stats shows which features people use and where tuning gets tricky. **I agree** closes it; **Go to Settings** opens Settings at the **Share anonymous usage stats** switch so you decide there. Everyone sees it once, new installs and updates alike, unless stats are already off.
