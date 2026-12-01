@@ -1450,7 +1450,7 @@ DEPENDENCIES:
   - wakelock_plus (from `.symlinks/plugins/wakelock_plus/ios`)
 
 SPEC REPOS:
-  https://github.com/CocoaPods/Specs.git:
+  trunk:
     - abseil
     - BoringSSL-GRPC
     - Firebase
@@ -1540,6 +1540,6 @@ SPEC CHECKSUMS:
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   wakelock_plus: d4ca1e4e4bc9de42cb55d57b5bdc158af318e3c6
 
-PODFILE CHECKSUM: a7bc810e0f2a223d1652d2d58e0e85a68ce508f8
+PODFILE CHECKSUM: 5d5ec21d88e31e432072211910dbd9529d93966d
 
 COCOAPODS: 1.16.2
