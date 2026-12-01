@@ -308,10 +308,14 @@ jobs:
   github-release:
     name: Tag and GitHub Release
     needs: [prepare, android, ios]
-    # Only when every selected store succeeded (skipped = not selected).
+    # Only when every selected store succeeded. Checked per store, not by
+    # ruling out failure/cancelled: in run 46684887626 the App Store job was
+    # never picked up by a macOS runner and was cancelled after 15 min, and
+    # this job still tagged the release.
     if: >-
       always() && needs.prepare.result == 'success' &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      (needs.prepare.outputs.android != 'true' || needs.android.result == 'success') &&
+      (needs.prepare.outputs.ios != 'true' || needs.ios.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
