@@ -56,7 +56,7 @@ lib/
     mode_toggle.dart           # AUTO / REFERENCE segmented pill
     pitch_light_indicator.dart # ♭ / ✓ / ♯ traffic-light bulbs
     mic_alert_banner.dart      # MicAlertBanner: the one card for mic problems (icon, title, fix, button)
-    usage_stats_notice.dart    # One-time first-launch "help us make Harpie better" dialog (Happy to help / Go to Settings)
+    usage_stats_notice.dart    # One-time first-launch "help us make Harpie better" dialog (Sounds good / Go to Settings)
   l10n/                        # ARB files + generated app_localizations*.dart (6 locales)
   utils/music_utils.dart       # frequencyToNoteInfo(), cents math
 ```
