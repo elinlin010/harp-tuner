@@ -80,7 +80,7 @@
   "@usageStatsNoticeTitle": {"description": "Title of the one-time first-launch dialog asking users to keep usage stats (Firebase Analytics) on."},
   "usageStatsNoticeMsg": "Sharing usage stats shows us which features you use and where tuning gets tricky, so we can make Harpie better for every musician. Never your audio, no account, no advertising ID. You can turn it off anytime in Settings.",
   "@usageStatsNoticeMsg": {"description": "Body of the first-launch usage stats dialog: why sharing helps, what is never shared, where to turn it off."},
-  "usageStatsNoticeKeepBtn": "Keep it on, happy to help",
+  "usageStatsNoticeKeepBtn": "Happy to help",
   "@usageStatsNoticeKeepBtn": {"description": "Main dialog button, friendly: keep usage stats on and close."},
   "usageStatsNoticeSettingsBtn": "Go to Settings",
   "@usageStatsNoticeSettingsBtn": {"description": "Dialog button: open Settings at the usage stats switch."},

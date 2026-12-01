@@ -490,7 +490,7 @@ abstract class AppLocalizations {
   /// Main dialog button, friendly: keep usage stats on and close.
   ///
   /// In en, this message translates to:
-  /// **'Keep it on, happy to help'**
+  /// **'Happy to help'**
   String get usageStatsNoticeKeepBtn;
 
   /// Dialog button: open Settings at the usage stats switch.
