@@ -10,6 +10,7 @@ All notable changes to Harp Tuner are documented here.
 ### Changed
 - Microphone alerts now say what happened and how to fix it, with one button that does it. Microphone access off: **Open Settings**. A call or another app is using the microphone: **Try Again**. Any other microphone problem: **Try Again**, and restart Harpie if it keeps happening. They used to show a technical error message, and the permission alert pointed to a "Tuner" entry in Settings that doesn't exist.
 - The app now sends crash reports (Firebase Crashlytics) so crashes can be found and fixed faster.
+- Harpie now shares usage stats (Firebase Analytics: no account, no advertising ID, no free text; a per-install app ID only) to help improve the app. Settings → **Share anonymous usage stats** turns it off; it's on by default, and your choice is saved once you change it.
 - Store screenshots: a new scene shows Harpie with no instrument (with the octave number), the pedal harp scene uses the Blueprint theme, and the settings scene shows the new Show scientific octave switch.
 
 ### Fixed
