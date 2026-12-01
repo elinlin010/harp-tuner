@@ -55,6 +55,10 @@ class TunerState {
   /// "Share anonymous usage stats" (Firebase Analytics). Default on; saved
   /// only when the user toggles it (`tuner_share_usage_stats`).
   final bool shareUsageStats;
+  /// The one-time "usage stats are on" notice should show now: Firebase
+  /// Analytics is running, stats are on, and this install hasn't seen it
+  /// (`tuner_usage_stats_notice_seen`). Never persisted itself.
+  final bool usageStatsNoticeDue;
 
   const TunerState({
     this.isListening = false,
@@ -75,6 +79,7 @@ class TunerState {
     this.isStale = false,
     this.showTuningReminder = true,
     this.shareUsageStats = true,
+    this.usageStatsNoticeDue = false,
   });
 
   TunerState copyWith({
@@ -94,6 +99,7 @@ class TunerState {
     bool? isPlayingTone,
     bool? showTuningReminder,
     bool? shareUsageStats,
+    bool? usageStatsNoticeDue,
     double? cents,
     double? detectedHz,
     String? closestNoteName,
@@ -117,6 +123,7 @@ class TunerState {
       isPlayingTone: isPlayingTone ?? this.isPlayingTone,
       showTuningReminder: showTuningReminder ?? this.showTuningReminder,
       shareUsageStats: shareUsageStats ?? this.shareUsageStats,
+      usageStatsNoticeDue: usageStatsNoticeDue ?? this.usageStatsNoticeDue,
       cents: clearPitch ? null : (cents ?? this.cents),
       detectedHz: clearPitch ? null : (detectedHz ?? this.detectedHz),
       closestNoteName:
@@ -187,6 +194,7 @@ class TunerNotifier extends Notifier<TunerState> {
   static const _kLeverRangeMigratedKey = 'tuner_lever_range_migrated';
   static const _kShowTuningReminderKey = 'tuner_show_tuning_reminder';
   static const _kShareUsageStatsKey   = 'tuner_share_usage_stats';
+  static const _kUsageStatsNoticeSeenKey = 'tuner_usage_stats_notice_seen';
   static const _kA4HzMin = 430;
   static const _kA4HzMax = 450;
   static const _kLeverStringMin = HarpPresets.leverStringMin;
@@ -300,6 +308,14 @@ class TunerNotifier extends Notifier<TunerState> {
       // The native SDK also persists this; re-applying keeps the two in step.
       if (savedShareUsage != null) {
         unawaited(AnalyticsService.instance.setEnabled(savedShareUsage));
+      }
+      // Shown once per install, new or updated: stats are new in this
+      // version for everyone. Not when they're already off (a tester who
+      // switched them off) or when this build has no Firebase.
+      if (_prefs!.getBool(_kUsageStatsNoticeSeenKey) != true &&
+          state.shareUsageStats &&
+          AnalyticsService.instance.isAvailable) {
+        state = state.copyWith(usageStatsNoticeDue: true);
       }
       if (_prefs!.getBool(_kLeverRangeMigratedKey) != true) {
         // Installs from before the lever range setting laid 23 strings out
@@ -696,9 +712,25 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  Future<void> toggleShareUsageStats() async {
+  /// The first-launch usage stats notice was answered or dismissed: don't
+  /// show it again on this install.
+  Future<void> markUsageStatsNoticeSeen() async {
+    state = state.copyWith(usageStatsNoticeDue: false);
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool(_kUsageStatsNoticeSeenKey, true);
+    } catch (e) {
+      debugPrint('TunerNotifier: failed to save usage stats notice: $e');
+    }
+  }
+
+  /// Flips "Share anonymous usage stats". Turning it off sends one opt-out
+  /// record saying where ([source]) before collection stops.
+  Future<void> toggleShareUsageStats(
+      {UsageStatsOffSource source = UsageStatsOffSource.settings}) async {
     final newVal = !state.shareUsageStats;
     state = state.copyWith(shareUsageStats: newVal);
+    if (!newVal) unawaited(AnalyticsService.instance.recordOptOut(source));
     await AnalyticsService.instance.setEnabled(newVal);
     try {
       _prefs ??= await SharedPreferences.getInstance();

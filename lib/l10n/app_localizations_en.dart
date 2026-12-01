@@ -206,6 +206,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'No account, no ads. Helps us improve Harpie.';
 
   @override
+  String get usageStatsNoticeTitle => 'Usage stats are on';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      'Harpie shares usage stats to help improve the app: which features get used, never your audio. No account, no advertising ID. Want to turn them off?';
+
+  @override
+  String get usageStatsNoticeKeepBtn => 'Keep on';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => 'Go to Settings';
+
+  @override
   String get feedbackTitle => 'Send feedback';
 
   @override

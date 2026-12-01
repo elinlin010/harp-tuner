@@ -1,6 +1,30 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Where the user turned usage stats off: the first-launch notice's
+/// "Settings" button, or the settings sheet opened any other way.
+enum UsageStatsOffSource {
+  notice,
+  settings;
+
+  String get wireName => name;
+}
+
+/// Writes one opt-out record. The real one adds a Firestore document; tests
+/// swap in a recorder (see [AnalyticsService.optOutWriterForTest]).
+typedef OptOutWriter = Future<void> Function(Map<String, Object> record);
+
+Future<void> _firestoreOptOutWriter(Map<String, Object> record) =>
+    FirebaseFirestore.instance.collection('usage_stats_off').add({
+      ...record,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
 
 /// Where analytics calls go. The real one is Firebase Analytics; tests swap in
 /// a recorder (see [AnalyticsService.sinkForTest]).
@@ -37,7 +61,9 @@ class _FirebaseSink implements AnalyticsSink {
 /// `android/app/src/main/AndroidManifest.xml`. No account, no PII; event
 /// parameters are enums and small numbers only. Users can turn it off in
 /// settings ("Share anonymous usage stats"); the native SDK persists that
-/// choice across launches.
+/// choice across launches. A one-time notice on first launch says it's on
+/// and offers a way to the switch; turning it off sends one opt-out record
+/// ([recordOptOut]).
 ///
 /// Degrades like [FeedbackService]: until [attachFirebase] runs (Firebase
 /// configured and initialised), every call is a no-op. Never throws.
@@ -47,6 +73,7 @@ class AnalyticsService {
 
   AnalyticsSink? _sink;
   bool _enabled = true;
+  OptOutWriter _optOutWriter = _firestoreOptOutWriter;
 
   bool get isAvailable => _sink != null;
   bool get isEnabled => _enabled;
@@ -56,6 +83,10 @@ class AnalyticsService {
     _sink = sink;
     _enabled = true;
   }
+
+  @visibleForTesting
+  set optOutWriterForTest(OptOutWriter? writer) =>
+      _optOutWriter = writer ?? _firestoreOptOutWriter;
 
   /// Call once Firebase.initializeApp() succeeded.
   Future<void> attachFirebase() async {
@@ -84,6 +115,37 @@ class AnalyticsService {
       await sink.setCollectionEnabled(enabled);
     } catch (e) {
       debugPrint('AnalyticsService: setEnabled failed: $e');
+    }
+  }
+
+  /// Reports that the user turned usage stats off, so the dashboard can count
+  /// opt-outs. Firebase Analytics can't carry this: once collection stops,
+  /// it may drop an event logged just before. So it goes to Firestore (like
+  /// in-app feedback), with no user, install or device ID: just where it was
+  /// turned off, the platform and the app version. Firestore queues the write
+  /// offline and retries; this never waits on the network and never throws.
+  Future<void> recordOptOut(UsageStatsOffSource source) async {
+    if (_sink == null) return; // no Firebase in this build
+    var appVersion = 'unknown';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      appVersion = '${info.version}+${info.buildNumber}';
+    } catch (_) {/* leave default */}
+    final platform = Platform.isIOS
+        ? 'ios'
+        : Platform.isAndroid
+            ? 'android'
+            : 'other';
+    try {
+      unawaited(_optOutWriter({
+        'source': source.wireName,
+        'platform': platform,
+        'appVersion': appVersion,
+      }).catchError((Object e) {
+        debugPrint('AnalyticsService: opt-out record failed: $e');
+      }));
+    } catch (e) {
+      debugPrint('AnalyticsService: opt-out record failed: $e');
     }
   }
 

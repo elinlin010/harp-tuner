@@ -510,6 +510,23 @@ async function inAppFeedback() {
   });
 }
 
+// ---- Firestore usage-stats opt-outs ----------------------------------------------------------
+// One document per time someone turned "Share usage stats" off (the app writes it because the
+// analytics SDK may drop its own last event once collection stops). Fields: source, platform.
+async function statsOptOuts() {
+  const rows = await google(CFG.fbKey, 'https://www.googleapis.com/auth/datastore',
+    `https://firestore.googleapis.com/v1/projects/${CFG.fbProject}/databases/(default)/documents:runQuery`,
+    { structuredQuery: {
+      from: [{ collectionId: 'usage_stats_off' }],
+      where: { compositeFilter: { op: 'AND', filters: [
+        { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: `${WEEK}T00:00:00Z` } } },
+        { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { timestampValue: `${addDays(WEEK_END, 1)}T00:00:00Z` } } },
+      ] } },
+    } });
+  return rows.filter((r) => r.document).map(({ document: d }) => ({
+    platform: d.fields.platform?.stringValue, source: d.fields.source?.stringValue }));
+}
+
 // ---- Firebase Analytics (GA4 Data API) -------------------------------------------------------
 const PLATFORM = { iOS: 'ios', Android: 'android' };
 async function ga4(body) {
@@ -715,18 +732,20 @@ if (REVIEWS_ONLY) {
   process.exit(0);
 }
 
-const [ios, android, ga, feedback] = [
+const [ios, android, ga, feedback, optOuts] = [
   await run('appStore', appStoreMetrics),
   await run('play', playMetrics),
   await run('firebaseAnalytics', analyticsMetrics),
   await run('inAppFeedback', inAppFeedback),
+  await run('statsOptOuts', statsOptOuts),
 ];
 
 const weekReviews = [...reviews.values()].filter((r) => inWeek(r.date.slice(0, 10)));
 const KPI_FIELDS = ['impressions', 'page_views', 'listing_conversions', 'store_downloads', 'redownloads', 'downloads_source',
   'deletions', 'active_devices_avg', 'store_sessions', 'crashes', 'anrs', 'crash_rate', 'anr_rate', 'rating_avg', 'rating_count',
   'reviews', 'reviews_low', 'feedback', 'new_users', 'active_users', 'app_sessions', 'engagement_min_per_user', 'tuning_users',
-  'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts'];
+  'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts',
+  'stats_opt_outs', 'stats_opt_outs_notice'];
 // A source that failed on this run keeps the values an earlier run of the same
 // week got, so a rerun can't blank out good numbers.
 const oldKpis = readJson(path.join(DATA, 'kpis.json'), []);
@@ -740,6 +759,11 @@ const kpis = ['ios', 'android'].map((p) => {
   row.reviews = rv.length;
   row.reviews_low = rv.filter((r) => r.rating <= 2).length;
   if (feedback) row.feedback = feedback.filter((f) => (f.platform || '').toLowerCase().startsWith(p === 'ios' ? 'ios' : 'android')).length;
+  if (optOuts) {
+    const mine = optOuts.filter((o) => o.platform === p);
+    row.stats_opt_outs = mine.length;
+    row.stats_opt_outs_notice = mine.filter((o) => o.source === 'notice').length;
+  }
   return row;
 });
 

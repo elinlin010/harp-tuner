@@ -208,6 +208,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sans compte ni publicité. Nous aide à améliorer Harpie.';
 
   @override
+  String get usageStatsNoticeTitle => 'Statistiques d\'usage activées';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      'Harpie partage des statistiques d\'usage pour améliorer l\'app : les fonctions utilisées, jamais votre son. Sans compte ni identifiant publicitaire. Voulez-vous les désactiver ?';
+
+  @override
+  String get usageStatsNoticeKeepBtn => 'Laisser activé';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => 'Aller aux paramètres';
+
+  @override
   String get feedbackTitle => 'Envoyer un commentaire';
 
   @override
