@@ -128,6 +128,13 @@ get no App Store analytics (only from the report request onward), no reviews
 no usage analytics before the release that added it. A backfill never moves
 `latest.json` back, so the weekly report is unaffected.
 
+**iOS page views for past weeks:** tick **asc_snapshot** on a manual run. The
+first run asks Apple for a one-time history snapshot; Apple prepares it within
+a day or two, and running again with the box ticked fills page views,
+impressions, traffic sources, deletions, sessions and crashes into the iOS
+weeks already collected (it never replaces sales-report downloads). Status:
+`snapshot-status.json` in the metrics repo.
+
 ## What the app logs
 
 See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
