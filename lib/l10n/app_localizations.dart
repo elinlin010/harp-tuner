@@ -487,10 +487,10 @@ abstract class AppLocalizations {
   /// **'Sharing usage stats shows us which features you use and where tuning gets tricky, so we can make Harpie better for every musician. Never your audio, no account, no advertising ID. You can turn it off anytime in Settings.'**
   String get usageStatsNoticeMsg;
 
-  /// Main dialog button: a plain, friendly OK that closes the dialog (stats stay on). Never say keep/on: it would reveal the default.
+  /// Main dialog button: the user agrees to share usage stats and closes the dialog. Never say keep/on: it would reveal the default.
   ///
   /// In en, this message translates to:
-  /// **'Sounds good'**
+  /// **'I agree'**
   String get usageStatsNoticeKeepBtn;
 
   /// Dialog button: open Settings at the usage stats switch.

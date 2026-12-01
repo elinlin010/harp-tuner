@@ -215,7 +215,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vos statistiques d\'usage nous montrent quelles fonctions vous servent et où l\'accordage coince, pour rendre Harpie meilleur pour tous les musiciens. Jamais votre son, ni compte, ni identifiant publicitaire. Vous pouvez les désactiver à tout moment dans les paramètres.';
 
   @override
-  String get usageStatsNoticeKeepBtn => 'D\'accord';
+  String get usageStatsNoticeKeepBtn => 'J\'accepte';
 
   @override
   String get usageStatsNoticeSettingsBtn => 'Aller aux paramètres';

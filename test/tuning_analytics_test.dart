@@ -308,7 +308,7 @@ void main() {
       ),
     ));
     await ui(tester);
-    await tester.tap(find.text('Sounds good'));
+    await tester.tap(find.text('I agree'));
     await ui(tester);
     expect(find.text('Help us make Harpie better'), findsNothing);
     expect(sink.enabled, isNull);

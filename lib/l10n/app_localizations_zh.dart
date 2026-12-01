@@ -208,7 +208,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '分享使用统计能让我们知道大家常用哪些功能、调音时在哪里卡住，帮我们为每位音乐人把 Harpie 做得更好。绝不包含你的声音，无需账号，不含广告标识符。随时可在「设置」中关闭。';
 
   @override
-  String get usageStatsNoticeKeepBtn => '好的';
+  String get usageStatsNoticeKeepBtn => '同意';
 
   @override
   String get usageStatsNoticeSettingsBtn => '前往设置';
@@ -457,7 +457,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '分享使用統計能讓我們知道大家常用哪些功能、調音時在哪裡卡住，幫我們為每位音樂人把 Harpie 做得更好。絕不包含你的聲音，無需帳號，不含廣告識別碼。隨時可在「設定」中關閉。';
 
   @override
-  String get usageStatsNoticeKeepBtn => '好的';
+  String get usageStatsNoticeKeepBtn => '同意';
 
   @override
   String get usageStatsNoticeSettingsBtn => '前往設定';

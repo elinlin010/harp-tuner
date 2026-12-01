@@ -214,7 +214,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Nutzungsstatistik zeigt uns, welche Funktionen du nutzt und wo das Stimmen hakt, damit wir Harpie für alle Musiker besser machen können. Nie dein Ton, kein Konto, keine Werbe-ID. Ausschalten kannst du sie jederzeit in den Einstellungen.';
 
   @override
-  String get usageStatsNoticeKeepBtn => 'Alles klar';
+  String get usageStatsNoticeKeepBtn => 'Einverstanden';
 
   @override
   String get usageStatsNoticeSettingsBtn => 'Zu den Einstellungen';
