@@ -278,11 +278,11 @@ void main() {
     await tester.pumpWidget(app());
     await ui(tester);
 
-    expect(find.text('Usage stats are on'), findsOneWidget);
+    expect(find.text('Help us make Harpie better'), findsOneWidget);
     await tester.tap(find.text('Go to Settings'));
     await ui(tester);
 
-    expect(find.text('Usage stats are on'), findsNothing);
+    expect(find.text('Help us make Harpie better'), findsNothing);
     final row = find.text('Share anonymous usage stats');
     expect(row, findsOneWidget);
     await tester.tap(row);
@@ -294,11 +294,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app());
     await ui(tester);
-    expect(find.text('Usage stats are on'), findsNothing);
+    expect(find.text('Help us make Harpie better'), findsNothing);
     await AnalyticsService.instance.setEnabled(true);
   });
 
-  testWidgets('notice: Keep on closes it and leaves stats on', (tester) async {
+  testWidgets('notice: the main button closes it and leaves stats on', (tester) async {
     await tester.pumpWidget(const ProviderScope(
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -308,9 +308,9 @@ void main() {
       ),
     ));
     await ui(tester);
-    await tester.tap(find.text('Keep on'));
+    await tester.tap(find.text('Keep it on, happy to help'));
     await ui(tester);
-    expect(find.text('Usage stats are on'), findsNothing);
+    expect(find.text('Help us make Harpie better'), findsNothing);
     expect(sink.enabled, isNull);
     expect(optOuts, isEmpty);
   });

@@ -475,22 +475,22 @@ abstract class AppLocalizations {
   /// **'No account, no ads. Helps us improve Harpie.'**
   String get settingsShareUsageStatsHint;
 
-  /// One-time dialog on first launch: usage stats (Firebase Analytics) are on.
+  /// Title of the one-time first-launch dialog asking users to keep usage stats (Firebase Analytics) on.
   ///
   /// In en, this message translates to:
-  /// **'Usage stats are on'**
+  /// **'Help us make Harpie better'**
   String get usageStatsNoticeTitle;
 
-  /// Body of the first-launch usage stats dialog; ends by asking whether to turn them off.
+  /// Body of the first-launch usage stats dialog: why sharing helps, what is never shared, where to turn it off.
   ///
   /// In en, this message translates to:
-  /// **'Harpie shares usage stats to help improve the app: which features get used, never your audio. No account, no advertising ID. Want to turn them off?'**
+  /// **'Sharing usage stats shows us which features you use and where tuning gets tricky, so we can make Harpie better for every musician. Never your audio, no account, no advertising ID. You can turn it off anytime in Settings.'**
   String get usageStatsNoticeMsg;
 
-  /// Dialog button: keep usage stats on and close.
+  /// Main dialog button, friendly: keep usage stats on and close.
   ///
   /// In en, this message translates to:
-  /// **'Keep on'**
+  /// **'Keep it on, happy to help'**
   String get usageStatsNoticeKeepBtn;
 
   /// Dialog button: open Settings at the usage stats switch.

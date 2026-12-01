@@ -5,7 +5,7 @@ All notable changes to Harp Tuner are documented here.
 ## [Unreleased]
 
 ### Added
-- On first launch, Harpie says once that it shares usage stats and asks whether to turn them off: **Keep on** closes it, **Go to Settings** opens Settings at the **Share anonymous usage stats** switch so you decide there. Everyone sees it once, new installs and updates alike, unless stats are already off.
+- On first launch, Harpie asks once for help making it better: sharing usage stats shows which features people use and where tuning gets tricky. **Keep it on, happy to help** closes it; **Go to Settings** opens Settings at the **Share anonymous usage stats** switch so you decide there. Everyone sees it once, new installs and updates alike, unless stats are already off.
 - Turning usage stats off sends one record of it (where it was turned off, platform and app version; no user, install or device ID) to Firestore, so the weekly dashboard can count opt-outs. Analytics can't carry it: once collection stops, it may drop the event.
 
 ## [1.5.1+35] - 2026-11-30
