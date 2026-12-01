@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
 import '../widgets/string_visualizer.dart';
 import '../widgets/tuner_gauge.dart';
+import '../widgets/usage_stats_notice.dart';
 import '../widgets/wood_surface.dart';
 
 class TunerScreen extends ConsumerStatefulWidget {
@@ -61,8 +63,29 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // the first mic tap detects without the ~260 ms cold spawn. Post-frame so
     // the provider is fully built before we touch it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(tunerProvider.notifier).prewarmDetector();
+      if (!mounted) return;
+      ref.read(tunerProvider.notifier).prewarmDetector();
+      // Prefs usually finish loading after this, and the listener in build()
+      // catches it then; this covers them having loaded first.
+      if (ref.read(tunerProvider).usageStatsNoticeDue) {
+        _showUsageStatsNotice();
+      }
     });
+  }
+
+  // One-time "usage stats are on" notice. Marked seen as soon as it shows,
+  // so it never comes back, whatever the user does with it. "Go to Settings"
+  // opens the sheet at the switch, where the user decides.
+  bool _usageStatsNoticeOpen = false;
+  Future<void> _showUsageStatsNotice() async {
+    if (_usageStatsNoticeOpen) return;
+    _usageStatsNoticeOpen = true;
+    unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
+    final goToSettings = await showUsageStatsNotice(context);
+    _usageStatsNoticeOpen = false;
+    if (goToSettings == true && mounted) {
+      _showSettings(context, focus: SettingsSection.usageStats);
+    }
   }
 
   @override
@@ -266,6 +289,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
+      if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
+        _showUsageStatsNotice();
+      }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
       final harpChangedWhileListening = next.isListening &&
@@ -523,6 +549,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   final _instrumentKey = GlobalKey();
   final _a4Key = GlobalKey();
   final _stringCountKey = GlobalKey();
+  final _usageStatsKey = GlobalKey();
   SettingsSection? _pulseSection;
 
   @override
@@ -544,6 +571,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
         return _a4Key;
       case SettingsSection.stringCount:
         return _stringCountKey;
+      case SettingsSection.usageStats:
+        return _usageStatsKey;
     }
   }
 
@@ -818,16 +847,27 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             )),
             // Usage analytics shares the Firebase app, so it lives (and
             // hides) with feedback.
-            _hPad(_SheetSwitchRow(
-              label: l10n.settingsShareUsageStats,
-              subtitle: l10n.settingsShareUsageStatsHint,
-              value: tuner.shareUsageStats,
-              onToggle: () => ref
-                  .read(tunerProvider.notifier)
-                  .toggleShareUsageStats(),
-              theme: theme,
-              animDuration: animDuration,
-            )),
+            // The first-launch notice's "Go to Settings" lands here.
+            _pulseWrap(
+              SettingsSection.usageStats,
+              theme,
+              _hPad(KeyedSubtree(
+                key: _usageStatsKey,
+                child: _SheetSwitchRow(
+                  label: l10n.settingsShareUsageStats,
+                  subtitle: l10n.settingsShareUsageStatsHint,
+                  value: tuner.shareUsageStats,
+                  onToggle: () =>
+                      ref.read(tunerProvider.notifier).toggleShareUsageStats(
+                            source: widget.focus == SettingsSection.usageStats
+                                ? UsageStatsOffSource.notice
+                                : UsageStatsOffSource.settings,
+                          ),
+                  theme: theme,
+                  animDuration: animDuration,
+                ),
+              )),
+            ),
           ],
           const SizedBox(height: 8),
           ],
