@@ -32,6 +32,9 @@ import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/utils/music_utils.dart';
+import 'package:harp_tuner/widgets/string_visualizer.dart';
+import 'package:harp_tuner/widgets/tuner_gauge.dart';
+import 'package:harp_tuner/widgets/wood_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _fontDir = String.fromEnvironment('FONT_DIR');
@@ -164,6 +167,108 @@ List<_Scene> _scenes() {
       _detected(eb4, -3, harp: HarpType.pedalHarp),
     ),
   ];
+}
+
+// ── App Store creative assets ─────────────────────────────────────────────────
+//
+// Product page header (21:9) and search results (3:2) art for iOS 27's App
+// Store. Not screenshots: the app's own pieces (page wood, gauge, harp neck and
+// strings) laid out as a wide banner. The gauge sits in the middle, where
+// every crop of the header keeps it; the strings run edge to edge and can be
+// cropped. Nothing in them is translated, so they render once (en).
+
+class _Creative {
+  final String id;
+  final Size physical;
+  final double dpr;
+  final TunerThemeData theme;
+
+  /// Gauge width as a fraction of the banner width.
+  final double gaugeWidth;
+
+  const _Creative(
+    this.id,
+    this.physical,
+    this.dpr,
+    this.theme,
+    this.gaugeWidth,
+  );
+
+  Size get logical => physical / dpr;
+}
+
+List<_Creative> _creatives() => [
+  for (final theme in [TunerThemes.maple, TunerThemes.walnut]) ...[
+    _Creative('header_${theme.id}', const Size(3840, 1646), 3, theme, 0.40),
+    _Creative(
+      'search_results_${theme.id}',
+      const Size(3840, 2560),
+      3,
+      theme,
+      0.52,
+    ),
+  ],
+];
+
+class _Banner extends StatefulWidget {
+  final _Creative creative;
+  const _Banner(this.creative);
+
+  @override
+  State<_Banner> createState() => _BannerState();
+}
+
+class _BannerState extends State<_Banner> {
+  final _strings = _lever34();
+  late final _target = _string(_strings, 415.30); // A♭4, as in scene 01
+  HarpStringModel? _active;
+
+  @override
+  void initState() {
+    super.initState();
+    // The string row only centres its active string on change.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => setState(() => _active = _target),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.creative;
+    final theme = c.theme;
+    return ColoredBox(
+      color: theme.bg,
+      child: ThemedPageBackground(
+        theme: theme,
+        child: Column(
+          children: [
+            const SizedBox(height: 28),
+            Expanded(
+              child: Center(
+                child: SizedBox(
+                  width: c.logical.width * c.gaugeWidth,
+                  child: TunerGauge(
+                    cents: 2,
+                    noteName: _target.label,
+                    octave: _target.octave,
+                    isListening: true,
+                    theme: theme,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            StringVisualizer(
+              strings: _strings,
+              activeString: _active,
+              theme: theme,
+            ),
+            const SizedBox(height: 28),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // Starts idle, then switches to the scene state so the string visualizer
@@ -522,9 +627,7 @@ void main() {
             l10n.settingsNoteDisplayLabel,
           ]) {
             await tester.runAsync(
-              () => Scrollable.ensureVisible(
-                tester.element(find.text(label)),
-              ),
+              () => Scrollable.ensureVisible(tester.element(find.text(label))),
             );
             await tester.pump();
             // Back off to the row's top padding. (A drag this short would
@@ -558,6 +661,63 @@ void main() {
         debugDisableShadows = true;
         final file = File('$_outDir/${device.id}/$_localeArg/${scene.id}.png');
         // Sync IO: async IO never completes inside the fake-async test zone.
+        file.parent.createSync(recursive: true);
+        file.writeAsBytesSync(bytes!);
+      });
+    }
+  }
+
+  // Language-neutral, so only with the English run.
+  if (_localeArg == 'en' && (wanted == null || wanted.contains('creative'))) {
+    for (final creative in _creatives()) {
+      testWidgets('creative ${creative.id}', (tester) async {
+        final view = tester.view;
+        view.physicalSize = creative.physical;
+        view.devicePixelRatio = creative.dpr;
+        view.padding = FakeViewPadding.zero;
+        view.viewPadding = FakeViewPadding.zero;
+        debugDisableShadows = false;
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(() {
+          view.reset();
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+        });
+
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.dark,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: Material(
+                type: MaterialType.transparency,
+                child: _Banner(creative),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(tester.takeException(), isNull);
+
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final capture = render.toImage(pixelRatio: creative.dpr);
+        final bytes = await tester.runAsync(() async {
+          final image = await capture;
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          return data!.buffer.asUint8List();
+        });
+        debugDisableShadows = true;
+        final file = File('$_outDir/creative/${creative.id}.png');
         file.parent.createSync(recursive: true);
         file.writeAsBytesSync(bytes!);
       });
