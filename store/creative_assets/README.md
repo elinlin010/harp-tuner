@@ -13,9 +13,14 @@ harp neck and strings) by `tool/store_screenshots/generate.sh`.
 Two themes to choose from: Maple (light, the default for new installs) and
 Walnut (dark). Use one theme for both slots.
 
-The gauge sits in the middle, which every crop of the header keeps; the
-strings run edge to edge and may be cropped. Nothing in the art is
-translated, so one set serves every language.
+Apple crops these per device and orientation and guarantees only an **art
+safe area** in the middle (header: 1646 × 661 at x 1097, y 493; search
+results: 2168 × 1030 at x 836, y 765). The whole gauge (arc, needle, note
+and flat/sharp lights) sits inside it, so even the tightest crop shows a
+complete tuner; the render fails if it ever leaves it. The wood and the
+string row (lit string under the gauge, ends faded) are background and may
+be cropped. Nothing in the art is translated, so one set serves every
+language.
 
 ## Regenerating
 
@@ -32,7 +37,7 @@ layout lives in `_Banner` / `_creatives()` in
 
 ## Uploading
 
-Upload by hand, once: the release workflow does not upload these. An approved
+Check them with the **Preview** button on that App Store Connect page first. Upload by hand, once: the release workflow does not upload these. An approved
 asset stays in App Store Connect's Asset Library and can be reused in either
 slot without another review. It goes live with the next approved version.
 Upload it again only when the art changes.
