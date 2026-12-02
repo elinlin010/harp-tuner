@@ -32,6 +32,9 @@ import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/utils/music_utils.dart';
+import 'package:harp_tuner/widgets/string_visualizer.dart';
+import 'package:harp_tuner/widgets/tuner_gauge.dart';
+import 'package:harp_tuner/widgets/wood_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _fontDir = String.fromEnvironment('FONT_DIR');
@@ -164,6 +167,149 @@ List<_Scene> _scenes() {
       _detected(eb4, -3, harp: HarpType.pedalHarp),
     ),
   ];
+}
+
+// ── App Store creative assets ─────────────────────────────────────────────────
+//
+// Product page header (21:9) and search results (3:2) art for iOS 27's App
+// Store. Not screenshots: the app's own pieces (page wood, gauge, harp neck and
+// strings) laid out as a banner. Apple crops these differently per device and
+// guarantees only an "art safe area" in the middle, so the whole gauge sits
+// inside it; the wood and the string rail around it are background and may
+// be cropped. Nothing in them is translated, so they render once (en).
+
+class _Creative {
+  final String id;
+  final Size physical;
+
+  /// Apple's art safe area, in physical pixels (App Store Connect →
+  /// Creative assets specifications).
+  final Rect safe;
+  final TunerThemeData theme;
+
+  const _Creative(this.id, this.physical, this.safe, this.theme);
+
+  // Every asset gets the same logical safe-area height, so the gauge has
+  // the same proportions (arc vs note circle) in both.
+  double get dpr => safe.height / 530;
+  Size get logical => physical / dpr;
+  Rect get safeLogical => Rect.fromLTWH(
+    safe.left / dpr,
+    safe.top / dpr,
+    safe.width / dpr,
+    safe.height / dpr,
+  );
+}
+
+List<_Creative> _creatives() => [
+  for (final theme in [TunerThemes.maple, TunerThemes.walnut]) ...[
+    _Creative(
+      'header_${theme.id}',
+      const Size(3840, 1646),
+      const Rect.fromLTWH(1097, 493, 1646, 661),
+      theme,
+    ),
+    _Creative(
+      'search_results_${theme.id}',
+      const Size(3840, 2560),
+      const Rect.fromLTWH(836, 765, 2168, 1030),
+      theme,
+    ),
+  ],
+];
+
+// Widest gauge that still gives its readout (note circle and ♭/♯ lights) the
+// full 180 px it has on a phone, plus the clear space a phone shows under the
+// circle, for a gauge [height] tall. Mirrors TunerGauge's layout: the arc's
+// natural height is r * 0.5 + 64 with r = (width - 24 - 100) / (2 sin(1.4 / 2)),
+// and it takes height from the readout first. A gauge wider than this squeezes
+// the circle onto the card's frame.
+double _gaugeWidthFor(double height) {
+  final avail = height - 2 * 8 - 2 * 12; // card padding, frame clearance
+  // Gap, full readout, and the clear wood under the circle a phone shows.
+  final maxArc = avail - 16 - 180 - 24;
+  final maxRadius = (maxArc - 64) / 0.5;
+  return 2 * sin(1.4 / 2) * maxRadius + 100 + 24;
+}
+
+class _Banner extends StatefulWidget {
+  final _Creative creative;
+  const _Banner(this.creative);
+
+  @override
+  State<_Banner> createState() => _BannerState();
+}
+
+class _BannerState extends State<_Banner> {
+  final _strings = _lever34();
+  late final _target = _string(_strings, 415.30); // 3A♭ (A♭4), as in scene 01
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.creative;
+    final theme = c.theme;
+    final safe = c.safeLogical;
+    // StringVisualizer's cells: 52 px wide after 20 px of leading padding.
+    final rowWidth = 20.0 * 2 + 52.0 * _strings.length;
+    final litCentre = 20.0 + 52.0 * _strings.indexOf(_target) + 26;
+    final rowLeft = safe.center.dx - litCentre;
+    return ColoredBox(
+      color: theme.bg,
+      child: ThemedPageBackground(
+        theme: theme,
+        child: Stack(
+          children: [
+            // The whole gauge inside the safe area, centred in it.
+            Positioned.fromRect(
+              rect: safe,
+              child: Center(
+                child: SizedBox(
+                  width: min(safe.width, _gaugeWidthFor(safe.height)),
+                  // Tight height, as in the app: the card fills it and
+                  // centres the arc and readout, leaving room around them.
+                  height: safe.height,
+                  child: TunerGauge(
+                    cents: 2,
+                    // As the app shows it by default with a harp: the bare
+                    // note, no octave number (Show scientific octave is off).
+                    noteName: _target.label,
+                    isListening: true,
+                    theme: theme,
+                  ),
+                ),
+              ),
+            ),
+            // The strings hang right under the gauge, as in the app, with the
+            // lit string under its centre and the row's ends faded out. They
+            // are background and may be cropped.
+            Positioned(
+              left: rowLeft,
+              width: rowWidth,
+              top: safe.bottom + 20,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => const LinearGradient(
+                  colors: [
+                    Color(0x00000000),
+                    Color(0xFF000000),
+                    Color(0xFF000000),
+                    Color(0x00000000),
+                  ],
+                  stops: [0, 0.12, 0.88, 1],
+                ).createShader(bounds),
+                child: StringVisualizer(
+                  strings: _strings,
+                  // Static row, not scrolled: placed so the lit string is
+                  // centred.
+                  activeString: _target,
+                  theme: theme,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // Starts idle, then switches to the scene state so the string visualizer
@@ -522,9 +668,7 @@ void main() {
             l10n.settingsNoteDisplayLabel,
           ]) {
             await tester.runAsync(
-              () => Scrollable.ensureVisible(
-                tester.element(find.text(label)),
-              ),
+              () => Scrollable.ensureVisible(tester.element(find.text(label))),
             );
             await tester.pump();
             // Back off to the row's top padding. (A drag this short would
@@ -558,6 +702,70 @@ void main() {
         debugDisableShadows = true;
         final file = File('$_outDir/${device.id}/$_localeArg/${scene.id}.png');
         // Sync IO: async IO never completes inside the fake-async test zone.
+        file.parent.createSync(recursive: true);
+        file.writeAsBytesSync(bytes!);
+      });
+    }
+  }
+
+  // Language-neutral, so only with the English run.
+  if (_localeArg == 'en' && (wanted == null || wanted.contains('creative'))) {
+    for (final creative in _creatives()) {
+      testWidgets('creative ${creative.id}', (tester) async {
+        final view = tester.view;
+        view.physicalSize = creative.physical;
+        view.devicePixelRatio = creative.dpr;
+        view.padding = FakeViewPadding.zero;
+        view.viewPadding = FakeViewPadding.zero;
+        debugDisableShadows = false;
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(() {
+          view.reset();
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+        });
+
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.dark,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: Material(
+                type: MaterialType.transparency,
+                child: _Banner(creative),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(tester.takeException(), isNull);
+        final gauge = tester.getRect(find.byType(TunerGauge));
+        final safe = creative.safeLogical.inflate(0.5);
+        expect(
+          safe.contains(gauge.topLeft) && safe.contains(gauge.bottomRight),
+          isTrue,
+          reason: 'gauge $gauge outside the art safe area $safe',
+        );
+
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final capture = render.toImage(pixelRatio: creative.dpr);
+        final bytes = await tester.runAsync(() async {
+          final image = await capture;
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          return data!.buffer.asUint8List();
+        });
+        debugDisableShadows = true;
+        final file = File('$_outDir/creative/${creative.id}.png');
         file.parent.createSync(recursive: true);
         file.writeAsBytesSync(bytes!);
       });

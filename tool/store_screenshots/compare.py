@@ -2,7 +2,7 @@
 """Keeps only the store screenshots that really changed after a re-render.
 
 Run it after tool/store_screenshots/generate.sh. For every PNG under
-store/screenshots/ that git reports as modified, it compares the new render
+store/screenshots/ or store/creative_assets/ that git reports as modified, it compares the new render
 with the committed one (HEAD):
 
   - within tolerance (anti-aliasing noise from another Flutter or font
@@ -27,7 +27,8 @@ import sys
 from PIL import Image, ImageChops, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SHOTS = "store/screenshots"
+# Store screenshots and the App Store header / search results art.
+SHOTS = ["store/screenshots", "store/creative_assets"]
 COMPARE_DIR = ROOT / "build/store_screenshots/compare"
 
 # A pixel counts as different when any channel moves by more than this.
@@ -79,8 +80,8 @@ def main():
                         help="fraction of differing pixels that still counts as unchanged")
     args = parser.parse_args()
 
-    modified = [p for p in git("diff", "--name-only", "--", SHOTS).splitlines() if p.endswith(".png")]
-    untracked = [p for p in git("ls-files", "--others", "--exclude-standard", "--", SHOTS).splitlines()
+    modified = [p for p in git("diff", "--name-only", "--", *SHOTS).splitlines() if p.endswith(".png")]
+    untracked = [p for p in git("ls-files", "--others", "--exclude-standard", "--", *SHOTS).splitlines()
                  if p.endswith(".png")]
 
     if COMPARE_DIR.exists():
@@ -96,7 +97,7 @@ def main():
             git("checkout", "HEAD", "--", rel)
             restored += 1
             continue
-        label = rel[len(SHOTS) + 1:]
+        label = rel.split("/", 1)[1]
         side_by_side(old, new, label, COMPARE_DIR / (label.replace("/", "__")))
         changed.append((rel, fraction))
 

@@ -59,17 +59,28 @@ sizes = {
     "ios_ipad_13": (2064, 2752),
     "android_phone": (1080, 1920),
 }
+# App Store product page header (21:9) and search results (3:2) art.
+creative_sizes = {"header": (3840, 1646), "search_results": (3840, 2560)}
 raw, out = map(pathlib.Path, sys.argv[1:])
 count = 0
 for src in sorted(raw.rglob("*.png")):
     rel = src.relative_to(raw)
     img = Image.open(src)
-    want = sizes[rel.parts[0]]
+    if rel.parts[0] == "creative":
+        kind = next(k for k in creative_sizes if rel.stem.startswith(k + "_"))
+        want = creative_sizes[kind]
+        dst = out.parent / "creative_assets" / rel.name
+        # Rendered at a fractional pixel ratio (see _Creative.dpr): the edge
+        # can round up by a pixel. Trim it; it is background wood.
+        if all(0 <= got - w <= 1 for got, w in zip(img.size, want)):
+            img = img.crop((0, 0, *want))
+    else:
+        want = sizes[rel.parts[0]]
+        dst = out / rel
     if img.size != want:
         sys.exit(f"{rel}: {img.size} != {want}")
-    dst = out / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(dst, optimize=True)
     count += 1
-print(f"{count} screenshots → {out}")
+print(f"{count} images → {out} (and {out.parent / 'creative_assets'})")
 PY
