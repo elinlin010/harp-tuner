@@ -143,3 +143,12 @@ See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
 `reference_tone`, `feedback_prompt_shown`, `feedback_sent`. Plus Firebase's
 own `first_open`, `session_start`, `app_remove` (Android). No advertising ID,
 no account, no free text.
+
+Opt-outs are not an Analytics event: once collection stops the SDK may drop
+its last event. Turning "Share usage stats" off writes one Firestore document
+to `usage_stats_off` {source: `notice` | `settings`, platform, appVersion,
+createdAt}, with no user, install or device ID. `fetch.mjs` counts them per
+week as `stats_opt_outs` and `stats_opt_outs_notice` (turned off from the
+first-launch notice). The collection's create rule is in `firestore.rules`;
+deploy it once with `firebase deploy --only firestore:rules`, or writes are
+refused.

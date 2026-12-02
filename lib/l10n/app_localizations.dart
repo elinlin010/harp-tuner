@@ -147,17 +147,17 @@ abstract class AppLocalizations {
   /// **'e.g. B♭ instead of A♯'**
   String get settingsAlwaysShowFlatsHint;
 
-  /// No description provided for @settingsChromaticOctaveToggle.
+  /// No description provided for @settingsShowScientificOctaveToggle.
   ///
   /// In en, this message translates to:
-  /// **'Scientific octave numbers'**
-  String get settingsChromaticOctaveToggle;
+  /// **'Show scientific octave'**
+  String get settingsShowScientificOctaveToggle;
 
-  /// No description provided for @settingsChromaticOctaveHint.
+  /// No description provided for @settingsShowScientificOctaveHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. A♭4 instead of the harp register 3A♭'**
-  String get settingsChromaticOctaveHint;
+  /// **'e.g. A♭4 instead of A♭'**
+  String get settingsShowScientificOctaveHint;
 
   /// No description provided for @settingsOctaveNumberLabel.
   ///
@@ -474,6 +474,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No account, no ads. Helps us improve Harpie.'**
   String get settingsShareUsageStatsHint;
+
+  /// Title of the one-time first-launch dialog asking users to keep usage stats (Firebase Analytics) on.
+  ///
+  /// In en, this message translates to:
+  /// **'Help us make Harpie better'**
+  String get usageStatsNoticeTitle;
+
+  /// Body of the first-launch usage stats dialog: why sharing helps, what is never shared, where to turn it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing usage stats shows us which features you use and where tuning gets tricky, so we can make Harpie better for every musician. Never your audio, no account, no advertising ID. You can turn it off anytime in Settings.'**
+  String get usageStatsNoticeMsg;
+
+  /// Main dialog button: the user agrees to share usage stats and closes the dialog. Never say keep/on: it would reveal the default.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get usageStatsNoticeKeepBtn;
+
+  /// Dialog button: open Settings at the usage stats switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Settings'**
+  String get usageStatsNoticeSettingsBtn;
 
   /// No description provided for @feedbackTitle.
   ///

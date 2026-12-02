@@ -2,15 +2,22 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.2+36] - 2026-12-01
+
+### Added
+- On first launch, Harpie asks once for help making it better: sharing usage stats shows which features people use and where tuning gets tricky. **I agree** closes it; **Go to Settings** opens Settings at the **Share anonymous usage stats** switch so you decide there. Everyone sees it once, new installs and updates alike, unless stats are already off.
+- Turning usage stats off sends one record of it (where it was turned off, platform and app version; no user, install or device ID) to Firestore, so the weekly dashboard can count opt-outs. Analytics can't carry it: once collection stops, it may drop the event.
+
 ## [1.5.1+35] - 2026-11-30
 
 ### Added
-- The gauge's big note now shows its octave number, set small under its ♭ or ♯ (or in that spot when there is none), so the note stays centred. With a harp selected, Settings → Note → **Scientific octave numbers** chooses between scientific pitch (A♭4, the default) and the harp register used on the string row (3A♭). With Instrument set to **None**, Harpie is a chromatic tuner for any instrument: the scientific octave is always used, and the switch is shown on and locked, like Always show flats with a harp.
+- The gauge's big note can now show its octave number, set small under its ♭ or ♯ (or in that spot when there is none), so the note stays centred. With a harp selected, Settings → Note → **Show scientific octave** turns it on (A♭4). It's off by default, since the string row already names each string (3A♭); your choice is saved once you change it. With Instrument set to **None**, Harpie is a chromatic tuner for any instrument: the octave is always shown, and the switch is shown on and locked, like Always show flats with a harp.
 
 ### Changed
 - Microphone alerts now say what happened and how to fix it, with one button that does it. Microphone access off: **Open Settings**. A call or another app is using the microphone: **Try Again**. Any other microphone problem: **Try Again**, and restart Harpie if it keeps happening. They used to show a technical error message, and the permission alert pointed to a "Tuner" entry in Settings that doesn't exist.
 - The app now sends crash reports (Firebase Crashlytics) so crashes can be found and fixed faster.
-- Store screenshots: a new scene shows Harpie with no instrument, the pedal harp scene uses the Blueprint theme, and every scene shows the octave number.
+- Harpie now shares usage stats (Firebase Analytics: no account, no advertising ID, no free text; a per-install app ID only) to help improve the app. Settings → **Share anonymous usage stats** turns it off; it's on by default, and your choice is saved once you change it.
+- Store screenshots: a new scene shows Harpie with no instrument (with the octave number), the pedal harp scene uses the Blueprint theme, and the settings scene shows the new Show scientific octave switch.
 
 ### Fixed
 - iOS: fixed two crashes with the microphone. One happened while tuning, when the microphone sent audio to the app from a background thread. The other happened when the microphone couldn't start, for example during a call; the app now shows the "Try Again" alert instead.

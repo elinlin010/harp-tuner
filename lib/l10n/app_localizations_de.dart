@@ -30,10 +30,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsAlwaysShowFlatsHint => 'z.B. B♭ statt A♯';
 
   @override
-  String get settingsChromaticOctaveToggle => 'Wissenschaftliche Oktavzahlen';
+  String get settingsShowScientificOctaveToggle =>
+      'Wissenschaftliche Oktave zeigen';
 
   @override
-  String get settingsChromaticOctaveHint => 'z.B. A♭4 statt Harfenregister 3A♭';
+  String get settingsShowScientificOctaveHint => 'z.B. A♭4 statt A♭';
 
   @override
   String get settingsOctaveNumberLabel => 'Oktavnummer';
@@ -204,6 +205,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsShareUsageStatsHint =>
       'Kein Konto, keine Werbung. Hilft uns, Harpie zu verbessern.';
+
+  @override
+  String get usageStatsNoticeTitle => 'Hilf uns, Harpie besser zu machen';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      'Deine Nutzungsstatistik zeigt uns, welche Funktionen du nutzt und wo das Stimmen hakt, damit wir Harpie für alle Musiker besser machen können. Nie dein Ton, kein Konto, keine Werbe-ID. Ausschalten kannst du sie jederzeit in den Einstellungen.';
+
+  @override
+  String get usageStatsNoticeKeepBtn => 'Einverstanden';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => 'Zu den Einstellungen';
 
   @override
   String get feedbackTitle => 'Feedback senden';

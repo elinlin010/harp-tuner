@@ -30,12 +30,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsAlwaysShowFlatsHint => 'ex. B♭ au lieu de A♯';
 
   @override
-  String get settingsChromaticOctaveToggle =>
-      'Octaves en notation scientifique';
+  String get settingsShowScientificOctaveToggle =>
+      'Afficher l\'octave scientifique';
 
   @override
-  String get settingsChromaticOctaveHint =>
-      'ex. A♭4 au lieu du registre de harpe 3A♭';
+  String get settingsShowScientificOctaveHint => 'ex. A♭4 au lieu de A♭';
 
   @override
   String get settingsOctaveNumberLabel => 'Numéro d\'octave';
@@ -207,6 +206,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsShareUsageStatsHint =>
       'Sans compte ni publicité. Nous aide à améliorer Harpie.';
+
+  @override
+  String get usageStatsNoticeTitle => 'Aidez-nous à améliorer Harpie';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      'Vos statistiques d\'usage nous montrent quelles fonctions vous servent et où l\'accordage coince, pour rendre Harpie meilleur pour tous les musiciens. Jamais votre son, ni compte, ni identifiant publicitaire. Vous pouvez les désactiver à tout moment dans les paramètres.';
+
+  @override
+  String get usageStatsNoticeKeepBtn => 'J\'accepte';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => 'Aller aux paramètres';
 
   @override
   String get feedbackTitle => 'Envoyer un commentaire';

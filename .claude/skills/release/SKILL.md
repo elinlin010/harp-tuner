@@ -193,6 +193,13 @@ paste keys, certificates or passwords into the chat.
     - **iOS: "is PROCESSING, not ready to submit":** the build Xcode Cloud
       uploaded last is still being processed. Wait a few minutes and re-run
       iOS only, or pin a processed build with `ios_build`.
+    - **A job "was not acquired by Runner" / cancelled with no steps:** GitHub
+      had no runner free. Nothing reached the store. Re-run just that job in
+      the same run ("Re-run failed jobs", or
+      `gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/rerun-failed-jobs`);
+      the store that already succeeded is not run again. The App Store job
+      runs on Linux when TestFlight has the build (job "App Store (find
+      TestFlight build)" decides); only building an IPA needs a macOS runner.
     - **One store failed:** read the failed job's log (`get_job_logs`, or
       `gh run view --log-failed`), fix the cause, then re-run **only that
       store** (`platforms=android` or `ios`). Re-running a store that already

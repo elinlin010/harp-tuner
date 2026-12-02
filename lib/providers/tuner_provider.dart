@@ -30,11 +30,12 @@ class TunerState {
   final bool isListening;
   final bool permissionDenied;
   final bool preferFlats;
-  /// Gauge octave numbering with a harp selected: `true` (default) =
-  /// chromatic / scientific pitch ("A♭₄" for string 3A♭); `false` = harp
-  /// register, as on the string rail ("A♭₃"). Saved once the user changes it.
-  /// With no instrument the gauge is always chromatic.
-  final bool chromaticOctave;
+  /// "Show scientific octave" with a harp selected: `true` = the gauge shows
+  /// the chromatic / scientific octave ("A♭₄" for string 3A♭); `false`
+  /// (default) = no octave number on the gauge ("A♭"); the string rail
+  /// already names the string. Saved once the user changes it. With no
+  /// instrument the gauge always shows the scientific octave.
+  final bool showScientificOctave;
   final int a4Hz;
   final int leverStringCount;
   /// Top lever string as a [HarpPresets.leverPool] index; `null` = the
@@ -54,12 +55,16 @@ class TunerState {
   /// "Share anonymous usage stats" (Firebase Analytics). Default on; saved
   /// only when the user toggles it (`tuner_share_usage_stats`).
   final bool shareUsageStats;
+  /// The one-time "usage stats are on" notice should show now: Firebase
+  /// Analytics is running, stats are on, and this install hasn't seen it
+  /// (`tuner_usage_stats_notice_seen`). Never persisted itself.
+  final bool usageStatsNoticeDue;
 
   const TunerState({
     this.isListening = false,
     this.permissionDenied = false,
     this.preferFlats = false,
-    this.chromaticOctave = true,
+    this.showScientificOctave = false,
     this.a4Hz = 440,
     this.leverStringCount = 34,
     this.leverTopIndex,
@@ -74,13 +79,14 @@ class TunerState {
     this.isStale = false,
     this.showTuningReminder = true,
     this.shareUsageStats = true,
+    this.usageStatsNoticeDue = false,
   });
 
   TunerState copyWith({
     bool? isListening,
     bool? permissionDenied,
     bool? preferFlats,
-    bool? chromaticOctave,
+    bool? showScientificOctave,
     int? a4Hz,
     int? leverStringCount,
     int? leverTopIndex,
@@ -93,6 +99,7 @@ class TunerState {
     bool? isPlayingTone,
     bool? showTuningReminder,
     bool? shareUsageStats,
+    bool? usageStatsNoticeDue,
     double? cents,
     double? detectedHz,
     String? closestNoteName,
@@ -105,7 +112,7 @@ class TunerState {
       isListening: isListening ?? this.isListening,
       permissionDenied: permissionDenied ?? this.permissionDenied,
       preferFlats: preferFlats ?? this.preferFlats,
-      chromaticOctave: chromaticOctave ?? this.chromaticOctave,
+      showScientificOctave: showScientificOctave ?? this.showScientificOctave,
       a4Hz: a4Hz ?? this.a4Hz,
       leverStringCount: leverStringCount ?? this.leverStringCount,
       leverTopIndex:
@@ -116,6 +123,7 @@ class TunerState {
       isPlayingTone: isPlayingTone ?? this.isPlayingTone,
       showTuningReminder: showTuningReminder ?? this.showTuningReminder,
       shareUsageStats: shareUsageStats ?? this.shareUsageStats,
+      usageStatsNoticeDue: usageStatsNoticeDue ?? this.usageStatsNoticeDue,
       cents: clearPitch ? null : (cents ?? this.cents),
       detectedHz: clearPitch ? null : (detectedHz ?? this.detectedHz),
       closestNoteName:
@@ -174,7 +182,9 @@ class TunerNotifier extends Notifier<TunerState> {
 
   static const _kA4HzKey              = 'tuner_a4_hz';
   static const _kPreferFlatsKey       = 'tuner_prefer_flats';
-  static const _kChromaticOctaveKey   = 'tuner_chromatic_octave';
+  // "Show scientific octave". Replaces 'tuner_chromatic_octave' from 1.5.1
+  // TestFlight builds (a different setting), which is ignored.
+  static const _kShowScientificOctaveKey = 'tuner_show_scientific_octave';
   static const _kHarpTypeKey          = 'tuner_harp_type';
   // Stored under _kHarpTypeKey when the user picks "None". A missing key
   // means first launch (→ lever harp), so "None" must be stored explicitly.
@@ -184,6 +194,7 @@ class TunerNotifier extends Notifier<TunerState> {
   static const _kLeverRangeMigratedKey = 'tuner_lever_range_migrated';
   static const _kShowTuningReminderKey = 'tuner_show_tuning_reminder';
   static const _kShareUsageStatsKey   = 'tuner_share_usage_stats';
+  static const _kUsageStatsNoticeSeenKey = 'tuner_usage_stats_notice_seen';
   static const _kA4HzMin = 430;
   static const _kA4HzMax = 450;
   static const _kLeverStringMin = HarpPresets.leverStringMin;
@@ -266,7 +277,7 @@ class TunerNotifier extends Notifier<TunerState> {
       _prefs = await SharedPreferences.getInstance();
       final savedA4             = _prefs!.getInt(_kA4HzKey);
       final savedFlats          = _prefs!.getBool(_kPreferFlatsKey);
-      final savedChromatic      = _prefs!.getBool(_kChromaticOctaveKey);
+      final savedScientific     = _prefs!.getBool(_kShowScientificOctaveKey);
       final savedHarpType       = _prefs!.getString(_kHarpTypeKey);
       final savedLeverCount     = _prefs!.getInt(_kLeverStringCountKey);
       var savedLeverTop         = _prefs!.getInt(_kLeverTopIndexKey);
@@ -285,7 +296,7 @@ class TunerNotifier extends Notifier<TunerState> {
       state = state.copyWith(
         a4Hz: savedA4 != null ? savedA4.clamp(_kA4HzMin, _kA4HzMax) : state.a4Hz,
         preferFlats: savedFlats ?? state.preferFlats,
-        chromaticOctave: savedChromatic ?? state.chromaticOctave,
+        showScientificOctave: savedScientific ?? state.showScientificOctave,
         selectedHarp: harpType,
         clearSelectedHarp: harpType == null,
         showTuningReminder: savedShowReminder ?? state.showTuningReminder,
@@ -297,6 +308,14 @@ class TunerNotifier extends Notifier<TunerState> {
       // The native SDK also persists this; re-applying keeps the two in step.
       if (savedShareUsage != null) {
         unawaited(AnalyticsService.instance.setEnabled(savedShareUsage));
+      }
+      // Shown once per install, new or updated: stats are new in this
+      // version for everyone. Not when they're already off (a tester who
+      // switched them off) or when this build has no Firebase.
+      if (_prefs!.getBool(_kUsageStatsNoticeSeenKey) != true &&
+          state.shareUsageStats &&
+          AnalyticsService.instance.isAvailable) {
+        state = state.copyWith(usageStatsNoticeDue: true);
       }
       if (_prefs!.getBool(_kLeverRangeMigratedKey) != true) {
         // Installs from before the lever range setting laid 23 strings out
@@ -668,17 +687,17 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  /// Switches the gauge between harp-register and chromatic octave numbers.
-  /// Only offered with a harp selected (no instrument is always chromatic),
-  /// so the saved choice is kept untouched while no instrument is selected.
-  Future<void> toggleChromaticOctave() async {
-    final newVal = !state.chromaticOctave;
-    state = state.copyWith(chromaticOctave: newVal);
+  /// Shows or hides the scientific octave on the gauge with a harp.
+  /// Only offered with a harp selected (no instrument always shows it), so
+  /// the saved choice is kept untouched while no instrument is selected.
+  Future<void> toggleShowScientificOctave() async {
+    final newVal = !state.showScientificOctave;
+    state = state.copyWith(showScientificOctave: newVal);
     try {
       _prefs ??= await SharedPreferences.getInstance();
-      await _prefs!.setBool(_kChromaticOctaveKey, newVal);
+      await _prefs!.setBool(_kShowScientificOctaveKey, newVal);
     } catch (e) {
-      debugPrint('TunerNotifier: failed to save chromaticOctave: $e');
+      debugPrint('TunerNotifier: failed to save showScientificOctave: $e');
     }
   }
 
@@ -693,9 +712,25 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  Future<void> toggleShareUsageStats() async {
+  /// The first-launch usage stats notice was answered or dismissed: don't
+  /// show it again on this install.
+  Future<void> markUsageStatsNoticeSeen() async {
+    state = state.copyWith(usageStatsNoticeDue: false);
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool(_kUsageStatsNoticeSeenKey, true);
+    } catch (e) {
+      debugPrint('TunerNotifier: failed to save usage stats notice: $e');
+    }
+  }
+
+  /// Flips "Share anonymous usage stats". Turning it off sends one opt-out
+  /// record saying where ([source]) before collection stops.
+  Future<void> toggleShareUsageStats(
+      {UsageStatsOffSource source = UsageStatsOffSource.settings}) async {
     final newVal = !state.shareUsageStats;
     state = state.copyWith(shareUsageStats: newVal);
+    if (!newVal) unawaited(AnalyticsService.instance.recordOptOut(source));
     await AnalyticsService.instance.setEnabled(newVal);
     try {
       _prefs ??= await SharedPreferences.getInstance();

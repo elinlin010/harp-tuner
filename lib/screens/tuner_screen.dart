@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
 import '../widgets/string_visualizer.dart';
 import '../widgets/tuner_gauge.dart';
+import '../widgets/usage_stats_notice.dart';
 import '../widgets/wood_surface.dart';
 
 class TunerScreen extends ConsumerStatefulWidget {
@@ -61,8 +63,29 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // the first mic tap detects without the ~260 ms cold spawn. Post-frame so
     // the provider is fully built before we touch it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(tunerProvider.notifier).prewarmDetector();
+      if (!mounted) return;
+      ref.read(tunerProvider.notifier).prewarmDetector();
+      // Prefs usually finish loading after this, and the listener in build()
+      // catches it then; this covers them having loaded first.
+      if (ref.read(tunerProvider).usageStatsNoticeDue) {
+        _showUsageStatsNotice();
+      }
     });
+  }
+
+  // One-time "usage stats are on" notice. Marked seen as soon as it shows,
+  // so it never comes back, whatever the user does with it. "Go to Settings"
+  // opens the sheet at the switch, where the user decides.
+  bool _usageStatsNoticeOpen = false;
+  Future<void> _showUsageStatsNotice() async {
+    if (_usageStatsNoticeOpen) return;
+    _usageStatsNoticeOpen = true;
+    unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
+    final goToSettings = await showUsageStatsNotice(context);
+    _usageStatsNoticeOpen = false;
+    if (goToSettings == true && mounted) {
+      _showSettings(context, focus: SettingsSection.usageStats);
+    }
   }
 
   @override
@@ -266,6 +289,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
+      if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
+        _showUsageStatsNotice();
+      }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
       final harpChangedWhileListening = next.isListening &&
@@ -328,15 +354,18 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     // The note name shown on the gauge always matches the active string.
     final noteName = tuner.closestNoteName;
-    // Octave number for the gauge. With a harp: the string's harp register
-    // (as on the string rail) or, if the user chose it, its chromatic octave.
-    // With no instrument the note name already ends in its chromatic octave
-    // ("A4"), so nothing is passed.
+    // Octave number for the gauge. With a harp: none by default (the rail
+    // already names the string, e.g. 3A♭), or the string's chromatic octave
+    // when the user turned on Show scientific octave. With no instrument the
+    // note name already ends in its chromatic octave ("A4"), so nothing is
+    // passed.
     int? noteOctave;
-    for (final s in harpStrings) {
-      if (s.label == noteName) {
-        noteOctave = tuner.chromaticOctave ? s.octave : s.harpOctave;
-        break;
+    if (tuner.showScientificOctave) {
+      for (final s in harpStrings) {
+        if (s.label == noteName) {
+          noteOctave = s.octave;
+          break;
+        }
       }
     }
 
@@ -428,8 +457,6 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                   cents: tuner.cents,
                   noteName: noteName,
                   octave: noteOctave,
-                  octaveIsRegister:
-                      noteOctave != null && !tuner.chromaticOctave,
                   isListening: tuner.isListening,
                   isStale: tuner.isStale,
                   theme: theme,
@@ -522,6 +549,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   final _instrumentKey = GlobalKey();
   final _a4Key = GlobalKey();
   final _stringCountKey = GlobalKey();
+  final _usageStatsKey = GlobalKey();
   SettingsSection? _pulseSection;
 
   @override
@@ -543,6 +571,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
         return _a4Key;
       case SettingsSection.stringCount:
         return _stringCountKey;
+      case SettingsSection.usageStats:
+        return _usageStatsKey;
     }
   }
 
@@ -730,15 +760,16 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             animDuration: animDuration,
           )),
           _hPad(_SheetSwitchRow(
-            label: l10n.settingsChromaticOctaveToggle,
-            subtitle: l10n.settingsChromaticOctaveHint,
-            // Only a choice with a harp. With no instrument there is no harp
-            // register: the gauge is always chromatic, so the locked switch
-            // shows on — like Always show flats, which shows on with a harp.
-            value: tuner.selectedHarp == null ? true : tuner.chromaticOctave,
+            label: l10n.settingsShowScientificOctaveToggle,
+            subtitle: l10n.settingsShowScientificOctaveHint,
+            // Only a choice with a harp (off by default). With no instrument
+            // the gauge always shows the scientific octave, so the locked
+            // switch shows on — like Always show flats, which shows on with a
+            // harp.
+            value: tuner.selectedHarp == null ? true : tuner.showScientificOctave,
             disabled: tuner.selectedHarp == null,
             onToggle: () =>
-                ref.read(tunerProvider.notifier).toggleChromaticOctave(),
+                ref.read(tunerProvider.notifier).toggleShowScientificOctave(),
             theme: theme,
             animDuration: animDuration,
           )),
@@ -816,16 +847,27 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             )),
             // Usage analytics shares the Firebase app, so it lives (and
             // hides) with feedback.
-            _hPad(_SheetSwitchRow(
-              label: l10n.settingsShareUsageStats,
-              subtitle: l10n.settingsShareUsageStatsHint,
-              value: tuner.shareUsageStats,
-              onToggle: () => ref
-                  .read(tunerProvider.notifier)
-                  .toggleShareUsageStats(),
-              theme: theme,
-              animDuration: animDuration,
-            )),
+            // The first-launch notice's "Go to Settings" lands here.
+            _pulseWrap(
+              SettingsSection.usageStats,
+              theme,
+              _hPad(KeyedSubtree(
+                key: _usageStatsKey,
+                child: _SheetSwitchRow(
+                  label: l10n.settingsShareUsageStats,
+                  subtitle: l10n.settingsShareUsageStatsHint,
+                  value: tuner.shareUsageStats,
+                  onToggle: () =>
+                      ref.read(tunerProvider.notifier).toggleShareUsageStats(
+                            source: widget.focus == SettingsSection.usageStats
+                                ? UsageStatsOffSource.notice
+                                : UsageStatsOffSource.settings,
+                          ),
+                  theme: theme,
+                  animDuration: animDuration,
+                ),
+              )),
+            ),
           ],
           const SizedBox(height: 8),
           ],

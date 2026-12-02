@@ -1,9 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:harp_tuner/l10n/app_localizations.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
+import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/services/analytics_service.dart';
+import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/services/tuning_analytics.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingSink implements AnalyticsSink {
@@ -27,25 +33,60 @@ class _RecordingSink implements AnalyticsSink {
       events.lastWhere((e) => e.$1 == name).$2;
 }
 
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
 void main() {
   late _RecordingSink sink;
+  late List<Map<String, Object>> optOuts;
   late DateTime now;
   late TuningAnalytics tracker;
 
   const idle = TunerState(selectedHarp: HarpType.leverHarp);
   const listening = TunerState(selectedHarp: HarpType.leverHarp, isListening: true);
 
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    PackageInfo.setMockInitialValues(
+      appName: 'Harpie',
+      packageName: 'com.career010.harpie',
+      version: '1.5.2',
+      buildNumber: '36',
+      buildSignature: '',
+    );
     sink = _RecordingSink();
     AnalyticsService.instance.sinkForTest = sink;
+    optOuts = [];
+    AnalyticsService.instance.optOutWriterForTest = (r) async => optOuts.add(r);
     now = DateTime(2026, 11, 30, 12);
     tracker = TuningAnalytics(clock: () => now);
   });
 
-  tearDown(() => AnalyticsService.instance.sinkForTest = null);
+  tearDown(() {
+    AnalyticsService.instance.sinkForTest = null;
+    AnalyticsService.instance.optOutWriterForTest = null;
+    FeedbackService.instance.availableForTest = false;
+  });
+
+  Future<ProviderContainer> launch() async {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(tunerProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return c;
+  }
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
+  // recordOptOut looks up the app version (a platform call) before writing.
+  Future<void> recorded() =>
+      Future<void>.delayed(const Duration(milliseconds: 50));
+  // The tuner screen's mic button pulses forever, so pumpAndSettle can't.
+  Future<void> ui(WidgetTester t) async {
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
 
   test('a session that reaches in-tune logs in_tune and the milestones', () async {
     tracker.observe(idle, listening);
@@ -160,5 +201,117 @@ void main() {
     expect(c2.read(tunerProvider).shareUsageStats, isFalse);
     expect(sink.enabled, isFalse);
     await AnalyticsService.instance.setEnabled(true);
+  });
+
+  group('first-launch usage stats notice', () {
+    test('is due once, on a fresh or updated install', () async {
+      final c = await launch();
+      expect(c.read(tunerProvider).usageStatsNoticeDue, isTrue);
+
+      await c.read(tunerProvider.notifier).markUsageStatsNoticeSeen();
+      expect(c.read(tunerProvider).usageStatsNoticeDue, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('tuner_usage_stats_notice_seen'), isTrue);
+
+      final c2 = await launch();
+      expect(c2.read(tunerProvider).usageStatsNoticeDue, isFalse);
+    });
+
+    test('is not due when stats are already off', () async {
+      SharedPreferences.setMockInitialValues({'tuner_share_usage_stats': false});
+      final c = await launch();
+      expect(c.read(tunerProvider).usageStatsNoticeDue, isFalse);
+      await AnalyticsService.instance.setEnabled(true);
+    });
+
+    test('is not due in a build without Firebase', () async {
+      AnalyticsService.instance.sinkForTest = null;
+      final c = await launch();
+      expect(c.read(tunerProvider).usageStatsNoticeDue, isFalse);
+    });
+  });
+
+  group('opt-out record', () {
+    test('turning stats off sends one record with its source; on sends none',
+        () async {
+      final c = await launch();
+      final n = c.read(tunerProvider.notifier);
+      await n.toggleShareUsageStats(source: UsageStatsOffSource.notice);
+      await recorded();
+      expect(optOuts, hasLength(1));
+      expect(optOuts.single['source'], 'notice');
+      expect(optOuts.single.keys.toSet(), {'source', 'platform', 'appVersion'});
+      expect(optOuts.single['appVersion'], '1.5.2+36');
+
+      await n.toggleShareUsageStats(); // back on
+      await recorded();
+      expect(optOuts, hasLength(1));
+
+      await n.toggleShareUsageStats(); // off from settings
+      await recorded();
+      expect(optOuts.last['source'], 'settings');
+      await AnalyticsService.instance.setEnabled(true);
+    });
+
+    test('a failing write never reaches the caller', () async {
+      AnalyticsService.instance.optOutWriterForTest =
+          (_) async => throw StateError('offline');
+      final c = await launch();
+      await c.read(tunerProvider.notifier).toggleShareUsageStats();
+      await recorded();
+      expect(c.read(tunerProvider).shareUsageStats, isFalse);
+      await AnalyticsService.instance.setEnabled(true);
+    });
+  });
+
+  testWidgets('notice: Go to Settings opens the switch; turning it off there '
+      'records source notice; the notice never shows again', (tester) async {
+    FeedbackService.instance.availableForTest = true;
+    Widget app() => const ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('en'),
+            home: TunerScreen(),
+          ),
+        );
+    await tester.pumpWidget(app());
+    await ui(tester);
+
+    expect(find.text('Help us make Harpie better'), findsOneWidget);
+    await tester.tap(find.text('Go to Settings'));
+    await ui(tester);
+
+    expect(find.text('Help us make Harpie better'), findsNothing);
+    final row = find.text('Share anonymous usage stats');
+    expect(row, findsOneWidget);
+    await tester.tap(row);
+    await ui(tester);
+    await ui(tester);
+    expect(optOuts.single['source'], 'notice');
+
+    // Next launch: no notice.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app());
+    await ui(tester);
+    expect(find.text('Help us make Harpie better'), findsNothing);
+    await AnalyticsService.instance.setEnabled(true);
+  });
+
+  testWidgets('notice: the main button closes it and leaves stats on', (tester) async {
+    await tester.pumpWidget(const ProviderScope(
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale('en'),
+        home: TunerScreen(),
+      ),
+    ));
+    await ui(tester);
+    await tester.tap(find.text('I agree'));
+    await ui(tester);
+    expect(find.text('Help us make Harpie better'), findsNothing);
+    expect(sink.enabled, isNull);
+    expect(optOuts, isEmpty);
   });
 }
