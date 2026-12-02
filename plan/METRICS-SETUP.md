@@ -135,6 +135,20 @@ impressions, traffic sources, deletions, sessions and crashes into the iOS
 weeks already collected (it never replaces sales-report downloads). Status:
 `snapshot-status.json` in the metrics repo.
 
+## Revenue (paid upfront)
+
+The dashboard's Revenue section reads net revenue, paid downloads, refunds and the average price paid.
+Both stores report these in the files the workflow already reads:
+
+- **App Store:** the weekly sales report (`ASC_VENDOR_NUMBER`): Developer Proceeds per unit, Customer Price, refunds as negative units.
+- **Google Play:** the monthly `sales/` and `earnings/` zip exports in the reports bucket. These need one more
+  permission on the service account: Play Console → Users and permissions → the service account → Account
+  permissions → **View financial data, orders, and cancellation survey responses** → Apply. Without it the
+  rest of Play still works, Android revenue stays empty and `status.json` says why.
+
+Amounts are converted to US dollars with the ECB's rate (Frankfurter) for the week's last day. Free apps read $0.
+Weeks collected before this was added have no revenue fields; re-run the backfill (`backfill_weeks`) to fill them.
+
 ## What the app logs
 
 See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,

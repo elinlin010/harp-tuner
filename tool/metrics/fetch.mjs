@@ -19,6 +19,7 @@
 //   data/kpis.json       one row per week × platform
 //   data/countries.json  week × platform × country: product page views, downloads
 //   data/sources.json    week × platform × traffic source
+//   (kpis.json also has revenue_net_usd, paid_units, refund_units, avg_customer_price_usd)
 //   data/languages.json  week × platform × country × device language: app users
 //                        (Firebase Analytics), for deciding which languages to add
 //   data/funnel.json     week × platform × step (new users, from Firebase Analytics)
@@ -160,6 +161,58 @@ function countryCode(v) {
   if (!t) return t;
   if (/^[A-Za-z]{2}$/.test(t)) return t.toUpperCase();
   return REGION_CODES.get(t.toLowerCase()) || t;
+}
+
+// ---- Money -----------------------------------------------------------------------------------
+// Amounts are kept in USD for totals. Rates are the ECB's, from Frankfurter, for the week's
+// last day (cached); if the rate service is down the USD figure is left null, never guessed.
+const fxCache = new Map();
+async function fxToUsd(amount, currency, day = WEEK_END) {
+  if (amount == null) return null;
+  const c = String(currency || '').toUpperCase();
+  if (!c || c === 'USD') return amount;
+  const key = `${day}|${c}`;
+  if (!fxCache.has(key)) {
+    try {
+      const j = await http(`https://api.frankfurter.dev/v1/${day}?base=USD&symbols=${c}`);
+      fxCache.set(key, j.rates?.[c] ?? null);
+    } catch { fxCache.set(key, null); }
+  }
+  const rate = fxCache.get(key);
+  return rate ? amount / rate : null;
+}
+// Sums amounts per currency, then converts each currency's total to USD.
+async function totalUsd(byCurrency, notes, label) {
+  let usd = 0;
+  for (const [c, amount] of byCurrency) {
+    const v = await fxToUsd(amount, c);
+    if (v == null) { notes.push(`${label}: no USD rate for ${c}; revenue in USD left empty for this week.`); return null; }
+    usd += v;
+  }
+  return round(usd, 2);
+}
+const currencyList = (m) => [...m].filter(([, v]) => v).map(([c, v]) => `${c} ${round(v, 2)}`).join('; ') || null;
+
+// Minimal zip reader (stored or deflated entries) for Play's .zip report exports.
+function unzipAll(buf) {
+  const out = [];
+  let end = buf.length - 22;
+  while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('not a zip file');
+  let p = buf.readUInt32LE(end + 16);
+  const n = buf.readUInt16LE(end + 10);
+  for (let i = 0; i < n; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20);
+    const nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.toString('utf8', p + 46, p + 46 + nlen);
+    const dataAt = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const raw = buf.subarray(dataAt, dataAt + csize);
+    out.push({ name, data: method === 0 ? raw : zlib.inflateRawSync(raw) });
+    p += 46 + nlen + xlen + clen;
+  }
+  return out;
 }
 
 // ---- Auth --------------------------------------------------------------------------
@@ -344,10 +397,35 @@ async function appStoreMetrics(status) {
       const rows = parseDelimited(decodeText(buf), '\t')
         .filter((r) => String(col(r, 'Apple Identifier')) === CFG.ascAppId);
       const pt = (r) => String(col(r, 'Product Type Identifier') || '');
-      const firstRows = rows.filter((r) => /^1/.test(pt(r)));
+      // First-time downloads are counted gross: a refund (negative units) is tracked in
+      // refund_units, it doesn't un-count the download.
+      const firstRows = rows.filter((r) => /^1/.test(pt(r)) && (num(col(r, 'Units')) || 0) > 0);
       out.kpi.store_downloads = sum(firstRows, (r) => col(r, 'Units'));
-      out.kpi.redownloads = sum(rows.filter((r) => /^3/.test(pt(r))), (r) => col(r, 'Units'));
+      out.kpi.redownloads = sum(rows.filter((r) => /^3/.test(pt(r)) && (num(col(r, 'Units')) || 0) > 0), (r) => col(r, 'Units'));
       out.kpi.downloads_source = 'sales';
+      // Revenue (paid upfront or in-app): Developer Proceeds and Customer Price are per unit,
+      // negative units are refunds. Every figure is zero for a free app.
+      const units = (r) => num(col(r, 'Units')) || 0;
+      const proceeds = (r) => num(col(r, 'Developer Proceeds')) || 0;
+      const paidRows = rows.filter((r) => proceeds(r) > 0 || (proceeds(r) === 0 && num(col(r, 'Customer Price')) > 0 && units(r) < 0));
+      const net = new Map();
+      for (const r of paidRows) {
+        const c = String(col(r, 'Currency of Proceeds') || 'USD');
+        net.set(c, (net.get(c) || 0) + units(r) * proceeds(r));
+      }
+      out.kpi.revenue_net_usd = paidRows.length ? await totalUsd(net, notes, 'App Store proceeds') : 0;
+      out.kpi.revenue_currencies = currencyList(net);
+      out.kpi.paid_units = sum(paidRows.filter((r) => units(r) > 0), units);
+      out.kpi.refund_units = -sum(paidRows.filter((r) => units(r) < 0), units);
+      const bought = paidRows.filter((r) => units(r) > 0 && num(col(r, 'Customer Price')) > 0);
+      if (bought.length) {
+        let paid = 0, n = 0;
+        for (const r of bought) {
+          const v = await fxToUsd(num(col(r, 'Customer Price')), col(r, 'Customer Currency'));
+          if (v != null) { paid += v * units(r); n += units(r); }
+        }
+        out.kpi.avg_customer_price_usd = n ? round(paid / n, 2) : null;
+      }
       // Countries: replace analytics-sampled downloads with complete ones.
       for (const v of out.countries.values()) v.downloads = 0;
       for (const r of firstRows) add(out.countries, countryCode(col(r, 'Country Code')), 'downloads', col(r, 'Units'));
@@ -390,6 +468,64 @@ async function playCsv(prefix, suffix) {
     }
   }
   return rows.filter((r) => inWeek((col(r, 'Date') || '').slice(0, 10)));
+}
+
+// Play's money reports (View financial data permission): monthly zips in the same bucket.
+// sales/salesreport_YYYYMM.zip lists orders; earnings/earnings_YYYYMM_*.zip lists what Google
+// pays out (charges, taxes, fees, refunds), in the merchant currency.
+async function playMoneyFiles(prefix) {
+  const token = await googleToken(CFG.playKey, 'https://www.googleapis.com/auth/devstorage.read_only');
+  const months = [...new Set([WEEK.slice(0, 7), WEEK_END.slice(0, 7)])].map((m) => m.replace('-', ''));
+  const rows = [];
+  for (const m of months) {
+    const list = await http(`https://storage.googleapis.com/storage/v1/b/${CFG.playBucket}/o?prefix=${encodeURIComponent(`${prefix}/${prefix}${prefix === 'sales' ? 'report' : ''}_${m}`)}`,
+      { headers: { authorization: `Bearer ${token}` } });
+    for (const o of list.items || []) {
+      const buf = await http(`https://storage.googleapis.com/storage/v1/b/${CFG.playBucket}/o/${encodeURIComponent(o.name)}?alt=media`,
+        { headers: { authorization: `Bearer ${token}` } }, 'buf');
+      for (const f of unzipAll(buf)) if (/\.csv$/i.test(f.name)) rows.push(...parseDelimited(decodeText(f.data), ','));
+    }
+  }
+  return rows;
+}
+const playDay = (s) => {
+  const t = String(s || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const d = new Date(`${t} UTC`);                 // earnings: "Nov 23, 2026"
+  return Number.isNaN(d.getTime()) ? '' : iso(d);
+};
+async function playRevenue(out, notes) {
+  let sales, earnings;
+  try { sales = await playMoneyFiles('sales'); earnings = await playMoneyFiles('earnings'); } catch (e) {
+    notes.push(`Play sales and earnings need the "View financial data" permission for the service account (${String(e.message).slice(0, 120)}). Android revenue left empty.`);
+    return;
+  }
+  const weekSales = sales.filter((r) => inWeek(playDay(col(r, 'Order Charged Date'))));
+  const status = (r) => String(col(r, 'Financial Status') || '').toLowerCase();
+  const charged = weekSales.filter((r) => status(r) === 'charged');
+  const refunds = weekSales.filter((r) => status(r) === 'refund');
+  out.kpi.paid_units = charged.filter((r) => (num(col(r, 'Item Price')) || 0) > 0).length;
+  out.kpi.refund_units = refunds.length;
+  const price = new Map();
+  for (const r of charged) { const c = col(r, 'Sale Currency') || 'USD'; price.set(c, (price.get(c) || 0) + (num(col(r, 'Item Price')) || 0)); }
+  const avg = out.kpi.paid_units ? (await totalUsd(price, notes, 'Play prices')) / out.kpi.paid_units : null;
+  out.kpi.avg_customer_price_usd = avg == null ? null : round(avg, 2);
+  const weekEarn = earnings.filter((r) => inWeek(playDay(col(r, 'Transaction Date'))));
+  if (weekEarn.length) {
+    const net = new Map();
+    for (const r of weekEarn) {
+      const c = col(r, 'Merchant Currency') || 'USD';
+      net.set(c, (net.get(c) || 0) + (num(col(r, 'Amount (Merchant Currency)')) || 0));
+    }
+    out.kpi.revenue_net_usd = await totalUsd(net, notes, 'Play earnings');
+    out.kpi.revenue_currencies = currencyList(net);
+  } else if (!charged.length) {
+    out.kpi.revenue_net_usd = 0;      // reports are there, nothing was sold
+  } else {
+    // Orders but no payout lines yet: estimate with Google's 15% service fee.
+    out.kpi.revenue_net_usd = round((await totalUsd(price, notes, 'Play prices')) * 0.85, 2);
+    notes.push('Play earnings report has no lines for this week yet; net revenue is estimated at 85% of item prices.');
+  }
 }
 
 async function vitalsRate(metricSet, metric) {
@@ -442,6 +578,7 @@ async function playMetrics(status) {
     out.kpi.crashes = sum(crashes, (r) => col(r, 'Daily Crashes'));
     out.kpi.anrs = sum(crashes, (r) => col(r, "Daily ANRs"));
   }
+  await playRevenue(out, status.notes);
   try {
     out.kpi.crash_rate = await vitalsRate('crashRateMetricSet', 'userPerceivedCrashRate');
     out.kpi.anr_rate = await vitalsRate('anrRateMetricSet', 'userPerceivedAnrRate');
@@ -745,7 +882,8 @@ const KPI_FIELDS = ['impressions', 'page_views', 'listing_conversions', 'store_d
   'deletions', 'active_devices_avg', 'store_sessions', 'crashes', 'anrs', 'crash_rate', 'anr_rate', 'rating_avg', 'rating_count',
   'reviews', 'reviews_low', 'feedback', 'new_users', 'active_users', 'app_sessions', 'engagement_min_per_user', 'tuning_users',
   'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts',
-  'stats_opt_outs', 'stats_opt_outs_notice'];
+  'stats_opt_outs', 'stats_opt_outs_notice',
+  'revenue_net_usd', 'paid_units', 'refund_units', 'avg_customer_price_usd', 'revenue_currencies'];
 // A source that failed on this run keeps the values an earlier run of the same
 // week got, so a rerun can't blank out good numbers.
 const oldKpis = readJson(path.join(DATA, 'kpis.json'), []);
