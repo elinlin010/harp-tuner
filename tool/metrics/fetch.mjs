@@ -164,20 +164,33 @@ function countryCode(v) {
 }
 
 // ---- Money -----------------------------------------------------------------------------------
-// Amounts are kept in USD for totals. Rates are the ECB's, from Frankfurter, for the week's
-// last day (cached); if the rate service is down the USD figure is left null, never guessed.
+// Amounts are kept in USD for totals. Rates are for the week's last day (cached); if no source
+// has a rate the USD figure is left null, never guessed.
 const fxCache = new Map();
+// The ECB's set (Frankfurter) has no rate for currencies like TWD or AED, so a daily open
+// dataset with all of them is tried next (jsDelivr, then its Pages mirror). Both give units of
+// currency per 1 USD for the day, or the last day before it on weekends.
+async function usdRate(day, c) {
+  try {
+    const j = await http(`https://api.frankfurter.dev/v1/${day}?base=USD&symbols=${c}`);
+    if (j.rates?.[c]) return j.rates[c];
+  } catch { /* currency not in the ECB set, or the service is down */ }
+  for (const base of [`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${day}/v1/currencies/usd.json`,
+    `https://${day}.currency-api.pages.dev/v1/currencies/usd.json`]) {
+    try {
+      const j = await http(base);
+      const r = j.usd?.[c.toLowerCase()];
+      if (r) return r;
+    } catch { /* try the next source */ }
+  }
+  return null;
+}
 async function fxToUsd(amount, currency, day = WEEK_END) {
   if (amount == null) return null;
   const c = String(currency || '').toUpperCase();
   if (!c || c === 'USD') return amount;
   const key = `${day}|${c}`;
-  if (!fxCache.has(key)) {
-    try {
-      const j = await http(`https://api.frankfurter.dev/v1/${day}?base=USD&symbols=${c}`);
-      fxCache.set(key, j.rates?.[c] ?? null);
-    } catch { fxCache.set(key, null); }
-  }
+  if (!fxCache.has(key)) fxCache.set(key, await usdRate(day, c));
   const rate = fxCache.get(key);
   return rate ? amount / rate : null;
 }

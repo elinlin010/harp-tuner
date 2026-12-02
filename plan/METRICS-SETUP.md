@@ -146,7 +146,8 @@ Both stores report these in the files the workflow already reads:
   permissions → **View financial data, orders, and cancellation survey responses** → Apply. Without it the
   rest of Play still works, Android revenue stays empty and `status.json` says why.
 
-Amounts are converted to US dollars with the ECB's rate (Frankfurter) for the week's last day. Free apps read $0.
+Amounts are converted to US dollars at the week's last day: the ECB's rate (Frankfurter), then, for currencies the ECB
+doesn't publish (TWD, AED, ...), a daily open dataset (jsDelivr / currency-api). A week with no rate stays empty, never guessed.
 Weeks collected before this was added have no revenue fields; re-run the backfill (`backfill_weeks`) to fill them.
 
 ## What the app logs
