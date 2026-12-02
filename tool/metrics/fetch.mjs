@@ -922,10 +922,28 @@ merge('kpis.json', kpis, (r) => thisWeek(r) || r.is_sample);
 const storeOk = { ios: Boolean(ios), android: Boolean(android) };
 const replacedStore = (r) => r.is_sample || (thisWeek(r) && storeOk[r.platform]);
 const rowsOf = (src, p) => [...(src?.[p] || new Map())].map(([key, v]) => ({ key, ...v }));
-merge('countries.json', ['ios', 'android'].flatMap((p) => rowsOf(p === 'ios' ? ios : android, 'countries')
-  .map(({ key, ...v }) => ({ week: WEEK, platform: p, country: key, ...v }))), replacedStore, recentWeeks(12));
-merge('sources.json', ['ios', 'android'].flatMap((p) => rowsOf(p === 'ios' ? ios : android, 'sources')
-  .map(({ key, ...v }) => ({ week: WEEK, platform: p, source: key, ...v }))), replacedStore, recentWeeks(12));
+// A weekly run's sales numbers must not wipe page views an earlier source filled in for the same
+// week (Apple's history snapshot, a fuller report): per store and week, if the rows already on
+// disk have more page views than this run's, their page views (and, for sources, their rows) stay.
+function keepRicherViews(file, rows, keyOf, { mergeRows }) {
+  const old = readJson(path.join(DATA, file), []).filter((r) => r.week === WEEK && !r.is_sample);
+  const total = (list) => d3sum(list, (r) => r.page_views || 0);
+  const out = [];
+  for (const p of ['ios', 'android']) {
+    const mine = rows.filter((r) => r.platform === p), was = old.filter((r) => r.platform === p);
+    if (!was.length || total(was) <= total(mine)) { out.push(...mine); continue; }
+    if (!mergeRows) { out.push(...was); continue; }
+    const byKey = new Map(was.map((r) => [keyOf(r), r]));
+    for (const r of mine) { const o = byKey.get(keyOf(r)); byKey.set(keyOf(r), { ...(o || {}), ...r, page_views: Math.max(r.page_views || 0, o?.page_views || 0) }); }
+    out.push(...byKey.values());
+  }
+  return out;
+}
+const d3sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+const toRows = (key) => ['ios', 'android'].flatMap((p) => rowsOf(p === 'ios' ? ios : android, key === 'country' ? 'countries' : 'sources')
+  .map(({ key: k, ...v }) => ({ week: WEEK, platform: p, [key]: k, ...v })));
+merge('countries.json', keepRicherViews('countries.json', toRows('country'), (r) => r.country, { mergeRows: true }), replacedStore, recentWeeks(12));
+merge('sources.json', keepRicherViews('sources.json', toRows('source'), (r) => r.source, { mergeRows: false }), replacedStore, recentWeeks(12));
 if (ga) {
   merge('funnel.json', ga.funnel, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   merge('tuning.json', ga.tuning, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
