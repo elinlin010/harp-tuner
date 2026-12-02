@@ -199,7 +199,8 @@ class _Creative {
 
 List<_Creative> _creatives() => [
   for (final theme in [TunerThemes.maple, TunerThemes.walnut]) ...[
-    _Creative('header_${theme.id}', const Size(3840, 1646), 3, theme, 0.40),
+    // 2.4: a short banner needs a larger canvas for the gauge to fit.
+    _Creative('header_${theme.id}', const Size(3840, 1646), 2.4, theme, 0.40),
     _Creative(
       'search_results_${theme.id}',
       const Size(3840, 2560),
@@ -209,6 +210,21 @@ List<_Creative> _creatives() => [
     ),
   ],
 ];
+
+// Widest gauge that still gives its readout (note circle and ♭/♯ lights) the
+// full 180 px it has on a phone, plus the clear space a phone shows under the
+// circle, for a gauge [height] tall. Mirrors
+// TunerGauge's layout: the arc's natural height is r * 0.5 + 64 with
+// r = (width - 24 - 100) / (2 sin(1.4 / 2)), and it takes height from the
+// readout first. A gauge wider than this squeezes the circle onto the
+// card's frame.
+double _gaugeWidthFor(double height) {
+  final avail = height - 2 * 8 - 2 * 12; // card padding, frame clearance
+  // Gap, full readout, and the clear wood under the circle a phone shows.
+  final maxArc = avail - 16 - 180 - 24;
+  final maxRadius = (maxArc - 64) / 0.5;
+  return 2 * sin(1.4 / 2) * maxRadius + 100 + 24;
+}
 
 class _Banner extends StatefulWidget {
   final _Creative creative;
@@ -220,7 +236,7 @@ class _Banner extends StatefulWidget {
 
 class _BannerState extends State<_Banner> {
   final _strings = _lever34();
-  late final _target = _string(_strings, 415.30); // A♭4, as in scene 01
+  late final _target = _string(_strings, 415.30); // 3A♭ (A♭4), as in scene 01
   HarpStringModel? _active;
 
   @override
@@ -244,15 +260,24 @@ class _BannerState extends State<_Banner> {
           children: [
             const SizedBox(height: 28),
             Expanded(
-              child: Center(
-                child: SizedBox(
-                  width: c.logical.width * c.gaugeWidth,
-                  child: TunerGauge(
-                    cents: 2,
-                    noteName: _target.label,
-                    octave: _target.octave,
-                    isListening: true,
-                    theme: theme,
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: SizedBox(
+                    width: min(
+                      c.logical.width * c.gaugeWidth,
+                      _gaugeWidthFor(box.maxHeight),
+                    ),
+                    // Tight height, as in the app: the card fills it and
+                    // centres the arc and readout, leaving room around them.
+                    height: box.maxHeight,
+                    child: TunerGauge(
+                      cents: 2,
+                      // As the app shows it by default with a harp: the bare
+                      // note, no octave number (Show scientific octave is off).
+                      noteName: _target.label,
+                      isListening: true,
+                      theme: theme,
+                    ),
                   ),
                 ),
               ),
