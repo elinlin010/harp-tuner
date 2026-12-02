@@ -23,6 +23,9 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
     // Firebase: processes google-services.json into app resources.
     id("com.google.gms.google-services") version "4.4.2" apply false
+    // Crashlytics: stamps the build ID the SDK requires at startup and uploads
+    // R8 mapping files so Java/Kotlin stack traces are readable.
+    id("com.google.firebase.crashlytics") version "3.0.6" apply false
 }
 
 include(":app")

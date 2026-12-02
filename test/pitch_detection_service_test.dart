@@ -53,6 +53,49 @@ void main() {
       final e = PitchServiceError(isPermissionError: true, message: 'perm');
       expect(e.isPermissionError, isTrue);
     });
+
+    test('kind defaults to failed', () {
+      final e = PitchServiceError(isPermissionError: false, message: 'x');
+      expect(e.kind, MicErrorKind.failed);
+    });
+  });
+
+  // ── classifyMicError ──────────────────────────────────────────────────────
+
+  group('PitchDetectionService.classifyMicError', () {
+    test('iOS audio-session start failure is busy', () {
+      expect(
+        PitchDetectionService.classifyMicError(PlatformException(
+          code: '-3',
+          message: 'Error encountered starting audio capture, see details '
+              'for more information.',
+          details: 'The operation couldn\u2019t be completed. '
+              '(OSStatus error 561017449.)',
+        )),
+        MicErrorKind.busy,
+      );
+    });
+
+    test('Android AudioRecord init failure is busy', () {
+      expect(
+        PitchDetectionService.classifyMicError(
+            PlatformException(code: '-1', message: 'PlatformError')),
+        MicErrorKind.busy,
+      );
+    });
+
+    test('other -3 errors (bad config) are failed', () {
+      expect(
+        PitchDetectionService.classifyMicError(PlatformException(
+            code: '-3', message: 'Invalid AudioRecord parameters')),
+        MicErrorKind.failed,
+      );
+    });
+
+    test('non-platform errors are failed', () {
+      expect(PitchDetectionService.classifyMicError(Exception('x')),
+          MicErrorKind.failed);
+    });
   });
 
   // ── PitchDetectionService.stop ────────────────────────────────────────────
@@ -433,6 +476,40 @@ void main() {
       expect(received, isA<PitchServiceError>());
       expect((received! as PitchServiceError).isPermissionError, isFalse);
       expect((received! as PitchServiceError).message, contains('stream broke'));
+      expect((received! as PitchServiceError).kind, MicErrorKind.failed);
+
+      await sc.close();
+    });
+
+    test('a mic-busy platform error is wrapped as busy', () async {
+      final svc = PitchDetectionService();
+      addTearDown(svc.stop);
+
+      final sc = StreamController<Uint8List>.broadcast();
+      svc.micStreamOverride = () => sc.stream;
+
+      Object? received;
+      svc.start().listen(
+        (_) {},
+        onError: (Object e) { received = e; },
+        cancelOnError: false,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+
+      // What the patched iOS plugin sends when the audio session won't start.
+      sc.addError(PlatformException(
+        code: '-3',
+        message: 'Error encountered starting audio capture, see details for '
+            'more information.',
+        details: 'The operation couldn\u2019t be completed. '
+            '(OSStatus error 561017449.)',
+      ));
+      await Future.delayed(const Duration(milliseconds: 10));
+
+      final err = received! as PitchServiceError;
+      expect(err.kind, MicErrorKind.busy);
+      // The raw detail is kept for crash reporting.
+      expect(err.message, contains('561017449'));
 
       await sc.close();
     });

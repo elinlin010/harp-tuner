@@ -7,8 +7,8 @@
   "settingsNoteDisplayLabel": "音符",
   "settingsAlwaysShowFlatsToggle": "♭  一律顯示降號",
   "settingsAlwaysShowFlatsHint": "例：B♭ 而非 A♯",
-  "settingsChromaticOctaveToggle": "科學音高八度編號",
-  "settingsChromaticOctaveHint": "例：A♭4 而非豎琴音區 3A♭",
+  "settingsShowScientificOctaveToggle": "顯示科學音高八度",
+  "settingsShowScientificOctaveHint": "例：A♭4 而非 A♭",
   "settingsOctaveNumberLabel": "八度音",
   "settingsA4CalibLabel": "A4 基準音",
   "settingsA4CalibStandard": "重置為 440 Hz",
@@ -33,18 +33,14 @@
   "pitchLightFlatLabel": "偏低",
   "pitchLightInTuneLabel": "準確",
   "pitchLightSharpLabel": "偏高",
-  "errorMicDeniedTitle": "麥克風存取被拒",
-  "errorMicDeniedMsg": "請前往「設定」→「調音器」→「麥克風」並開啟權限。",
+  "errorMicDeniedTitle": "麥克風存取已關閉。",
+  "errorMicDeniedMsg": "點「開啟設定」，開啟「麥克風」，再回來點「開始調音」。",
   "errorMicDeniedBtn": "開啟設定",
-  "tapToDismiss": "點擊關閉",
-  "errorMicUnavailableMsg": "麥克風無法使用：{message}",
-  "@errorMicUnavailableMsg": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
+  "errorMicBusyTitle": "其他 App 或通話正在使用麥克風。",
+  "errorMicBusyMsg": "請結束通話或關閉該 App，再點「重試」。",
+  "errorMicStartFailedTitle": "無法啟動麥克風。",
+  "errorMicStartFailedMsg": "請關閉其他使用麥克風的 App，再點「重試」。若問題持續發生，請重新啟動 Harpie。",
+  "errorMicRetryBtn": "重試",
   "harpTypeLeverHarpSubtitleFmt": "{count} 弦 · {bottomNote}–{topNote} · 降E大調",
   "@harpTypeLeverHarpSubtitleFmt": {
     "placeholders": {
@@ -77,6 +73,12 @@
   "settingsDisplayHarpPedal": "踏板",
   "settingsFeedbackRow": "傳送意見",
   "settingsFeedbackRowHint": "協助我們改進 Harpie",
+  "settingsShareUsageStats": "分享匿名使用統計",
+  "settingsShareUsageStatsHint": "無需帳號，無廣告。協助我們改進 Harpie。",
+  "usageStatsNoticeTitle": "一起讓 Harpie 更好",
+  "usageStatsNoticeMsg": "分享使用統計能讓我們知道大家常用哪些功能、調音時在哪裡卡住，幫我們為每位音樂人把 Harpie 做得更好。絕不包含你的聲音，無需帳號，不含廣告識別碼。隨時可在「設定」中關閉。",
+  "usageStatsNoticeKeepBtn": "同意",
+  "usageStatsNoticeSettingsBtn": "前往設定",
   "feedbackTitle": "傳送意見",
   "feedbackHint": "哪些好用？哪些不好用？",
   "feedbackSendBtn": "傳送",

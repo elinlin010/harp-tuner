@@ -6,6 +6,8 @@ import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
+import 'package:harp_tuner/services/pitch_detection_service.dart';
+import 'package:harp_tuner/widgets/mic_alert_banner.dart';
 import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
@@ -39,10 +41,27 @@ Widget _screenWith(TunerNotifier Function() factory) {
 }
 
 class _MicErrNotifier extends TunerNotifier {
+  _MicErrNotifier([this.kind = MicErrorKind.busy]);
+  final MicErrorKind kind;
+
+  int startCalls = 0;
+
+  @override
+  TunerState build() => TunerState(
+        selectedHarp: HarpType.leverHarp,
+        micError: kind,
+      );
+
+  @override
+  Future<void> startListening() async => startCalls++;
+}
+
+class _BothNotifier extends TunerNotifier {
   @override
   TunerState build() => const TunerState(
         selectedHarp: HarpType.leverHarp,
-        micError: 'Microphone unavailable: no device found',
+        permissionDenied: true,
+        micError: MicErrorKind.busy,
       );
 }
 
@@ -193,13 +212,13 @@ const _aFlat4 = HarpStringModel(
 );
 
 class _LeverNoteNotifier extends TunerNotifier {
-  _LeverNoteNotifier({this.chromatic = true});
-  final bool chromatic;
+  _LeverNoteNotifier({this.scientific = false});
+  final bool scientific;
 
   @override
   TunerState build() => TunerState(
         selectedHarp: HarpType.leverHarp,
-        chromaticOctave: chromatic,
+        showScientificOctave: scientific,
         tunerMode: TunerMode.auto,
         isListening: true,
         detectedHz: 415.3,
@@ -222,23 +241,22 @@ class _NoHarpNoteNotifier extends TunerNotifier {
 
 void main() {
   group('TunerScreen — gauge octave', () {
-    testWidgets('lever harp passes the chromatic octave by default',
-        (tester) async {
+    testWidgets('lever harp shows no octave by default', (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
-      expect(gauge.octave, 4);
+      expect(gauge.octave, isNull);
     });
 
-    testWidgets('lever harp passes the harp register when chosen',
+    testWidgets('lever harp passes the scientific octave when turned on',
         (tester) async {
       await tester.pumpWidget(
-          _screenWith(() => _LeverNoteNotifier(chromatic: false)));
+          _screenWith(() => _LeverNoteNotifier(scientific: true)));
       await tester.pump();
       final gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
       expect(gauge.noteName, '3A♭');
-      expect(gauge.octave, 3);
+      expect(gauge.octave, 4);
     });
 
     Future<void> openOctaveToggle(WidgetTester tester) async {
@@ -250,7 +268,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.ensureVisible(find.text('Scientific octave numbers'));
+      await tester.ensureVisible(find.text('Show scientific octave'));
       await tester.pump();
     }
 
@@ -258,19 +276,19 @@ void main() {
           tester.element(find.byType(TunerScreen)),
         ).read(tunerProvider);
 
-    testWidgets('settings toggle switches octave numbering with a harp',
+    testWidgets('settings toggle shows and hides the octave with a harp',
         (tester) async {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await openOctaveToggle(tester);
-      expect(stateOf(tester).chromaticOctave, isTrue);
+      expect(stateOf(tester).showScientificOctave, isFalse);
       var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
-      expect((gauge.octave, gauge.octaveIsRegister), (4, false));
-      await tester.tap(find.text('Scientific octave numbers'));
+      expect(gauge.octave, isNull);
+      await tester.tap(find.text('Show scientific octave'));
       await tester.pump();
-      expect(stateOf(tester).chromaticOctave, isFalse);
-      // The gauge behind the sheet switches to the harp register.
+      expect(stateOf(tester).showScientificOctave, isTrue);
+      // The gauge behind the sheet now shows the scientific octave.
       gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
-      expect((gauge.octave, gauge.octaveIsRegister), (3, true));
+      expect(gauge.octave, 4);
     });
 
     testWidgets('settings toggle is on and locked with no instrument',
@@ -278,17 +296,17 @@ void main() {
       await tester.pumpWidget(_screenWith(_NoHarpNotifier.new));
       await openOctaveToggle(tester);
       final row = find.ancestor(
-        of: find.text('Scientific octave numbers'),
+        of: find.text('Show scientific octave'),
         matching: find.byWidgetPredicate(
             (w) => w.runtimeType.toString() == '_SheetSwitchRow'),
       );
       expect((row.evaluate().first.widget as dynamic).disabled, isTrue);
       expect((row.evaluate().first.widget as dynamic).value, isTrue);
-      final before = stateOf(tester).chromaticOctave;
-      await tester.tap(find.text('Scientific octave numbers'),
+      final before = stateOf(tester).showScientificOctave;
+      await tester.tap(find.text('Show scientific octave'),
           warnIfMissed: false);
       await tester.pump();
-      expect(stateOf(tester).chromaticOctave, before);
+      expect(stateOf(tester).showScientificOctave, before);
     });
 
     testWidgets('no instrument passes no octave (name carries it)',
@@ -494,52 +512,94 @@ void main() {
   // ── Mic error banner ──────────────────────────────────────────────────────────
 
   group('TunerScreen — mic error banner', () {
-    testWidgets('renders _MicErrorBanner when micError is set', (tester) async {
+    testWidgets('renders the mic alert when micError is set', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(MicAlertBanner), findsOneWidget);
+      expect(find.byIcon(Icons.phone_in_talk_rounded), findsOneWidget);
+      expect(find.text('Try Again'), findsOneWidget);
+    });
+
+    testWidgets('mic busy banner says what to do, without raw errors',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Another app or a call is using the microphone.'),
+          findsOneWidget);
+      expect(
+          find.text('End the call or close the app, then tap Try Again.'),
+          findsOneWidget);
+      expect(find.textContaining('PlatformException'), findsNothing);
+    });
+
+    testWidgets('other mic errors show the generic fix-it message',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+          _screenWith(() => _MicErrNotifier(MicErrorKind.failed)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
-      expect(find.text('Tap to dismiss'), findsOneWidget);
+      expect(find.text("The microphone couldn't start."), findsOneWidget);
+      expect(find.textContaining('restart Harpie'), findsOneWidget);
+      expect(find.text('Try Again'), findsOneWidget);
     });
 
-    testWidgets('mic error banner shows unavailable message', (tester) async {
+    testWidgets('Try Again restarts the mic', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
+      final notifier = _MicErrNotifier();
+      await tester.pumpWidget(_screenWith(() => notifier));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.textContaining('Microphone unavailable'), findsOneWidget);
+      await tester.tap(find.text('Try Again'));
+      await tester.pump();
+
+      expect(notifier.startCalls, 1);
     });
 
-    testWidgets('tapping mic error banner does not throw', (tester) async {
+    testWidgets('permission alert wins over a mic error', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
+      await tester.pumpWidget(_screenWith(() => _BothNotifier()));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      await tester.tap(find.text('Tap to dismiss'));
-      await tester.pump();
+      expect(find.byType(MicAlertBanner), findsOneWidget);
+      expect(find.text('Microphone access is off.'), findsOneWidget);
     });
   });
 
   // ── Permission denied banner ──────────────────────────────────────────────────
 
   group('TunerScreen — permission denied banner', () {
-    testWidgets('renders _PermissionBanner when permissionDenied is true',
+    testWidgets('renders the permission alert when permissionDenied is true',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
@@ -551,7 +611,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget);
-      expect(find.text('Microphone access denied'), findsOneWidget);
+      expect(find.text('Microphone access is off.'), findsOneWidget);
     });
 
     testWidgets('permission banner shows message and open-settings button',
@@ -566,7 +626,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Open Settings'), findsOneWidget);
-      expect(find.textContaining('Go to Settings'), findsOneWidget);
+      expect(
+          find.text('Tap Open Settings, turn on Microphone, then come back '
+              'and tap Start Tuning.'),
+          findsOneWidget);
+      // The old text pointed at a "Tuner" entry that doesn't exist.
+      expect(find.textContaining('Tuner'), findsNothing);
     });
   });
 

@@ -30,12 +30,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsAlwaysShowFlatsHint => 'ex. B♭ au lieu de A♯';
 
   @override
-  String get settingsChromaticOctaveToggle =>
-      'Octaves en notation scientifique';
+  String get settingsShowScientificOctaveToggle =>
+      'Afficher l\'octave scientifique';
 
   @override
-  String get settingsChromaticOctaveHint =>
-      'ex. A♭4 au lieu du registre de harpe 3A♭';
+  String get settingsShowScientificOctaveHint => 'ex. A♭4 au lieu de A♭';
 
   @override
   String get settingsOctaveNumberLabel => 'Numéro d\'octave';
@@ -111,22 +110,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pitchLightSharpLabel => 'Trop haut';
 
   @override
-  String get errorMicDeniedTitle => 'Accès au microphone refusé';
+  String get errorMicDeniedTitle => 'L\'accès au microphone est désactivé.';
 
   @override
   String get errorMicDeniedMsg =>
-      'Allez dans Réglages → Accordeur → Microphone et activez-le.';
+      'Appuyez sur « Ouvrir les réglages », activez « Micro », puis revenez et appuyez sur « Accorder ».';
 
   @override
   String get errorMicDeniedBtn => 'Ouvrir les réglages';
 
   @override
-  String get tapToDismiss => 'Appuyez pour fermer';
+  String get errorMicBusyTitle =>
+      'Une autre app ou un appel utilise le microphone.';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return 'Microphone indisponible : $message';
-  }
+  String get errorMicBusyMsg =>
+      'Terminez l\'appel ou fermez l\'app, puis appuyez sur « Réessayer ».';
+
+  @override
+  String get errorMicStartFailedTitle => 'Le microphone n\'a pas pu démarrer.';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      'Fermez les autres apps qui utilisent le microphone, puis appuyez sur « Réessayer ». Si le problème persiste, redémarrez Harpie.';
+
+  @override
+  String get errorMicRetryBtn => 'Réessayer';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -190,6 +199,26 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsFeedbackRowHint => 'Aidez-nous à améliorer Harpie';
+
+  @override
+  String get settingsShareUsageStats => 'Partager des statistiques anonymes';
+
+  @override
+  String get settingsShareUsageStatsHint =>
+      'Sans compte ni publicité. Nous aide à améliorer Harpie.';
+
+  @override
+  String get usageStatsNoticeTitle => 'Aidez-nous à améliorer Harpie';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      'Vos statistiques d\'usage nous montrent quelles fonctions vous servent et où l\'accordage coince, pour rendre Harpie meilleur pour tous les musiciens. Jamais votre son, ni compte, ni identifiant publicitaire. Vous pouvez les désactiver à tout moment dans les paramètres.';
+
+  @override
+  String get usageStatsNoticeKeepBtn => 'J\'accepte';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => 'Aller aux paramètres';
 
   @override
   String get feedbackTitle => 'Envoyer un commentaire';

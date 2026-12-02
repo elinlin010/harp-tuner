@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,11 @@ import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
 import '../providers/locale_provider.dart';
 import '../providers/tuner_provider.dart';
+import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
+import '../services/tuning_analytics.dart';
+import '../services/pitch_detection_service.dart' show MicErrorKind;
+import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/feedback_dialog.dart';
@@ -19,6 +24,7 @@ import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
 import '../widgets/string_visualizer.dart';
 import '../widgets/tuner_gauge.dart';
+import '../widgets/usage_stats_notice.dart';
 import '../widgets/wood_surface.dart';
 
 class TunerScreen extends ConsumerStatefulWidget {
@@ -42,6 +48,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   bool _troubleNudgeShown = false;
   static const _minSessionForNudge = Duration(seconds: 8);
 
+  // Usage analytics: tuning sessions, activation milestones, harp in use.
+  final _tuningAnalytics = TuningAnalytics();
+
   @override
   void initState() {
     super.initState();
@@ -54,8 +63,29 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // the first mic tap detects without the ~260 ms cold spawn. Post-frame so
     // the provider is fully built before we touch it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(tunerProvider.notifier).prewarmDetector();
+      if (!mounted) return;
+      ref.read(tunerProvider.notifier).prewarmDetector();
+      // Prefs usually finish loading after this, and the listener in build()
+      // catches it then; this covers them having loaded first.
+      if (ref.read(tunerProvider).usageStatsNoticeDue) {
+        _showUsageStatsNotice();
+      }
     });
+  }
+
+  // One-time "usage stats are on" notice. Marked seen as soon as it shows,
+  // so it never comes back, whatever the user does with it. "Go to Settings"
+  // opens the sheet at the switch, where the user decides.
+  bool _usageStatsNoticeOpen = false;
+  Future<void> _showUsageStatsNotice() async {
+    if (_usageStatsNoticeOpen) return;
+    _usageStatsNoticeOpen = true;
+    unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
+    final goToSettings = await showUsageStatsNotice(context);
+    _usageStatsNoticeOpen = false;
+    if (goToSettings == true && mounted) {
+      _showSettings(context, focus: SettingsSection.usageStats);
+    }
   }
 
   @override
@@ -225,12 +255,43 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     );
   }
 
+  // One alert at a time, all in the same card: icon for the problem, what
+  // happened, how to fix it, and a button that does the fix. Permission
+  // comes first: nothing else can work until it's granted.
+  Widget _micAlert(
+      TunerState tuner, AppLocalizations l10n, TunerThemeData theme) {
+    if (tuner.permissionDenied) {
+      return MicAlertBanner(
+        icon: Icons.mic_off_rounded,
+        title: l10n.errorMicDeniedTitle,
+        message: l10n.errorMicDeniedMsg,
+        actionLabel: l10n.errorMicDeniedBtn,
+        onAction: openAppSettings,
+        theme: theme,
+      );
+    }
+    final busy = tuner.micError == MicErrorKind.busy;
+    return MicAlertBanner(
+      // A call is the usual reason iOS/Android won't hand over the mic.
+      icon: busy ? Icons.phone_in_talk_rounded : Icons.warning_amber_rounded,
+      title: busy ? l10n.errorMicBusyTitle : l10n.errorMicStartFailedTitle,
+      message: busy ? l10n.errorMicBusyMsg : l10n.errorMicStartFailedMsg,
+      actionLabel: l10n.errorMicRetryBtn,
+      onAction: () => ref.read(tunerProvider.notifier).startListening(),
+      theme: theme,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tuner = ref.watch(tunerProvider);
     final theme = ref.watch(tunerThemeProvider);
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
+      _tuningAnalytics.observe(prev, next);
+      if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
+        _showUsageStatsNotice();
+      }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
       final harpChangedWhileListening = next.isListening &&
@@ -264,6 +325,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           _sessionStart != null &&
           DateTime.now().difference(_sessionStart!) >= _minSessionForNudge) {
         _troubleNudgeShown = true;
+        AnalyticsService.instance.log('feedback_prompt_shown');
         _showTroubleNudge(theme);
       }
     });
@@ -292,15 +354,18 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     // The note name shown on the gauge always matches the active string.
     final noteName = tuner.closestNoteName;
-    // Octave number for the gauge. With a harp: the string's harp register
-    // (as on the string rail) or, if the user chose it, its chromatic octave.
-    // With no instrument the note name already ends in its chromatic octave
-    // ("A4"), so nothing is passed.
+    // Octave number for the gauge. With a harp: none by default (the rail
+    // already names the string, e.g. 3A♭), or the string's chromatic octave
+    // when the user turned on Show scientific octave. With no instrument the
+    // note name already ends in its chromatic octave ("A4"), so nothing is
+    // passed.
     int? noteOctave;
-    for (final s in harpStrings) {
-      if (s.label == noteName) {
-        noteOctave = tuner.chromaticOctave ? s.octave : s.harpOctave;
-        break;
+    if (tuner.showScientificOctave) {
+      for (final s in harpStrings) {
+        if (s.label == noteName) {
+          noteOctave = s.octave;
+          break;
+        }
       }
     }
 
@@ -392,8 +457,6 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                   cents: tuner.cents,
                   noteName: noteName,
                   octave: noteOctave,
-                  octaveIsRegister:
-                      noteOctave != null && !tuner.chromaticOctave,
                   isListening: tuner.isListening,
                   isStale: tuner.isStale,
                   theme: theme,
@@ -427,26 +490,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                 ),
               ),
 
-              // ── Permission denied banner ───────────────────────────────────
-              if (tuner.permissionDenied) ...[
+              // ── Mic alert (permission off, mic busy, mic failed) ───────────
+              if (tuner.permissionDenied || tuner.micError != null) ...[
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: _PermissionBanner(theme: theme),
-                ),
-              ],
-
-              // ── Mic hardware/API error banner ──────────────────────────────
-              if (tuner.micError != null) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: _MicErrorBanner(
-                    message: tuner.micError!,
-                    onDismiss: () =>
-                        ref.read(tunerProvider.notifier).clearMicError(),
-                    theme: theme,
-                  ),
+                  child: _micAlert(tuner, AppLocalizations.of(context)!, theme),
                 ),
               ],
 
@@ -500,6 +549,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   final _instrumentKey = GlobalKey();
   final _a4Key = GlobalKey();
   final _stringCountKey = GlobalKey();
+  final _usageStatsKey = GlobalKey();
   SettingsSection? _pulseSection;
 
   @override
@@ -521,6 +571,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
         return _a4Key;
       case SettingsSection.stringCount:
         return _stringCountKey;
+      case SettingsSection.usageStats:
+        return _usageStatsKey;
     }
   }
 
@@ -708,15 +760,16 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             animDuration: animDuration,
           )),
           _hPad(_SheetSwitchRow(
-            label: l10n.settingsChromaticOctaveToggle,
-            subtitle: l10n.settingsChromaticOctaveHint,
-            // Only a choice with a harp. With no instrument there is no harp
-            // register: the gauge is always chromatic, so the locked switch
-            // shows on — like Always show flats, which shows on with a harp.
-            value: tuner.selectedHarp == null ? true : tuner.chromaticOctave,
+            label: l10n.settingsShowScientificOctaveToggle,
+            subtitle: l10n.settingsShowScientificOctaveHint,
+            // Only a choice with a harp (off by default). With no instrument
+            // the gauge always shows the scientific octave, so the locked
+            // switch shows on — like Always show flats, which shows on with a
+            // harp.
+            value: tuner.selectedHarp == null ? true : tuner.showScientificOctave,
             disabled: tuner.selectedHarp == null,
             onToggle: () =>
-                ref.read(tunerProvider.notifier).toggleChromaticOctave(),
+                ref.read(tunerProvider.notifier).toggleShowScientificOctave(),
             theme: theme,
             animDuration: animDuration,
           )),
@@ -792,6 +845,29 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                 showFeedbackDialog(navigator.context, FeedbackTrigger.settings);
               },
             )),
+            // Usage analytics shares the Firebase app, so it lives (and
+            // hides) with feedback.
+            // The first-launch notice's "Go to Settings" lands here.
+            _pulseWrap(
+              SettingsSection.usageStats,
+              theme,
+              _hPad(KeyedSubtree(
+                key: _usageStatsKey,
+                child: _SheetSwitchRow(
+                  label: l10n.settingsShareUsageStats,
+                  subtitle: l10n.settingsShareUsageStatsHint,
+                  value: tuner.shareUsageStats,
+                  onToggle: () =>
+                      ref.read(tunerProvider.notifier).toggleShareUsageStats(
+                            source: widget.focus == SettingsSection.usageStats
+                                ? UsageStatsOffSource.notice
+                                : UsageStatsOffSource.settings,
+                          ),
+                  theme: theme,
+                  animDuration: animDuration,
+                ),
+              )),
+            ),
           ],
           const SizedBox(height: 8),
           ],
@@ -1139,131 +1215,6 @@ class _ListenButton extends StatelessWidget {
 
 
 
-// ── Mic hardware/API error banner ─────────────────────────────────────────────
-
-class _MicErrorBanner extends StatelessWidget {
-  final String message;
-  final VoidCallback onDismiss;
-  final TunerThemeData theme;
-
-  const _MicErrorBanner({
-    required this.message,
-    required this.onDismiss,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      label: l10n.errorMicDeniedTitle,
-      button: true,
-      hint: l10n.tapToDismiss,
-      child: GestureDetector(
-      onTap: onDismiss,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: theme.sharp.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: theme.sharp.withValues(alpha: 0.35), width: 1),
-        ),
-        child: Builder(builder: (ctx) {
-          final l10n = AppLocalizations.of(ctx)!;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber_rounded,
-                      size: 20, color: theme.sharp),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.errorMicUnavailableMsg(message),
-                      style: theme.sans(16, color: theme.textPrimary),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.tapToDismiss,
-                style: theme.sans(16,
-                    weight: FontWeight.w600,
-                    color: theme.textSecondary),
-              ),
-            ],
-          );
-        }),
-      ),
-      ),    // GestureDetector
-    );      // Semantics
-  }
-}
-
-// ── Permission denied banner ──────────────────────────────────────────────────
-
-class _PermissionBanner extends StatelessWidget {
-  final TunerThemeData theme;
-
-  const _PermissionBanner({required this.theme});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: theme.sharp.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: theme.sharp.withValues(alpha: 0.35), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.mic_off_rounded, size: 20, color: theme.sharp),
-              const SizedBox(width: 10),
-              Text(
-                l10n.errorMicDeniedTitle,
-                style: theme.sans(16, weight: FontWeight.w700, color: theme.sharp),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.errorMicDeniedMsg,
-            style: theme.sans(16, color: theme.sharp.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => openAppSettings(),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: theme.sharp.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: theme.sharp.withValues(alpha: 0.45), width: 1),
-              ),
-              child: Text(
-                l10n.errorMicDeniedBtn,
-                textAlign: TextAlign.center,
-                style: theme.sans(16, weight: FontWeight.w700, color: theme.sharp),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // ── A4 calibration stepper ────────────────────────────────────────────────────
 

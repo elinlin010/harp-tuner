@@ -9,40 +9,40 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get tunerTitle => '調音器';
+  String get tunerTitle => '调音器';
 
   @override
-  String get settingsTitle => '設定';
+  String get settingsTitle => '设置';
 
   @override
-  String get settingsInstrumentLabel => '樂器';
+  String get settingsInstrumentLabel => '乐器';
 
   @override
-  String get settingsInstrumentNone => '無';
+  String get settingsInstrumentNone => '无';
 
   @override
   String get settingsNoteDisplayLabel => '音符';
 
   @override
-  String get settingsAlwaysShowFlatsToggle => '♭  一律顯示降號';
+  String get settingsAlwaysShowFlatsToggle => '♭  一律显示降号';
 
   @override
   String get settingsAlwaysShowFlatsHint => '例：B♭ 而非 A♯';
 
   @override
-  String get settingsChromaticOctaveToggle => '科學音高八度編號';
+  String get settingsShowScientificOctaveToggle => '显示科学音高八度';
 
   @override
-  String get settingsChromaticOctaveHint => '例：A♭4 而非豎琴音區 3A♭';
+  String get settingsShowScientificOctaveHint => '例：A♭4 而非 A♭';
 
   @override
   String get settingsOctaveNumberLabel => '八度音';
 
   @override
-  String get settingsA4CalibLabel => 'A4 基準音';
+  String get settingsA4CalibLabel => 'A4 基准音';
 
   @override
-  String get settingsA4CalibStandard => '重置為 440 Hz';
+  String get settingsA4CalibStandard => '重置为 440 Hz';
 
   @override
   String get harpTypeLapHarp => '膝琴';
@@ -51,13 +51,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get harpTypeLapHarpSubtitle => '15 弦 · C4–C6';
 
   @override
-  String get harpTypeLeverHarp => '撥鍵豎琴';
+  String get harpTypeLeverHarp => '拨键竖琴';
 
   @override
-  String get harpTypeLeverHarpSubtitle => '34 弦 · A♭1–F6 · 降E大調';
+  String get harpTypeLeverHarpSubtitle => '34 弦 · A♭1–F6 · 降E大调';
 
   @override
-  String get harpTypePedalHarp => '踏板豎琴';
+  String get harpTypePedalHarp => '踏板竖琴';
 
   @override
   String get harpTypePedalHarpSubtitle => '47 弦 · 7C♭–0G♭ · 降音位';
@@ -66,63 +66,71 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDarkModeToggle => '深色模式';
 
   @override
-  String get settingsThemeLabel => '主題';
+  String get settingsThemeLabel => '主题';
 
   @override
-  String get settingsLanguageLabel => '語言';
+  String get settingsLanguageLabel => '语言';
 
   @override
-  String get selectYourInstrument => '選擇樂器';
+  String get selectYourInstrument => '选择乐器';
 
   @override
-  String get tunerStartBtn => '開始調音';
+  String get tunerStartBtn => '开始调音';
 
   @override
   String get tunerStopBtn => '停止';
 
   @override
-  String get gaugeListeningMsg => '正在聆聽音符…';
+  String get gaugeListeningMsg => '正在聆听音符…';
 
   @override
-  String get gaugeTapToBeginMsg => '點擊以開始調音';
+  String get gaugeTapToBeginMsg => '点击以开始调音';
 
   @override
-  String get gaugeStaleSemantics => '讀數已逾時 — 請演奏音符';
+  String get gaugeStaleSemantics => '读数已超时 — 请演奏音符';
 
   @override
-  String get modeAuto => '自動';
+  String get modeAuto => '自动';
 
   @override
-  String get modeReference => '參照';
+  String get modeReference => '参照';
 
   @override
-  String get referenceTapHint => '點擊琴弦以聆聽並調音';
+  String get referenceTapHint => '点击琴弦以聆听并调音';
 
   @override
   String get pitchLightFlatLabel => '偏低';
 
   @override
-  String get pitchLightInTuneLabel => '準確';
+  String get pitchLightInTuneLabel => '准确';
 
   @override
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麥克風存取被拒';
+  String get errorMicDeniedTitle => '麦克风访问权限已关闭。';
 
   @override
-  String get errorMicDeniedMsg => '請前往「設定」→「調音器」→「麥克風」並開啟權限。';
+  String get errorMicDeniedMsg => '点「打开设置」，开启「麦克风」，再回来点「开始调音」。';
 
   @override
-  String get errorMicDeniedBtn => '開啟設定';
+  String get errorMicDeniedBtn => '打开设置';
 
   @override
-  String get tapToDismiss => '點擊關閉';
+  String get errorMicBusyTitle => '其他 App 或通话正在使用麦克风。';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麥克風無法使用：$message';
-  }
+  String get errorMicBusyMsg => '请结束通话或关闭该 App，再点「重试」。';
+
+  @override
+  String get errorMicStartFailedTitle => '无法启动麦克风。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '请关闭其他使用麦克风的 App，再点「重试」。若问题持续发生，请重新启动 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重试';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -130,11 +138,11 @@ class AppLocalizationsZh extends AppLocalizations {
     String bottomNote,
     String topNote,
   ) {
-    return '$count 弦 · $bottomNote–$topNote · 降E大調';
+    return '$count 弦 · $bottomNote–$topNote · 降E大调';
   }
 
   @override
-  String get settingsLeverStringCountLabel => '弦數';
+  String get settingsLeverStringCountLabel => '弦数';
 
   @override
   String get settingsLeverLowestLabel => '最低音弦';
@@ -151,31 +159,31 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsShowReminderToggle => '調音提醒';
+  String get settingsShowReminderToggle => '调音提醒';
 
   @override
-  String get settingsShowReminderToggleHint => '提醒把所有踏板/撥鍵調至 ♭ 位';
+  String get settingsShowReminderToggleHint => '提醒把所有踏板/拨键调至 ♭ 位';
 
   @override
-  String get reminderPedalSnack => '調音前把踏板放至 ♭ 位。';
+  String get reminderPedalSnack => '调音前把踏板放至 ♭ 位。';
 
   @override
-  String get reminderLeverSnack => '調音前把所有撥鍵放下。';
+  String get reminderLeverSnack => '调音前把所有拨键放下。';
 
   @override
   String get reminderDismissBtn => 'OK';
 
   @override
-  String get settingsDisplayLabelInstrument => '豎琴';
+  String get settingsDisplayLabelInstrument => '竖琴';
 
   @override
   String get settingsDisplayLabelA4 => 'A4';
 
   @override
-  String get settingsDisplayLabelStrings => '弦數';
+  String get settingsDisplayLabelStrings => '弦数';
 
   @override
-  String get settingsDisplayHarpLever => '撥鍵';
+  String get settingsDisplayHarpLever => '拨键';
 
   @override
   String get settingsDisplayHarpPedal => '踏板';
@@ -185,6 +193,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsFeedbackRowHint => '帮助我们改进 Harpie';
+
+  @override
+  String get settingsShareUsageStats => '分享匿名使用统计';
+
+  @override
+  String get settingsShareUsageStatsHint => '无需账号，无广告。帮助我们改进 Harpie。';
+
+  @override
+  String get usageStatsNoticeTitle => '一起让 Harpie 更好';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      '分享使用统计能让我们知道大家常用哪些功能、调音时在哪里卡住，帮我们为每位音乐人把 Harpie 做得更好。绝不包含你的声音，无需账号，不含广告标识符。随时可在「设置」中关闭。';
+
+  @override
+  String get usageStatsNoticeKeepBtn => '同意';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => '前往设置';
 
   @override
   String get feedbackTitle => '发送反馈';
@@ -252,10 +279,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsAlwaysShowFlatsHint => '例：B♭ 而非 A♯';
 
   @override
-  String get settingsChromaticOctaveToggle => '科學音高八度編號';
+  String get settingsShowScientificOctaveToggle => '顯示科學音高八度';
 
   @override
-  String get settingsChromaticOctaveHint => '例：A♭4 而非豎琴音區 3A♭';
+  String get settingsShowScientificOctaveHint => '例：A♭4 而非 A♭';
 
   @override
   String get settingsOctaveNumberLabel => '八度音';
@@ -330,21 +357,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pitchLightSharpLabel => '偏高';
 
   @override
-  String get errorMicDeniedTitle => '麥克風存取被拒';
+  String get errorMicDeniedTitle => '麥克風存取已關閉。';
 
   @override
-  String get errorMicDeniedMsg => '請前往「設定」→「調音器」→「麥克風」並開啟權限。';
+  String get errorMicDeniedMsg => '點「開啟設定」，開啟「麥克風」，再回來點「開始調音」。';
 
   @override
   String get errorMicDeniedBtn => '開啟設定';
 
   @override
-  String get tapToDismiss => '點擊關閉';
+  String get errorMicBusyTitle => '其他 App 或通話正在使用麥克風。';
 
   @override
-  String errorMicUnavailableMsg(String message) {
-    return '麥克風無法使用：$message';
-  }
+  String get errorMicBusyMsg => '請結束通話或關閉該 App，再點「重試」。';
+
+  @override
+  String get errorMicStartFailedTitle => '無法啟動麥克風。';
+
+  @override
+  String get errorMicStartFailedMsg =>
+      '請關閉其他使用麥克風的 App，再點「重試」。若問題持續發生，請重新啟動 Harpie。';
+
+  @override
+  String get errorMicRetryBtn => '重試';
 
   @override
   String harpTypeLeverHarpSubtitleFmt(
@@ -407,6 +442,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsFeedbackRowHint => '協助我們改進 Harpie';
+
+  @override
+  String get settingsShareUsageStats => '分享匿名使用統計';
+
+  @override
+  String get settingsShareUsageStatsHint => '無需帳號，無廣告。協助我們改進 Harpie。';
+
+  @override
+  String get usageStatsNoticeTitle => '一起讓 Harpie 更好';
+
+  @override
+  String get usageStatsNoticeMsg =>
+      '分享使用統計能讓我們知道大家常用哪些功能、調音時在哪裡卡住，幫我們為每位音樂人把 Harpie 做得更好。絕不包含你的聲音，無需帳號，不含廣告識別碼。隨時可在「設定」中關閉。';
+
+  @override
+  String get usageStatsNoticeKeepBtn => '同意';
+
+  @override
+  String get usageStatsNoticeSettingsBtn => '前往設定';
 
   @override
   String get feedbackTitle => '傳送意見';

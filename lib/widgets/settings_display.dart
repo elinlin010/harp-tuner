@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import 'wood_surface.dart';
 
-enum SettingsSection { instrument, a4, stringCount }
+enum SettingsSection { instrument, a4, stringCount, usageStats }
 
 class SettingsDisplay extends ConsumerWidget {
   final ValueChanged<SettingsSection> onTap;

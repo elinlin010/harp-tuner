@@ -1,0 +1,169 @@
+# Weekly growth dashboard — setup
+
+How the numbers get from the stores and Firebase to the dashboard, and the
+one-time setup each piece needs.
+
+```
+Firebase Analytics (app events)  ─┐
+App Store Connect API             ├─► .github/workflows/metrics.yml ─► private repo   ─► scheduled task ─► dashboard
+Google Play (bulk reports, API)   │    (tool/metrics/fetch.mjs)        harpie-metrics     (Claude, weekly)   (claude.ai)
+Firestore in-app feedback        ─┘
+```
+
+- **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
+  API only keeps 7 days of them).
+- **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
+  Wednesday leaves time for Apple's and Play's daily reports to arrive.
+- **Wednesday ~10:17 UTC:** a Claude scheduled task reads the private repo,
+  writes the findings and feedback themes, and updates the dashboard.
+
+**Why a private repo:** this repo is public, and so are its Actions logs and
+artifacts. Download counts and users' feedback must not land here. The
+script prints only one status line per source, never a number or a message.
+
+## 1. Private metrics repo
+
+1. Create a **private** repo `elinlin010/harpie-metrics` with a README (an
+   empty repo can't be checked out). Another name works if you set the
+   Actions variable `METRICS_REPO` to it.
+2. Make a deploy key:
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C harpie-metrics -f harpie-metrics-key
+   ```
+3. In **harpie-metrics** → Settings → Deploy keys → Add: paste
+   `harpie-metrics-key.pub`, tick **Allow write access**.
+4. In **harp-tuner** → Settings → Secrets and variables → Actions → New
+   secret `METRICS_REPO_DEPLOY_KEY`: paste `harpie-metrics-key` (the private
+   half). Then delete both files.
+
+## 2. App Store Connect
+
+Apple's analytics reports need an **Admin** key (only Admin may create the
+ongoing report request), and the sales report needs Admin, Finance or Sales.
+The release key is App Manager, so the workflow takes a separate key when it
+exists and falls back to the release key otherwise (reviews only).
+
+1. App Store Connect → Users and Access → Integrations → App Store Connect
+   API → Team Keys → **+**. Name `Harpie metrics`, Access **Admin**.
+   Download the `.p8` (only once).
+2. harp-tuner → Settings → Secrets and variables → Actions:
+   - secret `METRICS_ASC_KEY_ID`: the new key's Key ID
+   - secret `METRICS_ASC_KEY_P8_BASE64`: `base64 -i AuthKey_<KEYID>.p8 | pbcopy`
+   - secret `METRICS_ASC_ISSUER_ID`: the Issuer ID shown above the Team Keys
+     list (the same for every key). The release workflow's copy lives in the
+     `production` environment, which the Metrics job can't read.
+3. Variable `ASC_VENDOR_NUMBER` (Payments and Financial Reports, top left):
+   complete download counts from the sales report. Without it, iOS downloads
+   come from analytics, which only counts users who share analytics.
+
+Apple delivers the first daily analytics reports 1–2 days after the first
+run creates the report request.
+
+## 3. Google Play
+
+Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
+
+1. Play Console → Users and permissions → the service account → Account
+   permissions: tick **View app information and download bulk reports**.
+2. Play Console → Download reports → Statistics → **Copy Cloud Storage URI**
+   (`gs://pubsite_prod_rev_…`). Set it as the Actions **variable**
+   `PLAY_REPORTS_BUCKET`.
+3. Enable the **Google Play Developer Reporting API** in the service
+   account's Google Cloud project (for crash and ANR rates).
+
+## 4. Firebase (Firestore feedback + Analytics)
+
+1. Firebase console → Project settings → Integrations → **Google
+   Analytics**: link it if it isn't. Note the GA4 **property ID** (Analytics →
+   Admin → Property details) and set it as the Actions **variable**
+   `GA4_PROPERTY_ID`.
+2. Google Cloud console (project `harpie-app`) → IAM → Service accounts →
+   create `metrics-reader`, role **Cloud Datastore Viewer**. Keys → Add key →
+   JSON. Save the whole file as the secret `FIREBASE_SERVICE_ACCOUNT_JSON`.
+3. Enable the **Google Analytics Data API** in the same project.
+4. Analytics → Admin → Property access management → add the service
+   account's email as **Viewer**.
+5. Analytics → Admin → Custom definitions → create these **event-scoped
+   custom dimensions** (the tuning-outcome chart needs them):
+   `harp`, `mode`, `outcome` (event parameter = same name). Optional:
+   user-scoped `harp`, `lever_strings`.
+
+## 5. App store privacy answers (before the release with analytics)
+
+Firebase Analytics ships in the app from this change. Both store forms must
+say so before that version is submitted.
+
+- **App Store Connect → App Privacy:** add **Usage Data → Product
+  Interaction** and **Identifiers → Device ID**, both *Analytics*, *not
+  linked to the user*, *not used for tracking*. Also **Diagnostics → Crash
+  Data** for Crashlytics: *App Functionality*, not linked, not used for
+  tracking. `ios/Runner/PrivacyInfo.xcprivacy` already declares all three.
+- **Google Play → Data safety:** add **App activity → App interactions** and
+  **Device or other IDs**, *collected*, *not shared*, purpose *Analytics*,
+  optional (users can turn it off). For Crashlytics: **App info and
+  performance → Crash logs**, *collected*, *not shared*, purpose *App
+  functionality*. Play Console → App content →
+  **Advertising ID**: "No" — the app removes the `AD_ID` permission.
+- **EU (GDPR / ePrivacy):** analytics is on by default with an opt-out
+  switch in settings. Strict readings of EU rules want opt-in consent before
+  any analytics storage. If you want that for EU users, add a first-launch
+  consent prompt for EEA locales.
+
+## 6. Test it
+
+1. Actions → **Metrics** → Run workflow (leave *week* empty). The log
+   shows one `ok` / `failed` line per source; the details are in
+   `harpie-metrics/weeks/<week>/status.json`.
+2. Firebase Analytics numbers start only once a build with analytics is
+   installed by users; until then those sources report zeros.
+
+## Backfill older weeks
+
+Actions → Metrics → Run workflow with **backfill_weeks** (e.g. `12`) also
+collects that many weeks before the report week, oldest first. Older weeks
+get what the stores keep history for: iOS downloads (sales report), Android
+installs, store traffic and ratings (Play exports), and in-app feedback. They
+get no App Store analytics (only from the report request onward), no reviews
+(Play's API keeps 7 days), no iOS rating (the lookup only knows today's) and
+no usage analytics before the release that added it. A backfill never moves
+`latest.json` back, so the weekly report is unaffected.
+
+**iOS page views for past weeks:** tick **asc_snapshot** on a manual run. The
+first run asks Apple for a one-time history snapshot; Apple prepares it within
+a day or two, and running again with the box ticked fills page views,
+impressions, traffic sources, deletions, sessions and crashes into the iOS
+weeks already collected (it never replaces sales-report downloads). Status:
+`snapshot-status.json` in the metrics repo.
+
+## Revenue (paid upfront)
+
+The dashboard's Revenue section reads net revenue, paid downloads, refunds and the average price paid.
+Both stores report these in the files the workflow already reads:
+
+- **App Store:** the weekly sales report (`ASC_VENDOR_NUMBER`): Developer Proceeds per unit, Customer Price, refunds as negative units.
+- **Google Play:** the monthly `sales/` and `earnings/` zip exports in the reports bucket. These need one more
+  permission on the service account: Play Console → Users and permissions → the service account → Account
+  permissions → **View financial data, orders, and cancellation survey responses** → Apply. Without it the
+  rest of Play still works, Android revenue stays empty and `status.json` says why.
+
+Amounts are converted to US dollars at the week's last day: the ECB's rate (Frankfurter), then, for currencies the ECB
+doesn't publish (TWD, AED, ...), a daily open dataset (jsDelivr / currency-api). A week with no rate stays empty, never guessed.
+Weeks collected before this was added have no revenue fields; re-run the backfill (`backfill_weeks`) to fill them.
+
+## What the app logs
+
+See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
+`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune},
+`first_pitch` and `first_in_tune` (once per install), `mic_denied`,
+`reference_tone`, `feedback_prompt_shown`, `feedback_sent`. Plus Firebase's
+own `first_open`, `session_start`, `app_remove` (Android). No advertising ID,
+no account, no free text.
+
+Opt-outs are not an Analytics event: once collection stops the SDK may drop
+its last event. Turning "Share usage stats" off writes one Firestore document
+to `usage_stats_off` {source: `notice` | `settings`, platform, appVersion,
+createdAt}, with no user, install or device ID. `fetch.mjs` counts them per
+week as `stats_opt_outs` and `stats_opt_outs_notice` (turned off from the
+first-launch notice). The collection's create rule is in `firestore.rules`;
+deploy it once with `firebase deploy --only firestore:rules`, or writes are
+refused.

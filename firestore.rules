@@ -8,5 +8,19 @@ service cloud.firestore {
                     && request.resource.data.message.size() <= 2000;
       allow read, update, delete: if false;
     }
+    // One record each time someone turns "Share usage stats" off (the
+    // analytics SDK may drop its own last event once collection stops).
+    // Create-only, exactly these fields, no IDs; the console and the weekly
+    // metrics job are the only readers.
+    match /usage_stats_off/{doc} {
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['source', 'platform', 'appVersion', 'createdAt'])
+                    && request.resource.data.source in ['notice', 'settings']
+                    && request.resource.data.platform in ['ios', 'android', 'other']
+                    && request.resource.data.appVersion is string
+                    && request.resource.data.appVersion.size() <= 32
+                    && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
   }
 }

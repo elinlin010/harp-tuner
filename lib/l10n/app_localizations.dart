@@ -147,17 +147,17 @@ abstract class AppLocalizations {
   /// **'e.g. B♭ instead of A♯'**
   String get settingsAlwaysShowFlatsHint;
 
-  /// No description provided for @settingsChromaticOctaveToggle.
+  /// No description provided for @settingsShowScientificOctaveToggle.
   ///
   /// In en, this message translates to:
-  /// **'Scientific octave numbers'**
-  String get settingsChromaticOctaveToggle;
+  /// **'Show scientific octave'**
+  String get settingsShowScientificOctaveToggle;
 
-  /// No description provided for @settingsChromaticOctaveHint.
+  /// No description provided for @settingsShowScientificOctaveHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. A♭4 instead of the harp register 3A♭'**
-  String get settingsChromaticOctaveHint;
+  /// **'e.g. A♭4 instead of A♭'**
+  String get settingsShowScientificOctaveHint;
 
   /// No description provided for @settingsOctaveNumberLabel.
   ///
@@ -306,13 +306,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorMicDeniedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Microphone access denied'**
+  /// **'Microphone access is off.'**
   String get errorMicDeniedTitle;
 
   /// No description provided for @errorMicDeniedMsg.
   ///
   /// In en, this message translates to:
-  /// **'Go to Settings → Tuner → Microphone and turn it on.'**
+  /// **'Tap Open Settings, turn on Microphone, then come back and tap Start Tuning.'**
   String get errorMicDeniedMsg;
 
   /// No description provided for @errorMicDeniedBtn.
@@ -321,17 +321,35 @@ abstract class AppLocalizations {
   /// **'Open Settings'**
   String get errorMicDeniedBtn;
 
-  /// No description provided for @tapToDismiss.
+  /// No description provided for @errorMicBusyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Tap to dismiss'**
-  String get tapToDismiss;
+  /// **'Another app or a call is using the microphone.'**
+  String get errorMicBusyTitle;
 
-  /// No description provided for @errorMicUnavailableMsg.
+  /// No description provided for @errorMicBusyMsg.
   ///
   /// In en, this message translates to:
-  /// **'Microphone unavailable: {message}'**
-  String errorMicUnavailableMsg(String message);
+  /// **'End the call or close the app, then tap Try Again.'**
+  String get errorMicBusyMsg;
+
+  /// No description provided for @errorMicStartFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone couldn\'t start.'**
+  String get errorMicStartFailedTitle;
+
+  /// No description provided for @errorMicStartFailedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps that use the microphone, then tap Try Again. If it keeps happening, restart Harpie.'**
+  String get errorMicStartFailedMsg;
+
+  /// No description provided for @errorMicRetryBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get errorMicRetryBtn;
 
   /// No description provided for @harpTypeLeverHarpSubtitleFmt.
   ///
@@ -444,6 +462,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Help us improve Harpie'**
   String get settingsFeedbackRowHint;
+
+  /// Settings switch: send anonymous usage analytics (Firebase Analytics).
+  ///
+  /// In en, this message translates to:
+  /// **'Share anonymous usage stats'**
+  String get settingsShareUsageStats;
+
+  /// No description provided for @settingsShareUsageStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No account, no ads. Helps us improve Harpie.'**
+  String get settingsShareUsageStatsHint;
+
+  /// Title of the one-time first-launch dialog asking users to keep usage stats (Firebase Analytics) on.
+  ///
+  /// In en, this message translates to:
+  /// **'Help us make Harpie better'**
+  String get usageStatsNoticeTitle;
+
+  /// Body of the first-launch usage stats dialog: why sharing helps, what is never shared, where to turn it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing usage stats shows us which features you use and where tuning gets tricky, so we can make Harpie better for every musician. Never your audio, no account, no advertising ID. You can turn it off anytime in Settings.'**
+  String get usageStatsNoticeMsg;
+
+  /// Main dialog button: the user agrees to share usage stats and closes the dialog. Never say keep/on: it would reveal the default.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get usageStatsNoticeKeepBtn;
+
+  /// Dialog button: open Settings at the usage stats switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Settings'**
+  String get usageStatsNoticeSettingsBtn;
 
   /// No description provided for @feedbackTitle.
   ///
