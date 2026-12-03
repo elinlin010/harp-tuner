@@ -132,6 +132,9 @@ paste keys, certificates or passwords into the chat.
    dart tool/release/check_release_notes.dart
    ```
    ```bash
+   dart tool/release/check_store_listing.dart
+   ```
+   ```bash
    flutter analyze
    ```
    ```bash

@@ -151,6 +151,8 @@ jobs:
           cache: true
       - name: Check store release notes
         run: dart tool/release/check_release_notes.dart "${{ steps.version.outputs.build }}"
+      - name: Check store listing
+        run: dart tool/release/check_store_listing.dart
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
