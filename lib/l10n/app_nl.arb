@@ -1,0 +1,102 @@
+{
+  "@@locale": "nl",
+  "tunerTitle": "STEMAPPARAAT",
+  "settingsTitle": "Instellingen",
+  "settingsInstrumentLabel": "Instrument",
+  "settingsInstrumentNone": "Geen",
+  "settingsNoteDisplayLabel": "Noot",
+  "settingsAlwaysShowFlatsToggle": "♭  Altijd mollen tonen",
+  "settingsAlwaysShowFlatsHint": "bijv. B♭ in plaats van A♯",
+  "settingsShowScientificOctaveToggle": "Wetenschappelijk octaaf tonen",
+  "settingsShowScientificOctaveHint": "bijv. A♭4 in plaats van A♭",
+  "settingsOctaveNumberLabel": "Octaafnummer",
+  "settingsA4CalibLabel": "A4-referentie",
+  "settingsA4CalibStandard": "Terug naar 440 Hz",
+  "harpTypeLapHarp": "Schootharp",
+  "harpTypeLapHarpSubtitle": "15 snaren · C4–C6",
+  "harpTypeLeverHarp": "Hendelharp",
+  "harpTypeLeverHarpSubtitle": "34 snaren · A♭1–F6 · Es gr.",
+  "harpTypePedalHarp": "Pedaalharp",
+  "harpTypePedalHarpSubtitle": "47 snaren · 7C♭–0G♭ · alle mol",
+  "settingsDarkModeToggle": "Donkere modus",
+  "settingsThemeLabel": "Thema",
+  "settingsLanguageLabel": "Taal",
+  "selectYourInstrument": "Kies je instrument",
+  "tunerStartBtn": "Stemmen",
+  "tunerStopBtn": "Stop",
+  "gaugeListeningMsg": "Luistert naar een noot…",
+  "gaugeTapToBeginMsg": "Tik op Stemmen om te beginnen",
+  "gaugeStaleSemantics": "Meting verouderd — speel een noot",
+  "modeAuto": "Auto",
+  "modeReference": "Referentie",
+  "referenceTapHint": "Tik op een snaar om hem te horen en te stemmen",
+  "pitchLightFlatLabel": "Te laag",
+  "pitchLightInTuneLabel": "Zuiver",
+  "pitchLightSharpLabel": "Te hoog",
+  "errorMicDeniedTitle": "Microfoontoegang staat uit.",
+  "errorMicDeniedMsg": "Tik op Open Instellingen, zet Microfoon aan, kom terug en tik op Stemmen.",
+  "errorMicDeniedBtn": "Open Instellingen",
+  "errorMicBusyTitle": "Een andere app of een gesprek gebruikt de microfoon.",
+  "errorMicBusyMsg": "Beëindig het gesprek of sluit de app en tik op Opnieuw.",
+  "errorMicStartFailedTitle": "De microfoon kon niet starten.",
+  "errorMicStartFailedMsg": "Sluit andere apps die de microfoon gebruiken en tik op Opnieuw. Blijft het gebeuren, herstart Harpie dan.",
+  "errorMicRetryBtn": "Opnieuw",
+  "harpTypeLeverHarpSubtitleFmt": "{count} snaren · {bottomNote}–{topNote} · Es gr.",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "Aantal snaren",
+  "settingsLeverLowestLabel": "Laagste snaar",
+  "settingsLeverHighestLabel": "Hoogste snaar",
+  "settingsLeverRangeLabel": "Bereik",
+  "settingsLeverStringCountValue": "{count} snaren",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "Stemherinnering",
+  "settingsShowReminderToggleHint": "Herinnering om alle pedalen/hendels op mol te zetten",
+  "reminderPedalSnack": "Zet alle pedalen op mol voor het stemmen",
+  "reminderLeverSnack": "Zet alle hendels los voor het stemmen",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Je volume staat uit. Zet het harder om de snaar te horen.",
+  "settingsDisplayLabelInstrument": "HARP",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "SNAREN",
+  "settingsDisplayHarpLever": "Hendel",
+  "settingsDisplayHarpPedal": "Pedaal",
+  "settingsFeedbackRow": "Feedback sturen",
+  "settingsFeedbackRowHint": "Help ons Harpie te verbeteren",
+  "settingsShareUsageStats": "Anonieme gebruiksstatistieken delen",
+  "settingsShareUsageStatsHint": "Geen account, geen advertenties. Helpt ons Harpie te verbeteren.",
+  "usageStatsNoticeTitle": "Help ons Harpie beter te maken",
+  "usageStatsNoticeMsg": "Gebruiksstatistieken laten ons zien welke functies je gebruikt en waar het stemmen lastig wordt, zodat we Harpie beter kunnen maken voor elke muzikant. Nooit je audio, geen account, geen advertentie-ID. Je kunt het altijd uitzetten in Instellingen.",
+  "usageStatsNoticeKeepBtn": "Akkoord",
+  "usageStatsNoticeSettingsBtn": "Naar Instellingen",
+  "feedbackTitle": "Feedback sturen",
+  "feedbackHint": "Wat werkt er? Wat niet?",
+  "feedbackSendBtn": "Versturen",
+  "feedbackCancelBtn": "Annuleren",
+  "feedbackThanks": "Bedankt — we lezen elk bericht.",
+  "feedbackError": "Versturen mislukt. Probeer het opnieuw.",
+  "feedbackTroubleTitle": "Moeite met stemmen?",
+  "feedbackTroubleBtn": "Laat het weten",
+  "feedbackRatingQuestion": "Hoe bevalt Harpie?",
+  "feedbackRatingLoveIt": "Geweldig",
+  "feedbackRatingFine": "Prima",
+  "feedbackRatingNeedsWork": "Kan beter",
+  "feedbackRatingFrustrating": "Frustrerend"
+}
