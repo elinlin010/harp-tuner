@@ -48,7 +48,12 @@ import AVFoundation
     audioChannel.setMethodCallHandler { call, result in
       switch call.method {
       case "getVolume":
-        result(Double(AVAudioSession.sharedInstance().outputVolume))
+        // outputVolume can be stale while the session is inactive (reference
+        // mode with the mic off). The tap is about to play a tone, which
+        // activates the session anyway; activating first gives a fresh value.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(true)
+        result(Double(session.outputVolume))
       default:
         result(FlutterMethodNotImplemented)
       }

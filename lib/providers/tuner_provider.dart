@@ -478,6 +478,10 @@ class TunerNotifier extends Notifier<TunerState> {
 
   // ── Reference tone playback ────────────────────────────────────────────────
 
+  /// Whether the device's media volume is at zero, so a reference tone would
+  /// be silent. The screen asks on each string tap and warns the user.
+  Future<bool> isOutputMuted() => _audioOutput.isMuted();
+
   /// Tap a string in reference mode: play its tone and pin it as the tuning
   /// target.
   ///
@@ -485,10 +489,6 @@ class TunerNotifier extends Notifier<TunerState> {
   /// both are active simultaneously — output ends up on the earpiece instead
   /// of the speaker. To work around this we pause the mic for the duration of
   /// the tone (2 s) and restart it automatically afterward.
-  /// Whether the device's media volume is at zero, so a reference tone would
-  /// be silent. The screen asks on each string tap and warns the user.
-  Future<bool> isOutputMuted() => _audioOutput.isMuted();
-
   Future<void> playReferenceString(HarpStringModel string) async {
     // Cancel any pending mic-restart from a previous tap.
     _micRestartTimer?.cancel();

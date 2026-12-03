@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -214,8 +216,11 @@ class _VolumeNotifier extends _NoOpPlayNotifier {
     await super.playReferenceString(string);
   }
 
+  /// When set, the volume check waits on it (a slow platform call).
+  Completer<bool>? pending;
+
   @override
-  Future<bool> isOutputMuted() async => muted;
+  Future<bool> isOutputMuted() => pending?.future ?? Future.value(muted);
 }
 
 /// Pumps one frame to allow async prefs load to complete.
@@ -1443,6 +1448,14 @@ void main() {
   group('TunerScreen — volume-off alert', () {
     const msg = 'Your volume is off. Turn it up to hear the string.';
 
+    // Each snackbar transition (exit, next entry, timer start) needs its own
+    // frame, so advance in short steps rather than one long pump.
+    Future<void> settleSnacks(WidgetTester tester) async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
     Future<void> tapString(WidgetTester tester) async {
       final tiles = find.descendant(
         of: find.byType(StringVisualizer),
@@ -1450,7 +1463,7 @@ void main() {
       );
       await tester.tap(tiles.first, warnIfMissed: false);
       await tester.pump(); // isOutputMuted resolves, snackbar inserted
-      await tester.pump(const Duration(milliseconds: 750)); // slide in
+      await settleSnacks(tester); // any old snackbar out, alert in
     }
 
     Future<_VolumeNotifier> pumpScreen(WidgetTester tester,
@@ -1522,6 +1535,57 @@ void main() {
       await tester.pump(const Duration(milliseconds: 750));
       expect(find.text(msg), findsNothing);
       expect(n.plays, 0);
+    });
+  
+    testWidgets('left reference mode before the check returned: no alert',
+        (tester) async {
+      final n = await pumpScreen(tester, muted: true);
+      n.pending = Completer<bool>();
+      await tapString(tester);
+      n.setStateForTest(n.state.copyWith(tunerMode: TunerMode.auto));
+      n.pending!.complete(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 750));
+      expect(find.text(msg), findsNothing);
+    });
+
+    group('with the tuning reminder up', () {
+      const reminder = 'Disengage all levers before tuning';
+
+      Future<_VolumeNotifier> listening(WidgetTester tester) async {
+        final n = await pumpScreen(tester, muted: true);
+        n.setStateForTest(n.state.copyWith(isListening: true));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 750));
+        expect(find.text(reminder), findsOneWidget);
+        return n;
+      }
+
+      testWidgets('the alert replaces it, then the reminder comes back',
+          (tester) async {
+        await listening(tester);
+        await tapString(tester);
+        expect(find.text(msg), findsOneWidget);
+        expect(find.text(reminder), findsNothing);
+
+        await tester.pump(const Duration(seconds: 4)); // alert times out
+        await settleSnacks(tester); // alert out → closed → reminder back in
+        expect(find.text(msg), findsNothing);
+        expect(find.text(reminder), findsOneWidget);
+      });
+
+      testWidgets('not brought back once listening stopped', (tester) async {
+        final n = await listening(tester);
+        await tapString(tester);
+        n.setStateForTest(n.state.copyWith(isListening: false));
+        await tester.pump();
+        // Stopping hides only the reminder, so the volume alert stays up.
+        expect(find.text(msg), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 750));
+        expect(find.text(reminder), findsNothing);
+      });
     });
   });
 }

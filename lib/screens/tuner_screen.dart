@@ -114,6 +114,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     super.dispose();
   }
 
+  // True while the tuning reminder is on screen. Other snackbars replace it
+  // (hideCurrentSnackBar), so code that hides "the reminder" checks this first
+  // instead of closing whatever snackbar happens to be current.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _reminder;
+  bool get _reminderShowing => _reminder != null;
+
   void _showTuningReminderSnackBar(HarpType harp, TunerThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -128,7 +134,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final contentColor = _snackContentColor(theme);
     final okColor = light ? theme.bg.withValues(alpha: 0.75) : theme.inTune;
 
-    messenger.showSnackBar(
+    final reminder = messenger.showSnackBar(
       _floatingSnackBar(
         theme,
         dismissDirection: DismissDirection.none,
@@ -156,6 +162,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         ),
       ),
     );
+    _reminder = reminder;
+    // A replaced reminder closes after its successor shows: only clear the
+    // field if it still points at this one.
+    reminder.closed.then((_) {
+      if (identical(_reminder, reminder)) _reminder = null;
+    });
   }
 
   // One look for every floating snackbar on this screen (tuning reminder,
@@ -189,14 +201,20 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   // Tapping a string in reference mode plays it; with the media volume at
   // zero the user hears nothing and assumes the app is broken. Say so.
   // A tap while the alert is already up leaves it alone (no flicker on
-  // repeated taps); it replaces any other snackbar (e.g. the tuning reminder).
+  // repeated taps). It replaces the tuning reminder for its 4 s and then puts
+  // the reminder back if it still applies.
   bool _volumeAlertShown = false;
 
-  Future<void> _warnIfVolumeOff(TunerThemeData theme) async {
+  Future<void> _warnIfVolumeOff() async {
     final muted = await ref.read(tunerProvider.notifier).isOutputMuted();
+    // The platform call is async: the user may have left reference mode or
+    // changed theme meanwhile.
     if (!muted || !mounted || _volumeAlertShown) return;
+    if (ref.read(tunerProvider).tunerMode != TunerMode.reference) return;
+    final theme = ref.read(tunerThemeProvider);
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final hadReminder = _reminderShowing;
     messenger.hideCurrentSnackBar();
     final contentColor = _snackContentColor(theme);
 
@@ -223,7 +241,17 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           ),
         )
         .closed
-        .then((_) => _volumeAlertShown = false);
+        .then((_) {
+      _volumeAlertShown = false;
+      if (!hadReminder || !mounted || _reminderShowing) return;
+      final tuner = ref.read(tunerProvider);
+      if (tuner.isListening &&
+          tuner.showTuningReminder &&
+          tuner.selectedHarp != null) {
+        _showTuningReminderSnackBar(
+            tuner.selectedHarp!, ref.read(tunerThemeProvider));
+      }
+    });
   }
 
   // Shown when a tuning session ends without ever locking a note. Offers a
@@ -344,7 +372,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           next.showTuningReminder &&
           next.selectedHarp != null) {
         _showTuningReminderSnackBar(next.selectedHarp!, theme);
-      } else if (stoppedListening || (reminderTurnedOff && next.isListening)) {
+      } else if (_reminderShowing &&
+          (stoppedListening || (reminderTurnedOff && next.isListening))) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
       }
 
@@ -513,7 +542,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                           ref
                               .read(tunerProvider.notifier)
                               .playReferenceString(s);
-                          _warnIfVolumeOff(theme);
+                          _warnIfVolumeOff();
                         }
                       : null,
                   theme: theme,
