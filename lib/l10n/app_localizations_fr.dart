@@ -97,10 +97,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get modeReference => 'Référence';
 
   @override
-  String get referenceTapHint =>
-      'Touchez une corde pour l\'entendre et l\'accorder';
-
-  @override
   String get pitchLightFlatLabel => 'Trop bas';
 
   @override
@@ -275,7 +271,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d\'accord et deux grandes touches. Votre thème et vos réglages restent inchangés.';
+      'Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d\'accord et une grande touche de démarrage. Touchez une corde pour l\'entendre. Votre thème et vos réglages restent inchangés.';
 
   @override
   String get layoutOfferTryBtn => 'Essayer';
@@ -296,12 +292,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Appuyez sur la touche micro pour commencer';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'RÉF';
 
   @override
   String deviceAnnLever(int count) {
@@ -331,5 +321,5 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Sons de référence';
+  String get stringTapHint => 'jouer cette corde';
 }

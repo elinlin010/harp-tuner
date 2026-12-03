@@ -441,7 +441,9 @@ class TunerNotifier extends Notifier<TunerState> {
   // ── Tone precomputation ────────────────────────────────────────────────────
 
   void _precomputeHarpTones(HarpType harp) {
-    final strings = HarpPresets.stringsFor(harp);
+    final strings = HarpPresets.stringsFor(harp,
+        leverStringCount: state.leverStringCount,
+        leverTopIndex: state.leverTopIndex);
     final freqs = strings.map((s) => s.frequencyAt(state.a4Hz.toDouble())).toList();
     _tonePlayer.precompute(freqs);
   }
@@ -467,13 +469,27 @@ class TunerNotifier extends Notifier<TunerState> {
         clearPitch: true,
       );
     } else {
+      // Start with no string pinned: a tone played in auto mode (the device
+      // layout's string taps) leaves referenceString set.
       state = state.copyWith(
         tunerMode: TunerMode.reference,
+        clearReferenceString: true,
         clearPitch: true,
       );
       // Kick off background synthesis for all strings so taps are instant.
       if (state.selectedHarp != null) _precomputeHarpTones(state.selectedHarp!);
     }
+  }
+
+  /// For the device layout, which has no modes: leaves reference mode (it
+  /// always tunes to the nearest string; a string tap only plays a tone).
+  Future<void> prepareTapToHear() => setTunerMode(TunerMode.auto);
+
+  /// Synthesises every string's tone for the current harp, lever range and
+  /// A4 in the background, so string taps play at once. Cached tones are
+  /// skipped, so repeat calls cost a map lookup per string.
+  void precomputeReferenceTones() {
+    if (state.selectedHarp != null) _precomputeHarpTones(state.selectedHarp!);
   }
 
   // ── Reference tone playback ────────────────────────────────────────────────

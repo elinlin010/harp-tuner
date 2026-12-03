@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Meting verouderd — speel een noot",
   "modeAuto": "Auto",
   "modeReference": "Referentie",
-  "referenceTapHint": "Tik op een snaar om hem te horen en te stemmen",
   "pitchLightFlatLabel": "Te laag",
   "pitchLightInTuneLabel": "Zuiver",
   "pitchLightSharpLabel": "Te hoog",
@@ -102,7 +101,7 @@
   "settingsDeviceLayoutToggle": "Apparaatweergave",
   "settingsDeviceLayoutHint": "Ziet eruit als een handstemapparaat",
   "layoutOfferTitle": "Nieuwe weergave proberen?",
-  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.",
+  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.",
   "layoutOfferTryBtn": "Proberen",
   "layoutOfferNotNowBtn": "Niet nu",
   "layoutLaterTitle": "Probeer het wanneer je wilt",
@@ -119,8 +118,6 @@
   },
   "layoutLaterOkBtn": "Begrepen",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
-  "deviceAnnAuto": "AUTO",
-  "deviceAnnRef": "REF",
   "deviceAnnLever": "HENDEL {count}",
   "@deviceAnnLever": {
     "placeholders": {
@@ -149,5 +146,5 @@
   },
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Referentietonen"
+  "stringTapHint": "deze snaar afspelen"
 }

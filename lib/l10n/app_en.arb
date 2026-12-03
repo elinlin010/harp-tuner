@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Tuner reading stale — play a note",
   "modeAuto": "Auto",
   "modeReference": "Reference",
-  "referenceTapHint": "Tap a string to hear it and tune to it",
   "pitchLightFlatLabel": "Flat",
   "pitchLightInTuneLabel": "In Tune",
   "pitchLightSharpLabel": "Sharp",
@@ -107,7 +106,7 @@
   "@settingsDeviceLayoutHint": {"description": "Subtitle under the device layout switch."},
   "layoutOfferTitle": "Try the new layout?",
   "@layoutOfferTitle": {"description": "Title of the one-time dialog offering the new device layout."},
-  "layoutOfferMsg": "Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.",
+  "layoutOfferMsg": "Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.",
   "@layoutOfferMsg": {"description": "Body of the device layout offer: what the new layout looks like; nothing else changes."},
   "layoutOfferTryBtn": "Try it",
   "@layoutOfferTryBtn": {"description": "Main button of the layout offer: switch to the device layout now."},
@@ -121,10 +120,6 @@
   "@layoutLaterOkBtn": {"description": "Closes the 'try it anytime' dialog."},
   "deviceIdleMsg": "Press the mic key to start",
   "@deviceIdleMsg": {"description": "Device layout screen text before tuning starts; the mic key is the big left key."},
-  "deviceAnnAuto": "AUTO",
-  "@deviceAnnAuto": {"description": "Device screen indicator for auto mode. Short caps, like an LCD segment label."},
-  "deviceAnnRef": "REF",
-  "@deviceAnnRef": {"description": "Device screen indicator for reference mode. Short caps abbreviation of Reference."},
   "deviceAnnLever": "LEVER {count}",
   "@deviceAnnLever": {"description": "Device screen indicator: lever harp with this many strings. Short caps.", "placeholders": {"count": {"type": "int"}}},
   "deviceAnnPedal": "PEDAL",
@@ -139,6 +134,6 @@
   "@deviceScaleUnit": {"description": "Unit printed on the device screen's needle scale (cents). Short caps."},
   "deviceBrand": "HARPIE",
   "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."},
-  "deviceReferenceKey": "Reference tones",
-  "@deviceReferenceKey": {"description": "Screen reader label of the device key that turns reference mode (tap a string to hear it) on and off."}
+  "stringTapHint": "play this string",
+  "@stringTapHint": {"description": "Screen reader action hint on a tappable harp string (\"Double tap to …\"): tapping plays its reference tone. Lower case, no full stop."}
 }

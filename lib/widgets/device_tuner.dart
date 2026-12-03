@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
-import '../providers/tuner_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/device_finish.dart';
 import 'note_text.dart';
@@ -15,9 +14,12 @@ import 'wood_surface.dart';
 
 // ── Device layout ─────────────────────────────────────────────────────────────
 //  Harpie drawn as a handheld tuner (design mockup v2/v2.5): one moulded case
-//  holding a backlit screen (annunciators, note, Hz, needle scale), a strip of
-//  ♭ / ✓ / ♯ lights, the string rail in a recess, two big keys (listen and
-//  reference), a speaker grille and a settings knob.
+//  holding a backlit screen (instrument and A4 annunciators, note, Hz, needle
+//  scale), a strip of ♭ / ✓ / ♯ lights, the string rail in a recess, a wide
+//  Start / Stop key beside a settings key, and a speaker grille.
+//
+//  It has no auto / reference modes: it always tunes to the nearest string,
+//  and tapping a string plays that string's tone.
 //
 //  The art is laid out on a fixed 390 × 800 board and scaled as one piece to
 //  the space it gets, so the case keeps its proportions on every phone.
@@ -39,15 +41,17 @@ class DeviceTuner extends StatelessWidget {
   final double? detectedHz;
   final bool isListening;
   final bool isStale;
-  final TunerMode mode;
   final HarpType? harp;
   final int leverStringCount;
   final int a4Hz;
   final List<HarpStringModel> strings;
   final HarpStringModel? activeString;
+
+  /// Centre [activeString] on the rail when it changes (a detected string);
+  /// false only nudges it into view (a string the user just tapped).
+  final bool centreActiveString;
   final ValueChanged<HarpStringModel>? onStringTap;
   final VoidCallback? onListen;
-  final VoidCallback? onToggleReference;
   final VoidCallback? onSettings;
   final ValueChanged<SettingsSection>? onSettingsSection;
   final TunerThemeData theme;
@@ -60,15 +64,14 @@ class DeviceTuner extends StatelessWidget {
     required this.detectedHz,
     required this.isListening,
     required this.isStale,
-    required this.mode,
     required this.harp,
     required this.leverStringCount,
     required this.a4Hz,
     required this.strings,
     required this.activeString,
+    this.centreActiveString = true,
     this.onStringTap,
     this.onListen,
-    this.onToggleReference,
     this.onSettings,
     this.onSettingsSection,
     required this.theme,
@@ -80,7 +83,6 @@ class DeviceTuner extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final hasHarp = harp != null;
     final hasSignal = cents != null;
-    final isReference = mode == TunerMode.reference;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final quick = reduceMotion ? Duration.zero : const Duration(milliseconds: 90);
 
@@ -96,8 +98,10 @@ class DeviceTuner extends StatelessWidget {
       null => l10n.deviceAnnChromatic,
     };
 
-    final ann = theme.sans(10.5, weight: FontWeight.w600, color: f.ink)
-        .copyWith(letterSpacing: 1.4, height: 1.0);
+    // The annunciators name the current settings, so they have to read at a
+    // glance: 16 bold, no ghosted segments.
+    final ann = theme.sans(16, weight: FontWeight.w700, color: f.ink)
+        .copyWith(letterSpacing: 1.2, height: 1.0);
 
     final board = SizedBox(
       width: kDeviceWidth,
@@ -112,8 +116,8 @@ class DeviceTuner extends StatelessWidget {
                 painter: _CasePainter(
                   finish: f,
                   unitLabel: l10n.deviceScaleUnit,
-                  labelStyle: theme.sans(12, weight: FontWeight.w500, color: f.ink),
-                  unitStyle: theme.sans(8.5, weight: FontWeight.w600, color: f.ink)
+                  labelStyle: theme.sans(15, weight: FontWeight.w600, color: f.ink),
+                  unitStyle: theme.sans(11, weight: FontWeight.w700, color: f.ink)
                       .copyWith(letterSpacing: 1.2),
                 ),
               ),
@@ -137,48 +141,28 @@ class DeviceTuner extends StatelessWidget {
             ),
           ),
 
-          // Annunciators: mode, instrument, A4.
+          // Annunciators: instrument (left) and A4 (right). Each opens
+          // settings at its section.
           Positioned(
-            left: 50,
-            top: 86,
-            height: 30,
-            child: ExcludeSemantics(
-              child: Row(
-                children: [
-                  Opacity(
-                    opacity: isReference ? 0.16 : 1,
-                    child: Text(l10n.deviceAnnAuto, style: ann),
-                  ),
-                  if (hasHarp) ...[
-                    const SizedBox(width: 8),
-                    Opacity(
-                      opacity: isReference ? 1 : 0.16,
-                      child: Text(l10n.deviceAnnRef, style: ann),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 135,
-            width: 120,
-            top: 76,
-            height: 40,
+            left: 48,
+            width: 170,
+            top: 72,
+            height: 44,
             child: _Annunciator(
               label: harpLabel,
               semanticsLabel: l10n.settingsInstrumentLabel,
               style: ann,
+              alignment: Alignment.centerLeft,
               onTap: onSettingsSection == null
                   ? null
                   : () => onSettingsSection!(SettingsSection.instrument),
             ),
           ),
           Positioned(
-            right: 40,
-            width: 90,
-            top: 76,
-            height: 40,
+            right: 48,
+            width: 120,
+            top: 72,
+            height: 44,
             child: _Annunciator(
               label: l10n.deviceAnnA4(a4Hz),
               semanticsLabel: l10n.settingsA4CalibLabel,
@@ -214,15 +198,13 @@ class DeviceTuner extends StatelessWidget {
                     : Center(
                         child: Text(
                           isListening
-                              ? (isReference && activeString == null
-                                  ? l10n.referenceTapHint
-                                  : l10n.gaugeListeningMsg)
+                              ? l10n.gaugeListeningMsg
                               : l10n.deviceIdleMsg,
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.sans(20,
-                              weight: FontWeight.w500, color: f.ink),
+                          style: theme.sans(22,
+                              weight: FontWeight.w600, color: f.ink),
                         ),
                       ),
               ),
@@ -238,7 +220,7 @@ class DeviceTuner extends StatelessWidget {
                 child: Text(
                   l10n.deviceHz(detectedHz!.toStringAsFixed(1)),
                   textAlign: TextAlign.center,
-                  style: theme.sans(20, weight: FontWeight.w500, color: f.ink),
+                  style: theme.sans(22, weight: FontWeight.w600, color: f.ink),
                 ),
               ),
             ),
@@ -307,7 +289,8 @@ class DeviceTuner extends StatelessWidget {
                       child: StringVisualizer(
                         strings: strings,
                         activeString: activeString,
-                        onTap: isReference ? onStringTap : null,
+                        onTap: onStringTap,
+                        centreActive: centreActiveString,
                         theme: theme,
                       ),
                     ),
@@ -315,90 +298,65 @@ class DeviceTuner extends StatelessWidget {
                 : CustomPaint(painter: _GrillePainter(f)),
           ),
 
-          // Keys.
+          // Keys: Start / Stop (wide, labelled, beckoning while idle) and
+          // settings, side by side above the grille, clear of the floating
+          // snackbars that rise from the bottom of the screen.
           Positioned(
             left: 30,
             top: 586,
-            width: hasHarp ? 156 : 330,
-            height: 80,
-            child: _DeviceKey(
-              pressed: isListening,
-              icon: isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-              label: isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
+            width: 244,
+            height: 84,
+            child: _Beckon(
+              active: !isListening && !reduceMotion,
               finish: f,
-              duration: quick,
-              onTap: onListen,
-            ),
-          ),
-          if (hasHarp)
-            Positioned(
-              left: 204,
-              top: 586,
-              width: 156,
-              height: 80,
               child: _DeviceKey(
-                pressed: isReference,
-                icon: Icons.volume_up_rounded,
-                label: l10n.deviceReferenceKey,
-                toggled: isReference,
+                pressed: isListening,
+                icon: isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                label: isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
+                showLabel: true,
+                lit: true,
+                labelStyle: theme.sans(22, weight: FontWeight.w700),
                 finish: f,
                 duration: quick,
-                onTap: onToggleReference,
+                onTap: onListen,
               ),
             ),
+          ),
+          Positioned(
+            left: 288,
+            top: 586,
+            width: 72,
+            height: 84,
+            child: _DeviceKey(
+              pressed: false,
+              icon: Icons.settings_rounded,
+              label: l10n.settingsTitle,
+              finish: f,
+              duration: quick,
+              onTap: onSettings,
+            ),
+          ),
 
           // Speaker grille.
           Positioned(
             left: 30,
-            top: 686,
+            top: 692,
             width: 330,
-            height: 50,
+            height: 54,
             child: CustomPaint(painter: _GrillePainter(f)),
           ),
 
-          // Brand and settings knob.
+          // Brand.
           Positioned(
-            left: 34,
-            top: 756,
+            left: 0,
+            right: 0,
+            top: 762,
             child: ExcludeSemantics(
               child: Text(
                 l10n.deviceBrand,
+                textAlign: TextAlign.center,
                 style: theme.sans(12, weight: FontWeight.w700, color: f.silk)
                     .copyWith(letterSpacing: 3.5),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 308,
-            top: 736,
-            width: 54,
-            height: 54,
-            child: Semantics(
-              button: true,
-              label: l10n.settingsTitle,
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onSettings,
-                child: Center(
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: f.knob,
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x59000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Icon(Icons.settings_rounded,
-                        size: 22, color: f.knobIcon),
-                  ),
-                ),
               ),
             ),
           ),
@@ -590,20 +548,26 @@ class _Recess extends StatelessWidget {
   }
 }
 
+/// A hardware key. [lit] draws its icon (and [showLabel]'s label) in the
+/// finish's lit colour even when up, so the main key reads as the one to press.
 class _DeviceKey extends StatelessWidget {
   final bool pressed;
-  final bool? toggled;
   final IconData icon;
   final String label;
+  final bool showLabel;
+  final bool lit;
+  final TextStyle? labelStyle;
   final DeviceFinish finish;
   final Duration duration;
   final VoidCallback? onTap;
 
   const _DeviceKey({
     required this.pressed,
-    this.toggled,
     required this.icon,
     required this.label,
+    this.showLabel = false,
+    this.lit = false,
+    this.labelStyle,
     required this.finish,
     required this.duration,
     this.onTap,
@@ -613,9 +577,13 @@ class _DeviceKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(16);
     final glow = finish.iconOnGlow;
+    final on = pressed || lit;
+    final fg = on ? finish.iconOn : finish.iconOff;
+    final shadows =
+        on && glow != null ? [Shadow(color: glow, blurRadius: 6)] : null;
+    final iconWidget = Icon(icon, size: 34, color: fg, shadows: shadows);
     return Semantics(
       button: true,
-      toggled: toggled,
       label: label,
       excludeSemantics: true,
       child: GestureDetector(
@@ -657,21 +625,127 @@ class _DeviceKey extends StatelessWidget {
                     ),
                   ),
                 ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Center(
-                  child: Icon(
-                    icon,
-                    size: 34,
-                    color: pressed ? finish.iconOn : finish.iconOff,
-                    shadows: pressed && glow != null
-                        ? [Shadow(color: glow, blurRadius: 6)]
-                        : null,
-                  ),
+                  child: showLabel
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            iconWidget,
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  style: (labelStyle ?? const TextStyle())
+                                      .copyWith(color: fg, shadows: shadows),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : iconWidget,
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A slow breathing halo in the in-tune light's colour around [child] while
+/// [active]: the idle Start key asks to be pressed without the user reading
+/// the screen. Off (no halo) while listening or under reduced motion.
+class _Beckon extends StatefulWidget {
+  final bool active;
+  final DeviceFinish finish;
+  final Widget child;
+
+  const _Beckon({
+    required this.active,
+    required this.finish,
+    required this.child,
+  });
+
+  @override
+  State<_Beckon> createState() => _BeckonState();
+}
+
+class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Beckon old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) _sync();
+  }
+
+  void _sync() {
+    if (widget.active) {
+      _ctrl.repeat(reverse: true);
+    } else {
+      _ctrl
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final led = widget.finish.ledTune;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (widget.active)
+          Positioned.fill(
+            bottom: 9,
+            // Its own layer: the halo repaints every frame while idle; the
+            // board around it must not.
+            child: RepaintBoundary(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, _) {
+                    final t = Curves.easeInOut.transform(_ctrl.value);
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: led.glow.withValues(
+                                alpha: led.glow.a * (0.35 + 0.65 * t)),
+                            blurRadius: 10 + 12 * t,
+                            spreadRadius: 1 + 5 * t,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        widget.child,
+      ],
     );
   }
 }

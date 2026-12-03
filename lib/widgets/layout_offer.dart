@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/harp_presets.dart';
 import '../l10n/app_localizations.dart';
 import '../models/harp_type.dart';
-import '../providers/tuner_provider.dart';
 import '../theme/theme_provider.dart';
 import 'device_tuner.dart';
 import 'notice_dialog.dart';
@@ -64,7 +63,6 @@ class _DevicePreview extends ConsumerWidget {
             detectedHz: 415.8,
             isListening: true,
             isStale: false,
-            mode: TunerMode.auto,
             harp: HarpType.leverHarp,
             leverStringCount: 34,
             a4Hz: 440,

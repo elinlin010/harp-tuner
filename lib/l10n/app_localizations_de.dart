@@ -97,9 +97,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get modeReference => 'Referenz';
 
   @override
-  String get referenceTapHint => 'Saite antippen zum Hören und Stimmen';
-
-  @override
   String get pitchLightFlatLabel => 'Zu tief';
 
   @override
@@ -273,7 +270,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und zwei großen Tasten. Dein Design und deine Einstellungen bleiben, wie sie sind.';
+      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind.';
 
   @override
   String get layoutOfferTryBtn => 'Ausprobieren';
@@ -294,12 +291,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Drück die Mikrofontaste zum Starten';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {
@@ -329,5 +320,5 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Referenztöne';
+  String get stringTapHint => 'diese Saite abspielen';
 }

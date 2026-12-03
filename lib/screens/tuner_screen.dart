@@ -157,7 +157,50 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _listenBtnCtrl.dispose();
+    _tappedTimer?.cancel();
     super.dispose();
+  }
+
+  // ── Device layout: no modes ────────────────────────────────────────────────
+
+  // The string last tapped in the device layout, lit on the rail until
+  // detection resumes (the build drops it once a pitch is detected again) or
+  // at most 2 s. Kept here, not from TunerState.isPlayingTone, which clears
+  // as soon as playback starts rather than when the tone ends.
+  HarpStringModel? _tappedString;
+  Timer? _tappedTimer;
+  static const _tappedHighlight = Duration(seconds: 2);
+
+  void _onDeviceStringTap(HarpStringModel s) {
+    final notifier = ref.read(tunerProvider.notifier);
+    _tappedTimer?.cancel();
+    setState(() => _tappedString = s);
+    _tappedTimer = Timer(_tappedHighlight, () {
+      if (mounted) setState(() => _tappedString = null);
+    });
+    // Once this tone has started, warm every string's tone, like entering
+    // reference mode in the classic layout (later taps find them cached, a
+    // no-op). Not before: the tapped tone would queue behind them.
+    notifier.playReferenceString(s).whenComplete(() {
+      if (mounted) notifier.precomputeReferenceTones();
+    });
+    _warnIfVolumeOff();
+  }
+
+  // The device layout always tunes to the nearest string. One pending leave
+  // at a time: setTunerMode awaits the tone stop before the mode flips, and
+  // every state change meanwhile would queue another.
+  bool _leavingReference = false;
+  void _leaveReferenceMode() {
+    if (_leavingReference) return;
+    _leavingReference = true;
+    Future.microtask(() async {
+      try {
+        if (mounted) await ref.read(tunerProvider.notifier).prepareTapToHear();
+      } finally {
+        _leavingReference = false;
+      }
+    });
   }
 
   // True while the tuning reminder is on screen. Other snackbars replace it
@@ -244,8 +287,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     );
   }
 
-  // Tapping a string in reference mode plays it; with the media volume at
-  // zero the user hears nothing and assumes the app is broken. Say so.
+  // Tapping a string in reference mode (or any time in the device layout)
+  // plays it; with the media volume at zero the user hears nothing and
+  // assumes the app is broken. Say so.
   // A tap while the alert is already up leaves it alone (no flicker on
   // repeated taps). It replaces the tuning reminder for its 4 s and then puts
   // the reminder back if it still applies.
@@ -256,7 +300,10 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // The platform call is async: the user may have left reference mode or
     // changed theme meanwhile.
     if (!muted || !mounted || _volumeAlertShown) return;
-    if (ref.read(tunerProvider).tunerMode != TunerMode.reference) return;
+    if (ref.read(tunerProvider).tunerMode != TunerMode.reference &&
+        !ref.read(layoutProvider).isDevice) {
+      return;
+    }
     final theme = ref.read(tunerThemeProvider);
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -423,6 +470,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
       }
 
+      // The device layout has no modes: keep it in auto.
+      if (ref.read(layoutProvider).isDevice &&
+          next.tunerMode == TunerMode.reference) {
+        _leaveReferenceMode();
+      }
+
       // ── Failed-session feedback nudge ──────────────────────────────────
       if (startedListening) {
         // Lets the dashboard split tuning sessions by look.
@@ -451,6 +504,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     ref.listen<LayoutState>(layoutProvider, (prev, next) {
       if (next.offerDue && !(prev?.offerDue ?? false)) _showNextNotice();
+      if (next.isDevice &&
+          !(prev?.isDevice ?? false) &&
+          ref.read(tunerProvider).tunerMode == TunerMode.reference) {
+        _leaveReferenceMode();
+      }
     });
 
     ref.listen<TunerThemeData>(tunerThemeProvider, (_, nextTheme) {
@@ -641,7 +699,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
 extension on _TunerScreenState {
   // The device layout: the whole tuner as one handheld case. Settings open
-  // from the knob or the screen's instrument / A4 annunciators.
+  // from the settings key or the screen's instrument / A4 annunciators.
   Widget _buildDevice(
     TunerState tuner,
     TunerThemeData theme,
@@ -651,7 +709,13 @@ extension on _TunerScreenState {
     int? noteOctave,
   ) {
     final notifier = ref.read(tunerProvider.notifier);
-    final isReference = tuner.tunerMode == TunerMode.reference;
+    // No modes here: the rail lights the tapped string while its tone
+    // sounds, otherwise the nearest detected string.
+    final tapped = _tappedString != null &&
+            tuner.detectedHz == null &&
+            harpStrings.contains(_tappedString)
+        ? _tappedString
+        : null;
     return Scaffold(
       backgroundColor: theme.bg,
       body: ThemedPageBackground(
@@ -670,19 +734,16 @@ extension on _TunerScreenState {
                     detectedHz: tuner.detectedHz,
                     isListening: tuner.isListening,
                     isStale: tuner.isStale,
-                    mode: tuner.tunerMode,
                     harp: tuner.selectedHarp,
                     leverStringCount: tuner.leverStringCount,
                     a4Hz: tuner.a4Hz,
                     strings: harpStrings,
-                    activeString: activeString,
-                    onStringTap: (s) {
-                      notifier.playReferenceString(s);
-                      _warnIfVolumeOff();
-                    },
+                    activeString: tapped ?? activeString,
+                    // A tapped string is under the finger: don't slide it
+                    // away. A detected one may be anywhere: centre it.
+                    centreActiveString: tapped == null,
+                    onStringTap: _onDeviceStringTap,
                     onListen: notifier.toggleListening,
-                    onToggleReference: () => notifier.setTunerMode(
-                        isReference ? TunerMode.auto : TunerMode.reference),
                     onSettings: () => _showSettings(context),
                     onSettingsSection: (section) =>
                         _showSettings(context, focus: section),

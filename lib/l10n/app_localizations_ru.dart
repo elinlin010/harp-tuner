@@ -96,10 +96,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modeReference => 'Эталон';
 
   @override
-  String get referenceTapHint =>
-      'Нажмите на струну, чтобы услышать её и настроить';
-
-  @override
   String get pitchLightFlatLabel => 'Ниже';
 
   @override
@@ -274,7 +270,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.';
+      'Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и одна большая клавиша «Старт». Коснитесь струны, чтобы услышать её. Тема и настройки останутся прежними.';
 
   @override
   String get layoutOfferTryBtn => 'Попробовать';
@@ -295,12 +291,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Нажмите клавишу микрофона, чтобы начать';
-
-  @override
-  String get deviceAnnAuto => 'АВТО';
-
-  @override
-  String get deviceAnnRef => 'ЭТАЛОН';
 
   @override
   String deviceAnnLever(int count) {
@@ -330,5 +320,5 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Эталонные тоны';
+  String get stringTapHint => 'сыграть эту струну';
 }

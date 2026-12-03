@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Lecture expirée — jouez une note",
   "modeAuto": "Auto",
   "modeReference": "Référence",
-  "referenceTapHint": "Touchez une corde pour l'entendre et l'accorder",
   "pitchLightFlatLabel": "Trop bas",
   "pitchLightInTuneLabel": "Juste",
   "pitchLightSharpLabel": "Trop haut",
@@ -96,15 +95,13 @@
   "settingsDeviceLayoutToggle": "Présentation appareil",
   "settingsDeviceLayoutHint": "Ressemble à un accordeur de poche",
   "layoutOfferTitle": "Essayer la nouvelle présentation ?",
-  "layoutOfferMsg": "Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d'accord et deux grandes touches. Votre thème et vos réglages restent inchangés.",
+  "layoutOfferMsg": "Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d'accord et une grande touche de démarrage. Touchez une corde pour l'entendre. Votre thème et vos réglages restent inchangés.",
   "layoutOfferTryBtn": "Essayer",
   "layoutOfferNotNowBtn": "Pas maintenant",
   "layoutLaterTitle": "À essayer quand vous voulez",
   "layoutLaterMsg": "Vous pouvez passer à la nouvelle présentation à tout moment dans Paramètres › {section} › {setting}.",
   "layoutLaterOkBtn": "Compris",
   "deviceIdleMsg": "Appuyez sur la touche micro pour commencer",
-  "deviceAnnAuto": "AUTO",
-  "deviceAnnRef": "RÉF",
   "deviceAnnLever": "CELTIQUE {count}",
   "deviceAnnPedal": "PÉDALES",
   "deviceAnnChromatic": "CHROMATIQUE",
@@ -112,5 +109,5 @@
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Sons de référence"
+  "stringTapHint": "jouer cette corde"
 }

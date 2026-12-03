@@ -96,9 +96,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get modeReference => 'Referencia';
 
   @override
-  String get referenceTapHint => 'Toca una cuerda para oírla y afinarla';
-
-  @override
   String get pitchLightFlatLabel => 'Bajo';
 
   @override
@@ -273,7 +270,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.';
+      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.';
 
   @override
   String get layoutOfferTryBtn => 'Probar';
@@ -294,12 +291,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Pulsa la tecla del micrófono para empezar';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {
@@ -329,5 +320,5 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Tonos de referencia';
+  String get stringTapHint => 'tocar esta cuerda';
 }

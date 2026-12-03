@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "读数已超时 — 请演奏音符",
   "modeAuto": "自动",
   "modeReference": "参照",
-  "referenceTapHint": "点击琴弦以聆听并调音",
   "pitchLightFlatLabel": "偏低",
   "pitchLightInTuneLabel": "准确",
   "pitchLightSharpLabel": "偏高",
@@ -96,15 +95,13 @@
   "settingsDeviceLayoutToggle": "设备布局",
   "settingsDeviceLayoutHint": "外观像手持调音器",
   "layoutOfferTitle": "试试新布局？",
-  "layoutOfferMsg": "Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和两个大按键。你的主题和设置保持不变。",
+  "layoutOfferMsg": "Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。",
   "layoutOfferTryBtn": "试试看",
   "layoutOfferNotNowBtn": "以后再说",
   "layoutLaterTitle": "随时都能试",
   "layoutLaterMsg": "你可以随时在「设置 › {section} › {setting}」切换到新布局。",
   "layoutLaterOkBtn": "知道了",
   "deviceIdleMsg": "按麦克风键开始",
-  "deviceAnnAuto": "自动",
-  "deviceAnnRef": "参照",
   "deviceAnnLever": "拨键 {count}",
   "deviceAnnPedal": "踏板",
   "deviceAnnChromatic": "半音阶",
@@ -112,5 +109,5 @@
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "音分",
   "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "参照音"
+  "stringTapHint": "播放这根弦"
 }

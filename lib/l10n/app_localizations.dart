@@ -285,12 +285,6 @@ abstract class AppLocalizations {
   /// **'Reference'**
   String get modeReference;
 
-  /// No description provided for @referenceTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a string to hear it and tune to it'**
-  String get referenceTapHint;
-
   /// No description provided for @pitchLightFlatLabel.
   ///
   /// In en, this message translates to:
@@ -610,7 +604,7 @@ abstract class AppLocalizations {
   /// Body of the device layout offer: what the new layout looks like; nothing else changes.
   ///
   /// In en, this message translates to:
-  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.'**
+  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.'**
   String get layoutOfferMsg;
 
   /// Main button of the layout offer: switch to the device layout now.
@@ -648,18 +642,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press the mic key to start'**
   String get deviceIdleMsg;
-
-  /// Device screen indicator for auto mode. Short caps, like an LCD segment label.
-  ///
-  /// In en, this message translates to:
-  /// **'AUTO'**
-  String get deviceAnnAuto;
-
-  /// Device screen indicator for reference mode. Short caps abbreviation of Reference.
-  ///
-  /// In en, this message translates to:
-  /// **'REF'**
-  String get deviceAnnRef;
 
   /// Device screen indicator: lever harp with this many strings. Short caps.
   ///
@@ -703,11 +685,11 @@ abstract class AppLocalizations {
   /// **'HARPIE'**
   String get deviceBrand;
 
-  /// Screen reader label of the device key that turns reference mode (tap a string to hear it) on and off.
+  /// Screen reader action hint on a tappable harp string ("Double tap to …"): tapping plays its reference tone. Lower case, no full stop.
   ///
   /// In en, this message translates to:
-  /// **'Reference tones'**
-  String get deviceReferenceKey;
+  /// **'play this string'**
+  String get stringTapHint;
 }
 
 class _AppLocalizationsDelegate

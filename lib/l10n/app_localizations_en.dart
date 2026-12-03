@@ -96,9 +96,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeReference => 'Reference';
 
   @override
-  String get referenceTapHint => 'Tap a string to hear it and tune to it';
-
-  @override
   String get pitchLightFlatLabel => 'Flat';
 
   @override
@@ -272,7 +269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.';
+      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.';
 
   @override
   String get layoutOfferTryBtn => 'Try it';
@@ -293,12 +290,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Press the mic key to start';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {
@@ -328,5 +319,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Reference tones';
+  String get stringTapHint => 'play this string';
 }

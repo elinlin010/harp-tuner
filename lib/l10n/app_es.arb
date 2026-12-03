@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Lectura desactualizada — toca una nota",
   "modeAuto": "Auto",
   "modeReference": "Referencia",
-  "referenceTapHint": "Toca una cuerda para oírla y afinarla",
   "pitchLightFlatLabel": "Bajo",
   "pitchLightInTuneLabel": "Afinado",
   "pitchLightSharpLabel": "Alto",
@@ -102,7 +101,7 @@
   "settingsDeviceLayoutToggle": "Diseño de dispositivo",
   "settingsDeviceLayoutHint": "Parece un afinador de mano",
   "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
-  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.",
+  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.",
   "layoutOfferTryBtn": "Probar",
   "layoutOfferNotNowBtn": "Ahora no",
   "layoutLaterTitle": "Pruébalo cuando quieras",
@@ -119,8 +118,6 @@
   },
   "layoutLaterOkBtn": "Entendido",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
-  "deviceAnnAuto": "AUTO",
-  "deviceAnnRef": "REF",
   "deviceAnnLever": "PALANCAS {count}",
   "@deviceAnnLever": {
     "placeholders": {
@@ -149,5 +146,5 @@
   },
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Tonos de referencia"
+  "stringTapHint": "tocar esta cuerda"
 }

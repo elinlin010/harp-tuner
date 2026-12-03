@@ -97,10 +97,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get modeReference => 'Referentie';
 
   @override
-  String get referenceTapHint =>
-      'Tik op een snaar om hem te horen en te stemmen';
-
-  @override
   String get pitchLightFlatLabel => 'Te laag';
 
   @override
@@ -274,7 +270,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.';
+      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.';
 
   @override
   String get layoutOfferTryBtn => 'Proberen';
@@ -295,12 +291,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {
@@ -330,5 +320,5 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get deviceReferenceKey => 'Referentietonen';
+  String get stringTapHint => 'deze snaar afspelen';
 }
