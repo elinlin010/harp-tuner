@@ -520,7 +520,8 @@ async function playRevenue(out, notes) {
   out.kpi.paid_units = charged.filter((r) => (num(col(r, 'Item Price')) || 0) > 0).length;
   out.kpi.refund_units = refunds.length;
   const price = new Map();
-  for (const r of charged) { const c = col(r, 'Sale Currency') || 'USD'; price.set(c, (price.get(c) || 0) + (num(col(r, 'Item Price')) || 0)); }
+  for (const r of charged) { const c = col(r, 'Currency of Sale', 'Sale Currency') || 'USD'; price.set(c, (price.get(c) || 0) + (num(col(r, 'Item Price')) || 0)); }
+  if (charged.length && !charged.some((r) => col(r, 'Currency of Sale', 'Sale Currency') !== undefined)) notes.push('Play sales report has no currency column; prices are read as US dollars, so the average price may be off.');
   const avg = out.kpi.paid_units ? (await totalUsd(price, notes, 'Play prices')) / out.kpi.paid_units : null;
   out.kpi.avg_customer_price_usd = avg == null ? null : round(avg, 2);
   const weekEarn = earnings.filter((r) => inWeek(playDay(col(r, 'Transaction Date'))));

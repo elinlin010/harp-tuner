@@ -1,0 +1,19 @@
+The harp tuner built for harpists - not guitarists.
+
+Harpie tunes lever harps and pedal harps with concert-grade precision. Pluck a string and Harpie instantly shows you how many cents sharp or flat you are, with a clean gauge and a simple flat / in-tune / sharp light.
+
+WHY HARPISTS CHOOSE HARPIE
+* Real harp string layouts - pick your lever harp size (19–40 strings) or a full 47-string pedal harp. No more counting frets that don't exist.
+* Tuned for flats - lever harps in E flat major, pedal harps all-flat. Harpie speaks your language out of the box.
+* Auto mode - listens through your mic and follows you string to string. Hands-free.
+* Reference mode - tap any string to hear a warm, realistic harp tone and tune by ear.
+Calibrate your A4 from 430 to 450 Hz for period and ensemble work.
+Show or hide octave numbers; prefer flats or sharps - your call.
+
+DESIGNED TO BE A JOY
+A focused, beautiful interface that gets out of your way. No ads interrupting your tuning session. Tune entirely offline.
+
+SPEAKS YOUR LANGUAGE
+Fully available in English, German, French, Italian, Chinese (Simplified), and Chinese (Traditional).
+
+Whether you play a Celtic lever harp at home or a concert pedal harp on stage, Harpie gets every string right.

@@ -18,6 +18,14 @@
 # changed since the last release), the screenshots in
 # store/screenshots/<device>/<app locale>/ replace the store's, again only for
 # listing languages that already exist (see screenshots_for).
+#
+# The listing text in store/listing/<app locale>/ is the same for both stores
+# (see listing_for): title.txt is the Play title and the App Store name,
+# description.txt the full description on both. short_description.txt is
+# Play's only (the App Store's subtitle, keywords and promotional text stay
+# as they are in App Store Connect). Play gets a listing in every app
+# language, created on the first release that runs this; the App Store gets
+# the text for the languages its listing already has.
 
 require 'fileutils'
 require 'tmpdir'
@@ -29,6 +37,11 @@ BUNDLE_ID = 'com.career010.harpie'
 REPO_ROOT = File.expand_path('..', __dir__)
 NOTES_DIR = File.join(REPO_ROOT, 'store', 'release_notes')
 SHOTS_DIR = File.join(REPO_ROOT, 'store', 'screenshots')
+LISTING_DIR = File.join(REPO_ROOT, 'store', 'listing')
+# Play listing language for each app locale in store/listing/.
+PLAY_LISTING_LANGUAGES = {
+  'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
+}.freeze
 ANDROID_SHOT_DEVICES = %w[android_phone].freeze
 IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
 
@@ -49,6 +62,20 @@ def app_locale_for(store_locale)
   when /\Azh[-_](TW|HK|Hant)/i then 'zh_TW'
   when /\Azh/i then 'zh'
   else store_locale[/\A[a-z]{2,3}/i].to_s.downcase
+  end
+end
+
+# { 'title' =>, 'short_description' =>, 'description' => } from
+# store/listing/<app locale>/ (checked by tool/release/check_store_listing.dart),
+# or nil when that locale has no listing folder.
+def listing_for(app_locale)
+  dir = File.join(LISTING_DIR, app_locale)
+  return nil unless Dir.exist?(dir)
+
+  %w[title short_description description].to_h do |field|
+    path = File.join(dir, "#{field}.txt")
+    UI.user_error!("Missing #{path}") unless File.exist?(path)
+    [field, File.read(path, encoding: 'UTF-8').strip]
   end
 end
 
@@ -154,10 +181,27 @@ platform :android do
     client.begin_edit(package_name: PACKAGE_NAME)
     listed = client.listings.map(&:language)
     client.abort_current_edit
-    notes = release_notes_for(build, listed, 'Google Play')
+    # The shared listing adds every app language Play doesn't have yet, so
+    # notes and screenshots go to those languages too.
+    added = PLAY_LISTING_LANGUAGES.select { |app_locale, _| listing_for(app_locale) }.values - listed
+    UI.message("Google Play listing languages to add: #{added.sort.join(', ')}") unless added.empty?
+    languages = listed + added
+    notes = release_notes_for(build, languages, 'Google Play')
 
-    # supply reads <metadata_path>/<locale>/changelogs/<versionCode>.txt
+    # supply reads <metadata_path>/<locale>/{title,short_description,full_description}.txt
+    # and creates the listing for a language Play doesn't have yet ...
     metadata = Dir.mktmpdir('play-notes')
+    listings = languages.to_h { |locale| [locale, listing_for(app_locale_for(locale))] }.compact
+    listings.each do |locale, listing|
+      dir = File.join(metadata, locale)
+      FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, 'title.txt'), listing['title'])
+      File.write(File.join(dir, 'short_description.txt'), listing['short_description'])
+      File.write(File.join(dir, 'full_description.txt'), listing['description'])
+    end
+    UI.message("Google Play listing text for: #{listings.keys.sort.join(', ')}") unless listings.empty?
+
+    # ... <metadata_path>/<locale>/changelogs/<versionCode>.txt
     notes.each do |locale, text|
       path = File.join(metadata, locale, 'changelogs', "#{build}.txt")
       FileUtils.mkdir_p(File.dirname(path))
@@ -187,7 +231,7 @@ platform :android do
       rollout: staged ? rollout : nil,
       metadata_path: metadata,
       skip_upload_apk: true,
-      skip_upload_metadata: true,
+      skip_upload_metadata: listings.empty?,
       skip_upload_changelogs: false,
       skip_upload_images: true,
       skip_upload_screenshots: shots.empty?
@@ -218,6 +262,10 @@ platform :ios do
     live = app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
     listed = live ? live.get_app_store_version_localizations.map(&:locale) : []
     notes = release_notes_for(build, listed, 'App Store')
+    # The same name and description as Google Play (store/listing/), for the
+    # languages the App Store listing has (deliver skips an unchanged name).
+    listings = listed.to_h { |locale| [locale, listing_for(app_locale_for(locale))] }.compact
+    UI.message("App Store listing text for: #{listings.keys.sort.join(', ')}") unless listings.empty?
 
     # deliver reads <screenshots_path>/<locale>/*.png, tells the display size
     # from the pixel size, and orders each size by file name.
@@ -259,8 +307,10 @@ platform :ios do
       skip_screenshots: shots.empty?,
       screenshots_path: shots_dir,
       overwrite_screenshots: true, # replaces every size for the languages in shots_dir
-      metadata_path: Dir.mktmpdir('asc-metadata'), # empty: only the notes below are sent
+      metadata_path: Dir.mktmpdir('asc-metadata'), # empty: only the values below are sent
       release_notes: notes,
+      name: listings.empty? ? nil : listings.transform_values { |l| l['title'] },
+      description: listings.empty? ? nil : listings.transform_values { |l| l['description'] },
       submit_for_review: true,
       automatic_release: true, # goes live as soon as Apple approves it
       phased_release: false,   # all users at once

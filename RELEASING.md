@@ -44,6 +44,22 @@ By hand:
    git tag v1.5.1 && git push origin v1.5.1
    ```
 
+**Store listing text** (title, short description, description) lives in
+`store/listing/<locale>/` for all six app locales, and every release sends
+the same text to both stores: `title.txt` is the Play title and the App Store
+name, `description.txt` the description on both, `short_description.txt` is
+Play's short description. Play gets a listing in every app language (missing
+ones are created); the App Store gets the languages its listing has. The App
+Store's subtitle, keywords and promotional text are still edited in App Store
+Connect. Edit the files in a PR and check them with:
+
+```bash
+dart tool/release/check_store_listing.dart
+```
+
+The App Store only takes a new name or description with a new version, so
+listing changes go live with the next release on both stores.
+
 **Screenshots** go up automatically when `store/screenshots/` changed since
 the last `v*` tag: Google Play's phone screenshots and every App Store size are
 replaced, for listing languages that already exist and have a full set in the
