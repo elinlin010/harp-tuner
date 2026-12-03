@@ -97,10 +97,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get modeReference => 'Référence';
 
   @override
-  String get referenceTapHint =>
-      'Touchez une corde pour l\'entendre et l\'accorder';
-
-  @override
   String get pitchLightFlatLabel => 'Trop bas';
 
   @override
@@ -296,12 +292,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Appuyez sur la touche micro pour commencer';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'RÉF';
 
   @override
   String deviceAnnLever(int count) {

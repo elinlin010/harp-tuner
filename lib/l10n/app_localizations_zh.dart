@@ -96,9 +96,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modeReference => '参照';
 
   @override
-  String get referenceTapHint => '点击琴弦以聆听并调音';
-
-  @override
   String get pitchLightFlatLabel => '偏低';
 
   @override
@@ -289,12 +286,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceIdleMsg => '按麦克风键开始';
 
   @override
-  String get deviceAnnAuto => '自动';
-
-  @override
-  String get deviceAnnRef => '参照';
-
-  @override
   String deviceAnnLever(int count) {
     return '拨键 $count';
   }
@@ -412,9 +403,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get modeReference => '參照';
-
-  @override
-  String get referenceTapHint => '點擊琴弦以聆聽並調音';
 
   @override
   String get pitchLightFlatLabel => '偏低';
@@ -605,12 +593,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deviceIdleMsg => '按麥克風鍵開始';
-
-  @override
-  String get deviceAnnAuto => '自動';
-
-  @override
-  String get deviceAnnRef => '參照';
 
   @override
   String deviceAnnLever(int count) {

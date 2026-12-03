@@ -97,9 +97,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get modeReference => 'Referenz';
 
   @override
-  String get referenceTapHint => 'Saite antippen zum Hören und Stimmen';
-
-  @override
   String get pitchLightFlatLabel => 'Zu tief';
 
   @override
@@ -294,12 +291,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Drück die Mikrofontaste zum Starten';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {

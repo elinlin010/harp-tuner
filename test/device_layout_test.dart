@@ -10,6 +10,7 @@ import 'package:harp_tuner/providers/layout_provider.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/services/analytics_service.dart';
+import 'package:harp_tuner/services/tone_player_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/device_finish.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
@@ -18,6 +19,8 @@ import 'package:harp_tuner/widgets/note_text.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_screen_wake.dart';
 
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
@@ -41,6 +44,29 @@ class _RecordingSink implements AnalyticsSink {
       events.lastWhere((e) => e.$1 == name).$2;
 }
 
+/// Records which tones were asked to be synthesised; never synthesises.
+class _RecordingTonePlayer extends TonePlayerService {
+  final precomputed = <double>[];
+
+  @override
+  void precompute(List<double> frequencies) => precomputed.addAll(frequencies);
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// The real TunerNotifier with a recording tone player.
+class _ToneTuner extends TunerNotifier {
+  final player = _RecordingTonePlayer();
+
+  @override
+  TunerState build() {
+    final s = super.build();
+    injectServicesForTest(tonePlayer: player, screenWake: FakeScreenWake());
+    return s;
+  }
+}
+
 /// A tuner that never touches the mic: records key presses instead.
 class _StubTuner extends TunerNotifier {
   int listenToggles = 0;
@@ -60,8 +86,10 @@ class _StubTuner extends TunerNotifier {
   Future<void> setTunerMode(TunerMode mode) async =>
       state = state.copyWith(tunerMode: mode);
 
+  int precomputes = 0;
+
   @override
-  Future<void> prepareTapToHear() => setTunerMode(TunerMode.auto);
+  void precomputeReferenceTones() => precomputes++;
 
   @override
   Future<void> playReferenceString(HarpStringModel string) async =>
@@ -296,6 +324,20 @@ void main() {
       expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
     });
 
+    testWidgets('the idle halo animates, but not under reduced motion',
+        (tester) async {
+      await tester.pumpWidget(_device(TunerThemes.linen));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _device(TunerThemes.linen),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
     testWidgets('idle: the Start key is labelled', (tester) async {
       await tester.pumpWidget(_device(TunerThemes.linen));
       await _settle(tester);
@@ -343,6 +385,40 @@ void main() {
       await tester.tap(label);
       await _settle(tester);
       expect(tuner.played, [tester.widget<NoteText>(label).text]);
+      expect(tuner.state.tunerMode, TunerMode.auto);
+      expect(tuner.precomputes, 1);
+    });
+
+    testWidgets('the rail lights the tapped string while its tone sounds',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      await tester.tap(_railLabel());
+      await _settle(tester);
+      var rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString?.label, tuner.played.single);
+      expect(rail.centreActive, isFalse,
+          reason: 'a tapped string stays under the finger');
+
+      await tester.pump(const Duration(seconds: 2));
+      await _settle(tester);
+      rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString, isNull);
+      expect(rail.centreActive, isTrue,
+          reason: 'a detected string is centred');
+    });
+
+    testWidgets('reference mode set while in the device layout is left',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+      await tuner.setTunerMode(TunerMode.reference);
+      await _settle(tester);
       expect(tuner.state.tunerMode, TunerMode.auto);
     });
 
@@ -460,6 +536,46 @@ void main() {
           _screen(prefs: {LayoutNotifier.kOfferSeenKey: true}));
       await _settle(tester);
       expect(find.text('Try the new layout?'), findsNothing);
+    });
+  });
+
+  // ── Notifier ───────────────────────────────────────────────────────────────
+
+  group('tap-to-hear in the notifier', () {
+    ProviderContainer container() {
+      SharedPreferences.setMockInitialValues({});
+      final c = ProviderContainer(
+          overrides: [tunerProvider.overrideWith(_ToneTuner.new)]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('precomputes the user\'s lever layout, not the default one',
+        () async {
+      final c = container();
+      final n = c.read(tunerProvider.notifier) as _ToneTuner;
+      await n.setLeverStringCount(40);
+      n.precomputeReferenceTones();
+      final s = c.read(tunerProvider);
+      final want = HarpPresets.stringsFor(HarpType.leverHarp,
+              leverStringCount: s.leverStringCount,
+              leverTopIndex: s.leverTopIndex)
+          .map((x) => x.frequencyAt(s.a4Hz.toDouble()));
+      expect(n.player.precomputed, containsAll(want));
+      expect(n.player.precomputed.length, 40);
+    });
+
+    test('entering reference mode starts with no string pinned', () async {
+      final c = container();
+      final n = c.read(tunerProvider.notifier);
+      final strings = HarpPresets.stringsFor(HarpType.leverHarp);
+      // A device-layout tap in auto mode leaves referenceString set.
+      n.state = n.state.copyWith(referenceString: strings.first);
+      await n.setTunerMode(TunerMode.reference);
+      expect(c.read(tunerProvider).referenceString, isNull);
+
+      await n.prepareTapToHear();
+      expect(c.read(tunerProvider).tunerMode, TunerMode.auto);
     });
   });
 }

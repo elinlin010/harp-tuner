@@ -96,10 +96,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modeReference => 'Эталон';
 
   @override
-  String get referenceTapHint =>
-      'Нажмите на струну, чтобы услышать её и настроить';
-
-  @override
   String get pitchLightFlatLabel => 'Ниже';
 
   @override
@@ -295,12 +291,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Нажмите клавишу микрофона, чтобы начать';
-
-  @override
-  String get deviceAnnAuto => 'АВТО';
-
-  @override
-  String get deviceAnnRef => 'ЭТАЛОН';
 
   @override
   String deviceAnnLever(int count) {

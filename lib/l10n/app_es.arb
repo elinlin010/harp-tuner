@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Lectura desactualizada — toca una nota",
   "modeAuto": "Auto",
   "modeReference": "Referencia",
-  "referenceTapHint": "Toca una cuerda para oírla y afinarla",
   "pitchLightFlatLabel": "Bajo",
   "pitchLightInTuneLabel": "Afinado",
   "pitchLightSharpLabel": "Alto",
@@ -119,8 +118,6 @@
   },
   "layoutLaterOkBtn": "Entendido",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
-  "deviceAnnAuto": "AUTO",
-  "deviceAnnRef": "REF",
   "deviceAnnLever": "PALANCAS {count}",
   "@deviceAnnLever": {
     "placeholders": {

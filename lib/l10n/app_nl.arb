@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Meting verouderd — speel een noot",
   "modeAuto": "Auto",
   "modeReference": "Referentie",
-  "referenceTapHint": "Tik op een snaar om hem te horen en te stemmen",
   "pitchLightFlatLabel": "Te laag",
   "pitchLightInTuneLabel": "Zuiver",
   "pitchLightSharpLabel": "Te hoog",
@@ -119,8 +118,6 @@
   },
   "layoutLaterOkBtn": "Begrepen",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
-  "deviceAnnAuto": "AUTO",
-  "deviceAnnRef": "REF",
   "deviceAnnLever": "HENDEL {count}",
   "@deviceAnnLever": {
     "placeholders": {

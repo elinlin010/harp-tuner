@@ -19,9 +19,14 @@ class StringVisualizer extends StatefulWidget {
   final List<HarpStringModel> strings;
   final HarpStringModel? activeString;
 
-  /// Callback fired when a string cell is tapped (reference mode only).
-  /// Null in auto mode — taps are disabled.
+  /// Callback fired when a string cell is tapped (classic reference mode, and
+  /// always in the device layout). Null where taps are disabled.
   final void Function(HarpStringModel)? onTap;
+
+  /// Whether a newly active string scrolls to the centre (a detected string,
+  /// which may be anywhere) or is only nudged into view (a tapped string,
+  /// already under the finger). Defaults to centring when taps are off.
+  final bool? centreActive;
 
   final TunerThemeData theme;
 
@@ -30,6 +35,7 @@ class StringVisualizer extends StatefulWidget {
     required this.strings,
     required this.activeString,
     this.onTap,
+    this.centreActive,
     required this.theme,
   });
 
@@ -60,7 +66,7 @@ class _StringVisualizerState extends State<StringVisualizer> {
     final cellEnd = cellStart + _kItemWidth;
 
     final double target;
-    if (widget.onTap != null) {
+    if (!(widget.centreActive ?? widget.onTap == null)) {
       // Reference mode: the active string is the one the user just tapped,
       // so it is already under their finger. Recentring would slide it away
       // mid-tap. Only nudge it in when it sits partly off an edge.

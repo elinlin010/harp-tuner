@@ -35,7 +35,6 @@ void _allKeys(AppLocalizations l) {
   expect(l.gaugeStaleSemantics, isNotEmpty);
   expect(l.modeAuto, isNotEmpty);
   expect(l.modeReference, isNotEmpty);
-  expect(l.referenceTapHint, isNotEmpty);
   expect(l.pitchLightFlatLabel, isNotEmpty);
   expect(l.pitchLightInTuneLabel, isNotEmpty);
   expect(l.pitchLightSharpLabel, isNotEmpty);

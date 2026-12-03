@@ -46,6 +46,10 @@ class DeviceTuner extends StatelessWidget {
   final int a4Hz;
   final List<HarpStringModel> strings;
   final HarpStringModel? activeString;
+
+  /// Centre [activeString] on the rail when it changes (a detected string);
+  /// false only nudges it into view (a string the user just tapped).
+  final bool centreActiveString;
   final ValueChanged<HarpStringModel>? onStringTap;
   final VoidCallback? onListen;
   final VoidCallback? onSettings;
@@ -65,6 +69,7 @@ class DeviceTuner extends StatelessWidget {
     required this.a4Hz,
     required this.strings,
     required this.activeString,
+    this.centreActiveString = true,
     this.onStringTap,
     this.onListen,
     this.onSettings,
@@ -285,6 +290,7 @@ class DeviceTuner extends StatelessWidget {
                         strings: strings,
                         activeString: activeString,
                         onTap: onStringTap,
+                        centreActive: centreActiveString,
                         theme: theme,
                       ),
                     ),
@@ -712,25 +718,29 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
         if (widget.active)
           Positioned.fill(
             bottom: 9,
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _ctrl,
-                builder: (context, _) {
-                  final t = Curves.easeInOut.transform(_ctrl.value);
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: led.glow.withValues(
-                              alpha: led.glow.a * (0.35 + 0.65 * t)),
-                          blurRadius: 10 + 12 * t,
-                          spreadRadius: 1 + 5 * t,
-                        ),
-                      ],
-                    ),
-                  );
-                },
+            // Its own layer: the halo repaints every frame while idle; the
+            // board around it must not.
+            child: RepaintBoundary(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (context, _) {
+                    final t = Curves.easeInOut.transform(_ctrl.value);
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: led.glow.withValues(
+                                alpha: led.glow.a * (0.35 + 0.65 * t)),
+                            blurRadius: 10 + 12 * t,
+                            spreadRadius: 1 + 5 * t,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

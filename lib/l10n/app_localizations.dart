@@ -285,12 +285,6 @@ abstract class AppLocalizations {
   /// **'Reference'**
   String get modeReference;
 
-  /// No description provided for @referenceTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a string to hear it and tune to it'**
-  String get referenceTapHint;
-
   /// No description provided for @pitchLightFlatLabel.
   ///
   /// In en, this message translates to:
@@ -648,18 +642,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press the mic key to start'**
   String get deviceIdleMsg;
-
-  /// Device screen indicator for auto mode. Short caps, like an LCD segment label.
-  ///
-  /// In en, this message translates to:
-  /// **'AUTO'**
-  String get deviceAnnAuto;
-
-  /// Device screen indicator for reference mode. Short caps abbreviation of Reference.
-  ///
-  /// In en, this message translates to:
-  /// **'REF'**
-  String get deviceAnnRef;
 
   /// Device screen indicator: lever harp with this many strings. Short caps.
   ///

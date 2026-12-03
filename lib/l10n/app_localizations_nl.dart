@@ -97,10 +97,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get modeReference => 'Referentie';
 
   @override
-  String get referenceTapHint =>
-      'Tik op een snaar om hem te horen en te stemmen';
-
-  @override
   String get pitchLightFlatLabel => 'Te laag';
 
   @override
@@ -295,12 +291,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
-
-  @override
-  String get deviceAnnAuto => 'AUTO';
-
-  @override
-  String get deviceAnnRef => 'REF';
 
   @override
   String deviceAnnLever(int count) {

@@ -29,7 +29,6 @@
   "gaugeStaleSemantics": "Показания устарели — сыграйте ноту",
   "modeAuto": "Авто",
   "modeReference": "Эталон",
-  "referenceTapHint": "Нажмите на струну, чтобы услышать её и настроить",
   "pitchLightFlatLabel": "Ниже",
   "pitchLightInTuneLabel": "Чисто",
   "pitchLightSharpLabel": "Выше",
@@ -119,8 +118,6 @@
   },
   "layoutLaterOkBtn": "Понятно",
   "deviceIdleMsg": "Нажмите клавишу микрофона, чтобы начать",
-  "deviceAnnAuto": "АВТО",
-  "deviceAnnRef": "ЭТАЛОН",
   "deviceAnnLever": "РЫЧАЖН. {count}",
   "@deviceAnnLever": {
     "placeholders": {
