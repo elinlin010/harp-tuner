@@ -120,6 +120,33 @@ To create it:
    gh secret set PLAY_SERVICE_ACCOUNT_JSON < play-service-account.json
    ```
 
+### Google Play internal testing (test builds from `main`)
+
+Every push to `main` also uploads a test build to Play's **internal testing**
+track (`android.yml`, job "Google Play (internal testing)", fastlane lane
+`android internal`). Testers get each one from the Play Store within minutes,
+with automatic updates. Internal testers install the paid app free; open and
+closed testers would have to buy it. Its version code is the pubspec build ×
+10000 + the workflow's run number (1.6.0+37 on run 112 → 370112), so it never
+clashes with the production release, which uses the pubspec build.
+
+One-time setup:
+
+1. **Service account permission:** Play Console → **Users and permissions** →
+   the service account → app permissions for Harpie → also tick **Release
+   apps to testing tracks**.
+2. **Testers:** Play Console → Harpie → **Test and release → Testing →
+   Internal testing → Testers** → create an email list with the Google
+   account(s) used in the Play Store on the test phone(s) (up to 100), tick
+   it, and save.
+3. **Opt in once:** on the same tab, **Copy link**, open it on the phone while
+   signed in to that Google account, and accept. Then install Harpie from the
+   Play Store link it shows. Later builds arrive as normal Play Store updates.
+
+Without `PLAY_SERVICE_ACCOUNT_JSON` or the signing secrets the job only warns
+and skips. A tester who leaves the program keeps the higher test version code,
+so the Play Store can't move them back to production: uninstall and reinstall.
+
 ### App Store
 
 | Secret | Value |

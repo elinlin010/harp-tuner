@@ -262,7 +262,7 @@ Key routing rules:
 
 ## Android CI (GitHub Actions)
 
-`.github/workflows/android.yml` runs `flutter analyze` + `flutter test`, then builds a release APK and AAB on every PR, push to `main`, and manual run (Actions → Android → Run workflow). Download them from the run's **Artifacts**. Release signing comes from repo secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; the step writes `android/key.properties` at build time. Without them the build falls back to the debug key (installable, not uploadable to Play).
+`.github/workflows/android.yml` runs `flutter analyze` + `flutter test`, then builds a release APK and AAB on every PR, push to `main`, and manual run (Actions → Android → Run workflow). Download them from the run's **Artifacts**. Release signing comes from repo secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; the step writes `android/key.properties` at build time. Without them the build falls back to the debug key (installable, not uploadable to Play). On pushes to `main`, job **Google Play (internal testing)** also uploads an AAB to Play's internal testing track (`fastlane android internal`; testers install the paid app free and get updates from the Play Store). Version code = pubspec build × 10000 + `github.run_number` (e.g. 370112), so it never clashes with production's pubspec build; skipped with a warning without `PLAY_SERVICE_ACCOUNT_JSON`. A newer push to `main` doesn't cancel a running upload. Setup (service account "Release apps to testing tracks", tester list, opt-in link): `RELEASING.md`.
 
 ## Store Releases (`/release`)
 
