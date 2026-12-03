@@ -66,6 +66,10 @@
   "reminderPedalSnack": "Set all pedals to flat before tuning",
   "reminderLeverSnack": "Disengage all levers before tuning",
   "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Your volume is off. Turn it up to hear the string.",
+  "@volumeOffSnack": {
+    "description": "Floating alert when the user taps a string in reference mode while the device media volume is zero, so the reference tone would be silent."
+  },
   "settingsDisplayLabelInstrument": "HARP",
   "settingsDisplayLabelA4": "A4",
   "settingsDisplayLabelStrings": "STRINGS",

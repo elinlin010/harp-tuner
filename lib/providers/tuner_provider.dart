@@ -11,6 +11,7 @@ import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
 import '../services/analytics_service.dart';
 import '../services/pitch_detection_service.dart';
+import '../services/audio_output_service.dart';
 import '../services/screen_wake_service.dart';
 import '../services/tone_player_service.dart';
 import '../utils/music_utils.dart';
@@ -141,6 +142,7 @@ class TunerNotifier extends Notifier<TunerState> {
   PitchDetectionService _service    = PitchDetectionService();
   TonePlayerService     _tonePlayer = TonePlayerService();
   ScreenWakeService     _screenWake = ScreenWakeService();
+  AudioOutputService    _audioOutput = AudioOutputService();
   StreamSubscription<PitchResult?>? _pitchSub;
 
   /// Replaces the named services; anything omitted keeps its real
@@ -150,10 +152,12 @@ class TunerNotifier extends Notifier<TunerState> {
     PitchDetectionService? pitchDetection,
     TonePlayerService? tonePlayer,
     ScreenWakeService? screenWake,
+    AudioOutputService? audioOutput,
   }) {
     if (pitchDetection != null) _service = pitchDetection;
     if (tonePlayer != null) _tonePlayer = tonePlayer;
     if (screenWake != null) _screenWake = screenWake;
+    if (audioOutput != null) _audioOutput = audioOutput;
   }
   SharedPreferences? _prefs;
 
@@ -481,6 +485,10 @@ class TunerNotifier extends Notifier<TunerState> {
   /// both are active simultaneously — output ends up on the earpiece instead
   /// of the speaker. To work around this we pause the mic for the duration of
   /// the tone (2 s) and restart it automatically afterward.
+  /// Whether the device's media volume is at zero, so a reference tone would
+  /// be silent. The screen asks on each string tap and warns the user.
+  Future<bool> isOutputMuted() => _audioOutput.isMuted();
+
   Future<void> playReferenceString(HarpStringModel string) async {
     // Cancel any pending mic-restart from a previous tap.
     _micRestartTimer?.cancel();

@@ -66,6 +66,7 @@
   "reminderPedalSnack": "Alle Pedale auf ♭ stellen vor dem Stimmen",
   "reminderLeverSnack": "Alle Haken aushaken vor dem Stimmen",
   "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Deine Lautstärke ist aus. Dreh sie auf, um die Saite zu hören.",
   "settingsDisplayLabelInstrument": "HARFE",
   "settingsDisplayLabelA4": "A4",
   "settingsDisplayLabelStrings": "SAITEN",
