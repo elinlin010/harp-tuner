@@ -421,6 +421,12 @@ abstract class AppLocalizations {
   /// **'OK'**
   String get reminderDismissBtn;
 
+  /// Floating alert when the user taps a string in reference mode while the device media volume is zero, so the reference tone would be silent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your volume is off. Turn it up to hear the string.'**
+  String get volumeOffSnack;
+
   /// No description provided for @settingsDisplayLabelInstrument.
   ///
   /// In en, this message translates to:

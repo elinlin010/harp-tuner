@@ -66,6 +66,7 @@
   "reminderPedalSnack": "調音前把踏板放至 ♭ 位。",
   "reminderLeverSnack": "調音前把所有撥鍵放下。",
   "reminderDismissBtn": "OK",
+  "volumeOffSnack": "音量已關閉。調高音量就能聽到琴弦的聲音。",
   "settingsDisplayLabelInstrument": "豎琴",
   "settingsDisplayLabelA4": "A4",
   "settingsDisplayLabelStrings": "弦數",

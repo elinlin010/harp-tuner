@@ -35,5 +35,28 @@ import AVFoundation
         result(FlutterMethodNotImplemented)
       }
     }
+
+    // Media volume (0…1) so a reference-mode string tap can warn when the
+    // tone would be silent. See lib/services/audio_output_service.dart.
+    guard let audioRegistrar = engineBridge.pluginRegistry.registrar(forPlugin: "AudioOutput") else {
+      return
+    }
+    let audioChannel = FlutterMethodChannel(
+      name: "com.harptuner/audio_output",
+      binaryMessenger: audioRegistrar.messenger()
+    )
+    audioChannel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "getVolume":
+        // outputVolume can be stale while the session is inactive (reference
+        // mode with the mic off). The tap is about to play a tone, which
+        // activates the session anyway; activating first gives a fresh value.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(true)
+        result(Double(session.outputVolume))
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }

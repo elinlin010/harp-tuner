@@ -174,6 +174,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reminderDismissBtn => 'OK';
 
   @override
+  String get volumeOffSnack => '音量已关闭。调高音量即可听到琴弦的声音。';
+
+  @override
   String get settingsDisplayLabelInstrument => '竖琴';
 
   @override
@@ -490,6 +493,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reminderDismissBtn => 'OK';
+
+  @override
+  String get volumeOffSnack => '音量已關閉。調高音量就能聽到琴弦的聲音。';
 
   @override
   String get settingsDisplayLabelInstrument => '豎琴';

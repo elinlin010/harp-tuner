@@ -13,18 +13,10 @@
 // Exits non-zero and lists every problem if any check fails.
 import 'dart:io';
 
-const locales = ['en', 'de', 'fr', 'it', 'zh', 'zh_TW'];
-const maxLength = 500;
+import 'store_text.dart';
 
-// U+266D–U+266F (♭ ♮ ♯) and the pictographic ranges App Store Connect rejects.
-final forbidden = RegExp(
-  r'[♭-♯]'
-  r'|[☀-➿]'
-  r'|[⬀-⯿]'
-  r'|️'
-  r'|[\u{1F000}-\u{1FAFF}]',
-  unicode: true,
-);
+const locales = appLocales;
+const maxLength = 500;
 
 void main(List<String> args) {
   final build = args.isNotEmpty ? args.first : _pubspecBuild();
@@ -51,11 +43,7 @@ void main(List<String> args) {
     if (length > maxLength) {
       problems.add('$locale.txt: $length characters, Google Play allows $maxLength');
     }
-    for (final match in forbidden.allMatches(text)) {
-      final char = match.group(0)!;
-      final code = char.runes.first.toRadixString(16).toUpperCase().padLeft(4, '0');
-      problems.add('$locale.txt: "$char" (U+$code) is not allowed in store text');
-    }
+    problems.addAll(forbiddenCharacterProblems('$locale.txt', text));
   }
 
   final extra = dir

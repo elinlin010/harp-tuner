@@ -1,43 +1,55 @@
 # App Store creative assets
 
-Art for the App Store's **Header and Search Results** slots (App Store Connect →
-your app → Product Page Information → Header and Search Results), shown on
-iOS 27 and iPadOS 27. Rendered from the app's own widgets (page wood, gauge,
-harp neck and strings) by `tool/store_screenshots/generate.sh`.
+Marketing art for the App Store's **Header and Search Results** slots (App
+Store Connect → your app → Product Page Information → Header and Search
+Results, or Asset Library), shown on iOS 27 and iPadOS 27. Rendered by
+`tool/store_screenshots/generate.sh` from the app's own widgets: a headline
+and subline beside the real gauge, over a harp seen up close (neck, tuning
+pins and full-height strings, the lit A-flat string behind the gauge).
 
 | File | Slot | Size |
 |---|---|---|
-| `header_maple.png`, `header_walnut.png` | Header (21:9) | 3840 × 1646 |
-| `search_results_maple.png`, `search_results_walnut.png` | Search Results (3:2) | 3840 × 2560 |
+| `header_<theme>_<locale>.png` | Header (21:9) | 3840 × 1646 |
+| `search_results_<theme>_<locale>.png` | Search Results (3:2) | 3840 × 2560 |
 
-Two themes to choose from: Maple (light, the default for new installs) and
-Walnut (dark). Use one theme for both slots.
+Themes: `maple` (light, the default for new installs) and `walnut` (dark);
+use one theme for both slots. Locales: one set per language in `copy.json`
+(today `en`, `zh_TW`); upload each to the matching App Store localization.
 
-Apple crops these per device and orientation and guarantees only an **art
-safe area** in the middle (header: 1646 × 661 at x 1097, y 493; search
-results: 2168 × 1030 at x 836, y 765). The whole gauge (arc, needle, note
-and flat/sharp lights) sits inside it, so even the tightest crop shows a
-complete tuner; the render fails if it ever leaves it. The wood and the
-string row (lit string under the gauge, ends faded) are background and may
-be cropped. Nothing in the art is translated, so one set serves every
-language.
+## Text
+
+`copy.json` holds the headline (`title`) and subline (`subtitle`) per locale
+and slot. `\n` breaks a line; a line too long for its column shrinks
+instead of wrapping. App Store text rules apply: no flat/sharp signs, no
+emoji, no prices or awards. To add a language, add its block and render it.
+
+## Layout and cropping
+
+On iPhone the product page shows about the middle 60% of the header's width
+at full height; the search card shows the whole image about 358 pt wide.
+Apple guarantees only an **art safe area** on every device (header 1646 × 661
+at x 1097, y 493; search results 2168 × 1030 at x 836, y 765), so the text and
+the whole gauge sit inside it and the render fails if any of them leaves it.
+The harp strings around them are background and may be cropped.
 
 ## Regenerating
 
 ```bash
-DEVICES=creative tool/store_screenshots/generate.sh en
+DEVICES=creative tool/store_screenshots/generate.sh en zh_TW
 ```
 ```bash
 python3 tool/store_screenshots/compare.py
 ```
 
-The full `generate.sh` run (English included) renders these as well. The
-layout lives in `_Banner` / `_creatives()` in
+The full `generate.sh` run renders these too. Layout: `_Banner`,
+`_HarpField` and `_creatives()` in
 `tool/store_screenshots/store_screenshots_test.dart`.
 
 ## Uploading
 
-Check them with the **Preview** button on that App Store Connect page first. Upload by hand, once: the release workflow does not upload these. An approved
-asset stays in App Store Connect's Asset Library and can be reused in either
-slot without another review. It goes live with the next approved version.
-Upload it again only when the art changes.
+Upload by hand; the release workflow does not upload these. Harpie already
+has an approved version, so no new version is needed: upload and submit them
+in **Asset Library**, then, once approved, pick them on the live version's
+Header and Search Results tab, check them with **Preview**, and **Publish**.
+(Or attach them to your next version; they then go live with it.) An approved
+asset is reused later without another review.

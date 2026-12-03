@@ -66,6 +66,7 @@
   "reminderPedalSnack": "Pédales en ♭ avant d'accorder",
   "reminderLeverSnack": "Désengager les leviers avant d'accorder",
   "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Le volume est coupé. Montez-le pour entendre la corde.",
   "settingsDisplayLabelInstrument": "HARPE",
   "settingsDisplayLabelA4": "A4",
   "settingsDisplayLabelStrings": "CORDES",

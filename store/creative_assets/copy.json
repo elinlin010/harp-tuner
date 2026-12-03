@@ -1,0 +1,23 @@
+{
+  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per app locale. \\n breaks a line. No flat/sharp signs or emoji (App Store text rules). Re-render with tool/store_screenshots/generate.sh <locales>.",
+  "en": {
+    "header": {
+      "title": "Every string,\nin tune.",
+      "subtitle": "For lever and pedal harps"
+    },
+    "search_results": {
+      "title": "Tune your harp,\nstring by string.",
+      "subtitle": "Lever and pedal harps"
+    }
+  },
+  "zh_TW": {
+    "header": {
+      "title": "每一條弦，\n都準確。",
+      "subtitle": "撥鍵豎琴與踏板豎琴適用"
+    },
+    "search_results": {
+      "title": "為豎琴調音，\n一條一條調準。",
+      "subtitle": "撥鍵豎琴與踏板豎琴"
+    }
+  }
+}
