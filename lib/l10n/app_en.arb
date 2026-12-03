@@ -107,7 +107,7 @@
   "@settingsDeviceLayoutHint": {"description": "Subtitle under the device layout switch."},
   "layoutOfferTitle": "Try the new layout?",
   "@layoutOfferTitle": {"description": "Title of the one-time dialog offering the new device layout."},
-  "layoutOfferMsg": "Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.",
+  "layoutOfferMsg": "Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.",
   "@layoutOfferMsg": {"description": "Body of the device layout offer: what the new layout looks like; nothing else changes."},
   "layoutOfferTryBtn": "Try it",
   "@layoutOfferTryBtn": {"description": "Main button of the layout offer: switch to the device layout now."},
@@ -138,7 +138,5 @@
   "deviceScaleUnit": "CENT",
   "@deviceScaleUnit": {"description": "Unit printed on the device screen's needle scale (cents). Short caps."},
   "deviceBrand": "HARPIE",
-  "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."},
-  "deviceReferenceKey": "Reference tones",
-  "@deviceReferenceKey": {"description": "Screen reader label of the device key that turns reference mode (tap a string to hear it) on and off."}
+  "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."}
 }

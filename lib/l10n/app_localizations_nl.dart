@@ -274,7 +274,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.';
+      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.';
 
   @override
   String get layoutOfferTryBtn => 'Proberen';
@@ -328,7 +328,4 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => 'Referentietonen';
 }

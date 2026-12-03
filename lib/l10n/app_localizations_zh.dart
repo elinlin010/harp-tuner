@@ -266,7 +266,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和两个大按键。你的主题和设置保持不变。';
+      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。';
 
   @override
   String get layoutOfferTryBtn => '试试看';
@@ -320,9 +320,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => '参照音';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -587,7 +584,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和兩個大按鍵。你的主題和設定維持不變。';
+      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和一個大的開始鍵。點一下琴弦就能聽到它的音。你的主題和設定維持不變。';
 
   @override
   String get layoutOfferTryBtn => '試試看';
@@ -641,7 +638,4 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => '參照音';
 }

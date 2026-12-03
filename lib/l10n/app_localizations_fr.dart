@@ -275,7 +275,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d\'accord et deux grandes touches. Votre thème et vos réglages restent inchangés.';
+      'Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d\'accord et une grande touche de démarrage. Touchez une corde pour l\'entendre. Votre thème et vos réglages restent inchangés.';
 
   @override
   String get layoutOfferTryBtn => 'Essayer';
@@ -329,7 +329,4 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => 'Sons de référence';
 }

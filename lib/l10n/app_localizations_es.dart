@@ -273,7 +273,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.';
+      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.';
 
   @override
   String get layoutOfferTryBtn => 'Probar';
@@ -327,7 +327,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => 'Tonos de referencia';
 }

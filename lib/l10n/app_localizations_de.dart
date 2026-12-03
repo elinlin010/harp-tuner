@@ -273,7 +273,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und zwei großen Tasten. Dein Design und deine Einstellungen bleiben, wie sie sind.';
+      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind.';
 
   @override
   String get layoutOfferTryBtn => 'Ausprobieren';
@@ -327,7 +327,4 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => 'Referenztöne';
 }

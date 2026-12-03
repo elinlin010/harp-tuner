@@ -274,7 +274,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.';
+      'Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и одна большая клавиша «Старт». Коснитесь струны, чтобы услышать её. Тема и настройки останутся прежними.';
 
   @override
   String get layoutOfferTryBtn => 'Попробовать';
@@ -328,7 +328,4 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
-
-  @override
-  String get deviceReferenceKey => 'Эталонные тоны';
 }

@@ -610,7 +610,7 @@ abstract class AppLocalizations {
   /// Body of the device layout offer: what the new layout looks like; nothing else changes.
   ///
   /// In en, this message translates to:
-  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.'**
+  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.'**
   String get layoutOfferMsg;
 
   /// Main button of the layout offer: switch to the device layout now.
@@ -702,12 +702,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HARPIE'**
   String get deviceBrand;
-
-  /// Screen reader label of the device key that turns reference mode (tap a string to hear it) on and off.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference tones'**
-  String get deviceReferenceKey;
 }
 
 class _AppLocalizationsDelegate

@@ -96,7 +96,7 @@
   "settingsDeviceLayoutToggle": "Geräte-Layout",
   "settingsDeviceLayoutHint": "Sieht aus wie ein Handstimmgerät",
   "layoutOfferTitle": "Neues Layout ausprobieren?",
-  "layoutOfferMsg": "Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und zwei großen Tasten. Dein Design und deine Einstellungen bleiben, wie sie sind.",
+  "layoutOfferMsg": "Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind.",
   "layoutOfferTryBtn": "Ausprobieren",
   "layoutOfferNotNowBtn": "Nicht jetzt",
   "layoutLaterTitle": "Jederzeit ausprobieren",
@@ -111,6 +111,5 @@
   "deviceAnnA4": "A4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Referenztöne"
+  "deviceBrand": "HARPIE"
 }

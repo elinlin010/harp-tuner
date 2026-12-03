@@ -4,8 +4,8 @@ import 'app_theme.dart';
 
 // ── Device layout finishes ────────────────────────────────────────────────────
 //  The device layout draws Harpie as a handheld tuner: a moulded case with a
-//  backlit screen, a light strip, the string rail in a recess, two big keys, a
-//  speaker grille and a settings knob. Every theme has a finish for it, held
+//  backlit screen, a light strip, the string rail in a recess, a Start key and
+//  a settings key, and a speaker grille. Every theme has a finish for it, held
 //  here so the classic layout's TunerThemeData stays unchanged.
 //
 //  Values come from the v2.5 design mockups (Maple, Linen, Mahogany, Walnut,
@@ -65,10 +65,6 @@ class DeviceFinish {
   final DeviceLed ledTune;
   final DeviceLed ledSharp;
 
-  // Settings knob
-  final Gradient knob;
-  final Color knobIcon;
-
   const DeviceFinish({
     required this.caseTop,
     required this.caseBottom,
@@ -94,8 +90,6 @@ class DeviceFinish {
     required this.ledFlat,
     required this.ledTune,
     required this.ledSharp,
-    required this.knob,
-    required this.knobIcon,
   });
 }
 
@@ -120,37 +114,6 @@ class DeviceFinishes {
       Color(0xFF9A7228),
     ],
     stops: [0, 0.32, 0.52, 0.74, 1],
-  );
-
-  static const _goldKnob = RadialGradient(
-    center: Alignment(-0.24, -0.4),
-    radius: 0.9,
-    colors: [
-      Color(0xFFFFF6D8),
-      Color(0xFFE6C66E),
-      Color(0xFFB8892E),
-      Color(0xFF8A6420),
-    ],
-    stops: [0, 0.3, 0.75, 1],
-  );
-
-  static const _silverKnob = RadialGradient(
-    center: Alignment(-0.24, -0.4),
-    radius: 0.9,
-    colors: [
-      Color(0xFFFFFFFF),
-      Color(0xFFDFE2E6),
-      Color(0xFF9EA3AB),
-      Color(0xFF6D727A),
-    ],
-    stops: [0, 0.3, 0.75, 1],
-  );
-
-  static const _graphiteKnob = RadialGradient(
-    center: Alignment(-0.24, -0.4),
-    radius: 0.9,
-    colors: [Color(0xFF6A6A6A), Color(0xFF3A3A3A), Color(0xFF1A1A1A)],
-    stops: [0, 0.4, 1],
   );
 
   static LinearGradient _vertical(List<Color> colors,
@@ -227,8 +190,6 @@ class DeviceFinishes {
     ledFlat: _woodLightFlat,
     ledTune: _woodLightTune,
     ledSharp: _woodLightSharp,
-    knob: _goldKnob,
-    knobIcon: const Color(0xFF2B1709),
   );
 
   static final spruce = DeviceFinish(
@@ -254,8 +215,6 @@ class DeviceFinishes {
     ledFlat: _woodLightFlat,
     ledTune: _woodLightTune,
     ledSharp: _woodLightSharp,
-    knob: _goldKnob,
-    knobIcon: const Color(0xFF2B1709),
   );
 
   static final linen = DeviceFinish(
@@ -286,8 +245,6 @@ class DeviceFinishes {
         Color(0x803CAA64), Color(0xFF33483A), Color(0xFF16211A)),
     ledSharp: const DeviceLed(Color(0xFFF0A060), Color(0xFFB85C1A),
         Color(0x80DC7828), Color(0xFF5A4030), Color(0xFF2A1C12)),
-    knob: _silverKnob,
-    knobIcon: const Color(0xFF2C2F34),
   );
 
   static final milk = DeviceFinish(
@@ -318,8 +275,6 @@ class DeviceFinishes {
         Color(0x803CAA64), Color(0xFF33483A), Color(0xFF16211A)),
     ledSharp: const DeviceLed(Color(0xFFF09A70), Color(0xFFCC4420),
         Color(0x80DC5A28), Color(0xFF5A4030), Color(0xFF2A1C12)),
-    knob: _silverKnob,
-    knobIcon: const Color(0xFF2C2F34),
   );
 
   static final cobalt = DeviceFinish(
@@ -345,8 +300,6 @@ class DeviceFinishes {
     ledFlat: _red,
     ledTune: _green,
     ledSharp: _red,
-    knob: _silverKnob,
-    knobIcon: const Color(0xFF2C2F34),
   );
 
   // ── Dark ──────────────────────────────────────────────────────────────────
@@ -385,8 +338,6 @@ class DeviceFinishes {
     ledTune: _darkWoodTune,
     ledSharp: const DeviceLed(Color(0xFFF8B8A2), Color(0xFFF29274),
         Color(0x80F29274)),
-    knob: _goldKnob,
-    knobIcon: const Color(0xFF2B1709),
   );
 
   static final walnut = DeviceFinish(
@@ -419,8 +370,6 @@ class DeviceFinishes {
     ledTune: _darkWoodTune,
     ledSharp: const DeviceLed(Color(0xFFF2AE98), Color(0xFFE57A60),
         Color(0x80E57A60)),
-    knob: _goldKnob,
-    knobIcon: const Color(0xFF2B1709),
   );
 
   static final blueprint = DeviceFinish(
@@ -452,8 +401,6 @@ class DeviceFinishes {
         Color(0x804DCEA0)),
     ledSharp: const DeviceLed(Color(0xFFFFB898), Color(0xFFFF8050),
         Color(0x80FF8050)),
-    knob: _silverKnob,
-    knobIcon: const Color(0xFF2C2F34),
   );
 
   static final void_ = DeviceFinish(
@@ -485,8 +432,6 @@ class DeviceFinishes {
         Color(0x8000E676)),
     ledSharp: const DeviceLed(Color(0xFFFFB070), Color(0xFFFF6D00),
         Color(0x80FF6D00)),
-    knob: _graphiteKnob,
-    knobIcon: const Color(0xFFF0F0F0),
   );
 
   static final charcoal = DeviceFinish(
@@ -511,8 +456,6 @@ class DeviceFinishes {
     ledFlat: _red,
     ledTune: _green,
     ledSharp: _red,
-    knob: _silverKnob,
-    knobIcon: const Color(0xFF2C2F34),
   );
 
   static final byId = <String, DeviceFinish>{

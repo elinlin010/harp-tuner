@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:harp_tuner/data/harp_presets.dart';
 import 'package:harp_tuner/l10n/app_localizations.dart';
+import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/layout_provider.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
@@ -13,6 +14,7 @@ import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/device_finish.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/widgets/device_tuner.dart';
+import 'package:harp_tuner/widgets/note_text.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +44,8 @@ class _RecordingSink implements AnalyticsSink {
 /// A tuner that never touches the mic: records key presses instead.
 class _StubTuner extends TunerNotifier {
   int listenToggles = 0;
+  final played = <String>[];
+  bool muted = false;
 
   @override
   TunerState build() => const TunerState(selectedHarp: HarpType.leverHarp);
@@ -55,6 +59,16 @@ class _StubTuner extends TunerNotifier {
   @override
   Future<void> setTunerMode(TunerMode mode) async =>
       state = state.copyWith(tunerMode: mode);
+
+  @override
+  Future<void> prepareTapToHear() => setTunerMode(TunerMode.auto);
+
+  @override
+  Future<void> playReferenceString(HarpStringModel string) async =>
+      played.add(string.label);
+
+  @override
+  Future<bool> isOutputMuted() async => muted;
 }
 
 Widget _screen({
@@ -92,7 +106,6 @@ Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
         detectedHz: cents == null ? null : 415.8,
         isListening: cents != null,
         isStale: false,
-        mode: TunerMode.auto,
         harp: harp,
         leverStringCount: 34,
         a4Hz: 440,
@@ -104,12 +117,20 @@ Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
   );
 }
 
-// The screen's listen button pulses forever, so pumpAndSettle never settles.
+// The listen buttons pulse forever (classic while listening, the device's
+// Start key while idle), so pumpAndSettle never settles.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+// A string label on screen in the rail.
+Finder _railLabel() => find
+    .descendant(
+        of: find.byType(StringVisualizer), matching: find.byType(NoteText))
+    .hitTestable()
+    .first;
 
 void main() {
   late _RecordingSink sink;
@@ -243,33 +264,43 @@ void main() {
         for (final cents in [2.0, -30.0, 30.0, null]) {
           await tester.pumpWidget(
               _device(theme, cents: cents, harp: HarpType.leverHarp));
-          await tester.pumpAndSettle();
+          await _settle(tester);
           expect(tester.takeException(), isNull,
               reason: '${theme.id} cents=$cents');
         }
         await tester.pumpWidget(_device(theme, cents: 2));
-        await tester.pumpAndSettle();
+        await _settle(tester);
         expect(tester.takeException(), isNull, reason: '${theme.id} no harp');
       });
     }
 
-    testWidgets('no instrument: no string rail, no reference key',
-        (tester) async {
+    testWidgets('no instrument: no string rail', (tester) async {
       await tester.pumpWidget(_device(TunerThemes.linen, cents: 2));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.byType(StringVisualizer), findsNothing);
-      expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
       expect(find.text('CHROMATIC'), findsOneWidget);
     });
 
-    testWidgets('lever harp: rail and both keys', (tester) async {
+    testWidgets('lever harp: rail, labelled Stop key and settings key',
+        (tester) async {
       await tester.pumpWidget(
           _device(TunerThemes.maple, cents: 2, harp: HarpType.leverHarp));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.byType(StringVisualizer), findsOneWidget);
-      expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
       expect(find.text('LEVER 34'), findsOneWidget);
       expect(find.text('415.8 Hz'), findsOneWidget);
+      expect(find.text('Stop'), findsOneWidget);
+      expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+      // No mode annunciators and no reference key: there are no modes.
+      expect(find.text('AUTO'), findsNothing);
+      expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+    });
+
+    testWidgets('idle: the Start key is labelled', (tester) async {
+      await tester.pumpWidget(_device(TunerThemes.linen));
+      await _settle(tester);
+      expect(find.text('Start Tuning'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
     });
   });
 
@@ -284,23 +315,63 @@ void main() {
       expect(find.byType(TunerGauge), findsNothing);
     });
 
-    testWidgets('keys start listening and switch to reference mode',
+    testWidgets('Start key starts and stops listening', (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      await tester.tap(find.text('Start Tuning'));
+      await _settle(tester);
+      expect(tuner.listenToggles, 1);
+      expect(find.text('Stop'), findsOneWidget);
+
+      await tester.tap(find.text('Stop'));
+      await _settle(tester);
+      expect(tuner.listenToggles, 2);
+      expect(find.text('Start Tuning'), findsOneWidget);
+    });
+
+    testWidgets('tapping a string plays it, with no mode to switch',
         (tester) async {
       final tuner = _StubTuner();
       await tester.pumpWidget(_screen(
           prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
       await _settle(tester);
 
-      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      final label = _railLabel();
+      await tester.tap(label);
       await _settle(tester);
-      expect(tuner.listenToggles, 1);
-      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+      expect(tuner.played, [tester.widget<NoteText>(label).text]);
+      expect(tuner.state.tunerMode, TunerMode.auto);
+    });
 
-      await tester.tap(find.byIcon(Icons.volume_up_rounded));
+    testWidgets('a muted tap says to turn the volume up', (tester) async {
+      final tuner = _StubTuner()..muted = true;
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
       await _settle(tester);
-      expect(tuner.state.tunerMode, TunerMode.reference);
-      await tester.tap(find.byIcon(Icons.volume_up_rounded));
+
+      await tester.tap(_railLabel());
       await _settle(tester);
+      expect(find.byIcon(Icons.volume_off), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+    });
+
+    testWidgets('switching to the device layout leaves reference mode',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(tuner: tuner));
+      await _settle(tester);
+      await tuner.setTunerMode(TunerMode.reference);
+      await _settle(tester);
+
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(TunerScreen)));
+      await container.read(layoutProvider.notifier).toggleDeviceLayout();
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
       expect(tuner.state.tunerMode, TunerMode.auto);
     });
 
@@ -324,7 +395,7 @@ void main() {
       await _settle(tester);
       expect(find.byType(DeviceTuner), findsOneWidget);
 
-      // The knob opens settings in the device layout.
+      // The settings key opens settings in the device layout.
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await _settle(tester);
       await tester.scrollUntilVisible(row, 200,

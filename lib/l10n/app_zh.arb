@@ -96,7 +96,7 @@
   "settingsDeviceLayoutToggle": "设备布局",
   "settingsDeviceLayoutHint": "外观像手持调音器",
   "layoutOfferTitle": "试试新布局？",
-  "layoutOfferMsg": "Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和两个大按键。你的主题和设置保持不变。",
+  "layoutOfferMsg": "Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。",
   "layoutOfferTryBtn": "试试看",
   "layoutOfferNotNowBtn": "以后再说",
   "layoutLaterTitle": "随时都能试",
@@ -111,6 +111,5 @@
   "deviceAnnA4": "A4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "音分",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "参照音"
+  "deviceBrand": "HARPIE"
 }

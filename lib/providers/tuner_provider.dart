@@ -476,6 +476,14 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
+  /// For the device layout, which has no modes: leaves reference mode (it
+  /// always tunes to the nearest string) and precomputes the harp's tones so
+  /// a tap on a string plays at once.
+  Future<void> prepareTapToHear() async {
+    await setTunerMode(TunerMode.auto);
+    if (state.selectedHarp != null) _precomputeHarpTones(state.selectedHarp!);
+  }
+
   // ── Reference tone playback ────────────────────────────────────────────────
 
   /// Whether the device's media volume is at zero, so a reference tone would

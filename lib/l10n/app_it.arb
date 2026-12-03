@@ -96,7 +96,7 @@
   "settingsDeviceLayoutToggle": "Layout dispositivo",
   "settingsDeviceLayoutHint": "Sembra un accordatore tascabile",
   "layoutOfferTitle": "Provare il nuovo layout?",
-  "layoutOfferMsg": "Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e due grandi tasti. Tema e impostazioni restano come sono.",
+  "layoutOfferMsg": "Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e un grande tasto di avvio. Tocca una corda per sentirla. Tema e impostazioni restano come sono.",
   "layoutOfferTryBtn": "Prova",
   "layoutOfferNotNowBtn": "Non ora",
   "layoutLaterTitle": "Puoi provarlo quando vuoi",
@@ -111,6 +111,5 @@
   "deviceAnnA4": "LA4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Suoni di riferimento"
+  "deviceBrand": "HARPIE"
 }

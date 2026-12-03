@@ -102,7 +102,7 @@
   "settingsDeviceLayoutToggle": "Вид устройства",
   "settingsDeviceLayoutHint": "Как ручной тюнер",
   "layoutOfferTitle": "Попробовать новый вид?",
-  "layoutOfferMsg": "Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.",
+  "layoutOfferMsg": "Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и одна большая клавиша «Старт». Коснитесь струны, чтобы услышать её. Тема и настройки останутся прежними.",
   "layoutOfferTryBtn": "Попробовать",
   "layoutOfferNotNowBtn": "Не сейчас",
   "layoutLaterTitle": "Можно в любой момент",
@@ -148,6 +148,5 @@
     }
   },
   "deviceScaleUnit": "ЦЕНТ",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Эталонные тоны"
+  "deviceBrand": "HARPIE"
 }

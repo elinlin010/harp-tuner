@@ -102,7 +102,7 @@
   "settingsDeviceLayoutToggle": "Diseño de dispositivo",
   "settingsDeviceLayoutHint": "Parece un afinador de mano",
   "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
-  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.",
+  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.",
   "layoutOfferTryBtn": "Probar",
   "layoutOfferNotNowBtn": "Ahora no",
   "layoutLaterTitle": "Pruébalo cuando quieras",
@@ -148,6 +148,5 @@
     }
   },
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Tonos de referencia"
+  "deviceBrand": "HARPIE"
 }

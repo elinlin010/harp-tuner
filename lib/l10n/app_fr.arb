@@ -96,7 +96,7 @@
   "settingsDeviceLayoutToggle": "Présentation appareil",
   "settingsDeviceLayoutHint": "Ressemble à un accordeur de poche",
   "layoutOfferTitle": "Essayer la nouvelle présentation ?",
-  "layoutOfferMsg": "Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d'accord et deux grandes touches. Votre thème et vos réglages restent inchangés.",
+  "layoutOfferMsg": "Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d'accord et une grande touche de démarrage. Touchez une corde pour l'entendre. Votre thème et vos réglages restent inchangés.",
   "layoutOfferTryBtn": "Essayer",
   "layoutOfferNotNowBtn": "Pas maintenant",
   "layoutLaterTitle": "À essayer quand vous voulez",
@@ -111,6 +111,5 @@
   "deviceAnnA4": "LA4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Sons de référence"
+  "deviceBrand": "HARPIE"
 }

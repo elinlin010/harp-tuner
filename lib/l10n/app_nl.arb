@@ -102,7 +102,7 @@
   "settingsDeviceLayoutToggle": "Apparaatweergave",
   "settingsDeviceLayoutHint": "Ziet eruit als een handstemapparaat",
   "layoutOfferTitle": "Nieuwe weergave proberen?",
-  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.",
+  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.",
   "layoutOfferTryBtn": "Proberen",
   "layoutOfferNotNowBtn": "Niet nu",
   "layoutLaterTitle": "Probeer het wanneer je wilt",
@@ -148,6 +148,5 @@
     }
   },
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE",
-  "deviceReferenceKey": "Referentietonen"
+  "deviceBrand": "HARPIE"
 }
