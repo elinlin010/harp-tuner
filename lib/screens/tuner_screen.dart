@@ -9,6 +9,7 @@ import '../data/harp_presets.dart';
 import '../l10n/app_localizations.dart';
 import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
+import '../providers/layout_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/tuner_provider.dart';
 import '../services/analytics_service.dart';
@@ -18,7 +19,9 @@ import '../services/pitch_detection_service.dart' show MicErrorKind;
 import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
+import '../widgets/device_tuner.dart';
 import '../widgets/feedback_dialog.dart';
+import '../widgets/layout_offer.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
@@ -65,27 +68,70 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(tunerProvider.notifier).prewarmDetector();
-      // Prefs usually finish loading after this, and the listener in build()
-      // catches it then; this covers them having loaded first.
-      if (ref.read(tunerProvider).usageStatsNoticeDue) {
-        _showUsageStatsNotice();
-      }
+      // Prefs usually finish loading after this, and the listeners in
+      // build() catch it then; this covers them having loaded first.
+      _showNextNotice();
     });
+  }
+
+  // One-time notices (usage stats, the device layout offer) show one at a
+  // time: each one, when it closes, hands over to the next one due.
+  bool _noticeOpen = false;
+  void _showNextNotice() {
+    if (_noticeOpen || !mounted) return;
+    if (ref.read(tunerProvider).usageStatsNoticeDue) {
+      _showUsageStatsNotice();
+    } else if (ref.read(layoutProvider).offerDue) {
+      _showLayoutOffer();
+    }
   }
 
   // One-time "usage stats are on" notice. Marked seen as soon as it shows,
   // so it never comes back, whatever the user does with it. "Go to Settings"
-  // opens the sheet at the switch, where the user decides.
-  bool _usageStatsNoticeOpen = false;
+  // opens the sheet at the switch, where the user decides; any other notice
+  // waits for the next launch rather than covering the sheet.
   Future<void> _showUsageStatsNotice() async {
-    if (_usageStatsNoticeOpen) return;
-    _usageStatsNoticeOpen = true;
+    _noticeOpen = true;
     unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
     final goToSettings = await showUsageStatsNotice(context);
-    _usageStatsNoticeOpen = false;
-    if (goToSettings == true && mounted) {
+    _noticeOpen = false;
+    if (!mounted) return;
+    if (goToSettings == true) {
       _showSettings(context, focus: SettingsSection.usageStats);
+    } else {
+      _showNextNotice();
     }
+  }
+
+  // One-time offer of the device layout, for every install, new or updated.
+  // Marked seen as soon as it shows. "Try it" switches layout; "Not now"
+  // says where the switch is (Settings › Theme › Device layout).
+  Future<void> _showLayoutOffer() async {
+    _noticeOpen = true;
+    final layout = ref.read(layoutProvider.notifier);
+    final analytics = AnalyticsService.instance;
+    unawaited(layout.markOfferSeen());
+    unawaited(analytics.log('layout_offer_shown',
+        {'theme': ref.read(tunerThemeProvider).id}));
+    final accepted = await showDeviceLayoutOffer(context);
+    // choice: try / not_now / dismissed (Android back gesture).
+    unawaited(analytics.log('layout_offer_answered', {
+      'choice': switch (accepted) {
+        true => 'try',
+        false => 'not_now',
+        null => 'dismissed',
+      },
+    }));
+    if (accepted == true) {
+      await layout.setLayout(TunerLayout.device,
+          source: LayoutChangeSource.offer);
+    } else if (mounted) {
+      unawaited(analytics.log('layout_later_shown'));
+      await showDeviceLayoutLater(context);
+      unawaited(analytics.log('layout_later_closed'));
+    }
+    _noticeOpen = false;
+    _showNextNotice();
   }
 
   @override
@@ -290,7 +336,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
       if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
-        _showUsageStatsNotice();
+        _showNextNotice();
       }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
@@ -311,6 +357,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
       // ── Failed-session feedback nudge ──────────────────────────────────
       if (startedListening) {
+        // Lets the dashboard split tuning sessions by look.
+        AnalyticsService.instance
+            .setUserProperty('theme', ref.read(tunerThemeProvider).id);
+        AnalyticsService.instance
+            .setUserProperty('layout', ref.read(layoutProvider).layout.name);
         _sessionStart = DateTime.now();
         _lockedThisSession = false;
       }
@@ -328,6 +379,10 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         AnalyticsService.instance.log('feedback_prompt_shown');
         _showTroubleNudge(theme);
       }
+    });
+
+    ref.listen<LayoutState>(layoutProvider, (prev, next) {
+      if (next.offerDue && !(prev?.offerDue ?? false)) _showNextNotice();
     });
 
     ref.listen<TunerThemeData>(tunerThemeProvider, (_, nextTheme) {
@@ -367,6 +422,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           break;
         }
       }
+    }
+
+    if (ref.watch(layoutProvider).isDevice) {
+      return _buildDevice(
+          tuner, theme, harpStrings, activeString, noteName, noteOctave);
     }
 
     return Scaffold(
@@ -503,6 +563,68 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
             ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+extension on _TunerScreenState {
+  // The device layout: the whole tuner as one handheld case. Settings open
+  // from the knob or the screen's instrument / A4 annunciators.
+  Widget _buildDevice(
+    TunerState tuner,
+    TunerThemeData theme,
+    List<HarpStringModel> harpStrings,
+    HarpStringModel? activeString,
+    String? noteName,
+    int? noteOctave,
+  ) {
+    final notifier = ref.read(tunerProvider.notifier);
+    final isReference = tuner.tunerMode == TunerMode.reference;
+    return Scaffold(
+      backgroundColor: theme.bg,
+      body: ThemedPageBackground(
+        theme: theme,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: DeviceTuner(
+                    cents: tuner.cents,
+                    noteName: noteName,
+                    octave: noteOctave,
+                    detectedHz: tuner.detectedHz,
+                    isListening: tuner.isListening,
+                    isStale: tuner.isStale,
+                    mode: tuner.tunerMode,
+                    harp: tuner.selectedHarp,
+                    leverStringCount: tuner.leverStringCount,
+                    a4Hz: tuner.a4Hz,
+                    strings: harpStrings,
+                    activeString: activeString,
+                    onStringTap: notifier.playReferenceString,
+                    onListen: notifier.toggleListening,
+                    onToggleReference: () => notifier.setTunerMode(
+                        isReference ? TunerMode.auto : TunerMode.reference),
+                    onSettings: () => _showSettings(context),
+                    onSettingsSection: (section) =>
+                        _showSettings(context, focus: section),
+                    theme: theme,
+                  ),
+                ),
+              ),
+              if (tuner.permissionDenied || tuner.micError != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                  child:
+                      _micAlert(tuner, AppLocalizations.of(context)!, theme),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -802,6 +924,15 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             value: theme.brightness == Brightness.dark,
             onToggle: () =>
                 ref.read(tunerThemeProvider.notifier).toggleDarkMode(),
+            theme: theme,
+            animDuration: animDuration,
+          )),
+          _hPad(_SheetSwitchRow(
+            label: l10n.settingsDeviceLayoutToggle,
+            subtitle: l10n.settingsDeviceLayoutHint,
+            value: ref.watch(layoutProvider).isDevice,
+            onToggle: () =>
+                ref.read(layoutProvider.notifier).toggleDeviceLayout(),
             theme: theme,
             animDuration: animDuration,
           )),

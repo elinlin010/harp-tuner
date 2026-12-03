@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/analytics_service.dart';
 import 'app_theme.dart';
 
 const _kThemeKey = 'theme_id';
@@ -26,6 +29,14 @@ const _kLegacyPrefKeys = [
 /// the placeholder theme. Null outside the app (tests, previews), in which case
 /// [ThemeNotifier] resolves asynchronously instead.
 final startupThemeProvider = Provider<TunerThemeData?>((_) => null);
+
+/// Where a theme change came from, for the `theme_changed` event.
+enum ThemeChangeSource {
+  picker,
+  darkMode;
+
+  String get wireName => this == darkMode ? 'dark_mode' : 'picker';
+}
 
 final tunerThemeProvider = NotifierProvider<ThemeNotifier, TunerThemeData>(
   ThemeNotifier.new,
@@ -100,8 +111,23 @@ class ThemeNotifier extends Notifier<TunerThemeData> {
     }
   }
 
-  Future<void> setTheme(TunerThemeData theme) async {
+  /// Applies [theme] and saves it. A real change logs `theme_changed`
+  /// (`theme`, `from`, `source`: picker or dark_mode) and updates the
+  /// `theme` user property.
+  Future<void> setTheme(
+    TunerThemeData theme, {
+    ThemeChangeSource source = ThemeChangeSource.picker,
+  }) async {
+    final from = state.id;
     state = theme;
+    if (from != theme.id) {
+      unawaited(AnalyticsService.instance.log('theme_changed', {
+        'theme': theme.id,
+        'from': from,
+        'source': source.wireName,
+      }));
+      unawaited(AnalyticsService.instance.setUserProperty('theme', theme.id));
+    }
     try {
       _prefs ??= await SharedPreferences.getInstance();
       await _prefs!.setString(_kThemeKey, theme.id);
@@ -111,12 +137,13 @@ class ThemeNotifier extends Notifier<TunerThemeData> {
   }
 
   /// Switches to the paired theme of the other brightness
-  /// (Maple ↔ Mahogany, Spruce ↔ Walnut, Linen ↔ Blueprint, Milk ↔ Void).
+  /// (Maple ↔ Mahogany, Spruce ↔ Walnut, Linen ↔ Blueprint, Milk ↔ Void,
+  /// Cobalt ↔ Charcoal).
   Future<void> toggleDarkMode() async {
     final goingDark = state.brightness != Brightness.dark;
     final next =
         TunerThemes.darkModePairs[state.id] ??
         (goingDark ? TunerThemes.blueprint : TunerThemes.linen);
-    await setTheme(next);
+    await setTheme(next, source: ThemeChangeSource.darkMode);
   }
 }

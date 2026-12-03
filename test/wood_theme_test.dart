@@ -244,15 +244,16 @@ void main() {
   });
 
   group('TunerThemes', () {
-    test('picker lists woods first, four per brightness', () {
+    test('picker lists woods, then flat, then device themes per brightness',
+        () {
       final light = TunerThemes.all
           .where((t) => t.brightness == Brightness.light)
           .map((t) => t.id);
       final dark = TunerThemes.all
           .where((t) => t.brightness == Brightness.dark)
           .map((t) => t.id);
-      expect(light, ['maple', 'spruce', 'linen', 'milk']);
-      expect(dark, ['mahogany', 'walnut', 'blueprint', 'void']);
+      expect(light, ['maple', 'spruce', 'linen', 'milk', 'cobalt']);
+      expect(dark, ['mahogany', 'walnut', 'blueprint', 'void', 'charcoal']);
     });
 
     test('only the wood themes carry a wood finish', () {

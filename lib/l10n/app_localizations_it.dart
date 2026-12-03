@@ -257,4 +257,73 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get feedbackRatingFrustrating => 'Frustrante';
+
+  @override
+  String get settingsDeviceLayoutToggle => 'Layout dispositivo';
+
+  @override
+  String get settingsDeviceLayoutHint => 'Sembra un accordatore tascabile';
+
+  @override
+  String get layoutOfferTitle => 'Provare il nuovo layout?';
+
+  @override
+  String get layoutOfferMsg =>
+      'Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e due grandi tasti. Tema e impostazioni restano come sono.';
+
+  @override
+  String get layoutOfferTryBtn => 'Prova';
+
+  @override
+  String get layoutOfferNotNowBtn => 'Non ora';
+
+  @override
+  String get layoutLaterTitle => 'Puoi provarlo quando vuoi';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return 'Puoi passare al nuovo layout in qualsiasi momento da Impostazioni › $section › $setting.';
+  }
+
+  @override
+  String get layoutLaterOkBtn => 'Ho capito';
+
+  @override
+  String get deviceIdleMsg => 'Premi il tasto microfono per iniziare';
+
+  @override
+  String get deviceAnnAuto => 'AUTO';
+
+  @override
+  String get deviceAnnRef => 'RIF';
+
+  @override
+  String deviceAnnLever(int count) {
+    return 'CELTICA $count';
+  }
+
+  @override
+  String get deviceAnnPedal => 'PEDALI';
+
+  @override
+  String get deviceAnnChromatic => 'CROMATICO';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'LA4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get deviceScaleUnit => 'CENT';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get deviceReferenceKey => 'Suoni di riferimento';
 }

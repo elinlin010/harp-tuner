@@ -256,4 +256,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedbackRatingFrustrating => 'Frustrating';
+
+  @override
+  String get settingsDeviceLayoutToggle => 'Device layout';
+
+  @override
+  String get settingsDeviceLayoutHint => 'Looks like a handheld tuner';
+
+  @override
+  String get layoutOfferTitle => 'Try the new layout?';
+
+  @override
+  String get layoutOfferMsg =>
+      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.';
+
+  @override
+  String get layoutOfferTryBtn => 'Try it';
+
+  @override
+  String get layoutOfferNotNowBtn => 'Not now';
+
+  @override
+  String get layoutLaterTitle => 'Try it anytime';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return 'You can switch to the new layout anytime in Settings › $section › $setting.';
+  }
+
+  @override
+  String get layoutLaterOkBtn => 'Got it';
+
+  @override
+  String get deviceIdleMsg => 'Press the mic key to start';
+
+  @override
+  String get deviceAnnAuto => 'AUTO';
+
+  @override
+  String get deviceAnnRef => 'REF';
+
+  @override
+  String deviceAnnLever(int count) {
+    return 'LEVER $count';
+  }
+
+  @override
+  String get deviceAnnPedal => 'PEDAL';
+
+  @override
+  String get deviceAnnChromatic => 'CHROMATIC';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get deviceScaleUnit => 'CENT';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get deviceReferenceKey => 'Reference tones';
 }
