@@ -179,6 +179,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reminderDismissBtn => 'OK';
 
   @override
+  String get volumeOffSnack =>
+      'Deine Lautstärke ist aus. Dreh sie auf, um die Saite zu hören.';
+
+  @override
   String get settingsDisplayLabelInstrument => 'HARFE';
 
   @override

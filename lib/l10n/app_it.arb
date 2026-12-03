@@ -66,6 +66,7 @@
   "reminderPedalSnack": "Pedali in ♭ prima di accordare",
   "reminderLeverSnack": "Disattiva le leve prima di accordare",
   "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Il volume è a zero. Alzalo per sentire la corda.",
   "settingsDisplayLabelInstrument": "ARPA",
   "settingsDisplayLabelA4": "A4",
   "settingsDisplayLabelStrings": "CORDE",

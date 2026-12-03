@@ -180,6 +180,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reminderDismissBtn => 'OK';
 
   @override
+  String get volumeOffSnack =>
+      'Le volume est coupé. Montez-le pour entendre la corde.';
+
+  @override
   String get settingsDisplayLabelInstrument => 'HARPE';
 
   @override

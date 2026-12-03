@@ -178,6 +178,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderDismissBtn => 'OK';
 
   @override
+  String get volumeOffSnack =>
+      'Your volume is off. Turn it up to hear the string.';
+
+  @override
   String get settingsDisplayLabelInstrument => 'HARP';
 
   @override

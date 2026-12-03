@@ -179,6 +179,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reminderDismissBtn => 'OK';
 
   @override
+  String get volumeOffSnack =>
+      'Il volume è a zero. Alzalo per sentire la corda.';
+
+  @override
   String get settingsDisplayLabelInstrument => 'ARPA';
 
   @override
