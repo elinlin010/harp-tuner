@@ -719,16 +719,63 @@ class TunerThemes {
     ),
   );
 
+  // ── Device themes ─────────────────────────────────────────────────────────
+  //  Hardware-tuner finishes made for the device layout (a plastic case with
+  //  an amber backlit screen), with flat palettes for the classic layout.
+  //  They pair with each other in the dark-mode switch.
+
+  // Cobalt — blue plastic case, amber screen. Light.
+  static const cobalt = TunerThemeData(
+    id: 'cobalt',
+    displayName: 'Cobalt',
+    brightness: Brightness.light,
+    bg:           Color(0xFFE6EEF7),
+    surface:      Color(0xFFF7FAFD),
+    surfaceHi:    Color(0xFFDCE7F3),
+    surfaceRim:   Color(0xFF9DB6D3),
+    textPrimary:   Color(0xFF10243D),
+    textSecondary: Color(0xFF3F5A7A),
+    textDim:       Color(0xFF8AA0BA),
+    inTune: Color(0xFF1E7A4C),
+    sharp:  Color(0xFFC2410C),
+    flat:   Color(0xFF1F5FB8),
+    stringC:       Color(0xFFC0280A), // deep red
+    stringF:       Color(0xFF1A1C1E), // near-black
+    stringNatural: Color(0xFF8A6A32), // gut
+  );
+
+  // Charcoal — graphite plastic case, amber screen. Dark.
+  static const charcoal = TunerThemeData(
+    id: 'charcoal',
+    displayName: 'Charcoal',
+    brightness: Brightness.dark,
+    bg:           Color(0xFF1C1D20),
+    surface:      Color(0xFF26282C),
+    surfaceHi:    Color(0xFF33363B),
+    surfaceRim:   Color(0xFF4F535A),
+    textPrimary:   Color(0xFFF3EEE6),
+    textSecondary: Color(0xFFB9BDC4),
+    textDim:       Color(0xFF6E727A),
+    inTune: Color(0xFF5FD07E),
+    sharp:  Color(0xFFFF6A4D),
+    flat:   Color(0xFF6FB6F0),
+    stringC:       Color(0xFFE5483A), // signal red
+    stringF:       Color(0xFF7CC0F2), // sky blue
+    stringNatural: Color(0xFFC8B48C), // gut
+  );
+
   /// Picker order: woods first, then the flat themes, per brightness.
   static const all = [
     maple,
     spruce,
     linen,
     milk,
+    cobalt,
     mahogany,
     walnut,
     blueprint,
     void_,
+    charcoal,
   ];
 
   /// Dark-mode toggle pairs each light theme with its dark counterpart.
@@ -741,6 +788,8 @@ class TunerThemes {
     'blueprint': linen,
     'milk': void_,
     'void': milk,
+    'cobalt': charcoal,
+    'charcoal': cobalt,
   };
 }
 

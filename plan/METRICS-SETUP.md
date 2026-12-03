@@ -86,7 +86,9 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
 5. Analytics → Admin → Custom definitions → create these **event-scoped
    custom dimensions** (the tuning-outcome chart needs them):
    `harp`, `mode`, `outcome` (event parameter = same name). Optional:
-   user-scoped `harp`, `lever_strings`.
+   user-scoped `harp`, `lever_strings`, `theme`, `layout`; event-scoped
+   `theme`, `from`, `source`, `layout`, `choice` (theme and device layout
+   events: `theme_changed`, `layout_changed`, `layout_offer_*`).
 
 ## 5. App store privacy answers (before the release with analytics)
 
