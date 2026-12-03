@@ -32,7 +32,6 @@ import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/utils/music_utils.dart';
-import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:harp_tuner/widgets/wood_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -172,14 +171,15 @@ List<_Scene> _scenes() {
 // ── App Store creative assets ─────────────────────────────────────────────────
 //
 // Product page header (21:9) and search results (3:2) art for iOS 27's App
-// Store. Not screenshots: the app's own pieces (page wood, gauge, harp neck and
-// strings) laid out as a banner. Apple crops these differently per device and
-// guarantees only an "art safe area" in the middle, so the whole gauge sits
-// inside it; the wood and the string rail around it are background and may
-// be cropped. Nothing in them is translated, so they render once (en).
+// Store: marketing art, not screenshots. A headline and subline (from
+// store/creative_assets/copy.json, per locale) beside the app's own gauge,
+// over a harp seen up close (neck, pins, full-height strings). Apple crops
+// these per device and guarantees only an "art safe area" in the middle, so
+// the text and the whole gauge sit inside it; the strings are background.
 
 class _Creative {
-  final String id;
+  /// `header` or `search_results`: the key in copy.json and the file prefix.
+  final String kind;
   final Size physical;
 
   /// Apple's art safe area, in physical pixels (App Store Connect →
@@ -187,7 +187,18 @@ class _Creative {
   final Rect safe;
   final TunerThemeData theme;
 
-  const _Creative(this.id, this.physical, this.safe, this.theme);
+  /// Gauge width (logical); the text gets the rest of the safe area.
+  final double gaugeWidth;
+
+  const _Creative(
+    this.kind,
+    this.physical,
+    this.safe,
+    this.theme,
+    this.gaugeWidth,
+  );
+
+  String get id => '${kind}_${theme.id}_$_localeArg';
 
   // Every asset gets the same logical safe-area height, so the gauge has
   // the same proportions (arc vs note circle) in both.
@@ -204,16 +215,18 @@ class _Creative {
 List<_Creative> _creatives() => [
   for (final theme in [TunerThemes.maple, TunerThemes.walnut]) ...[
     _Creative(
-      'header_${theme.id}',
+      'header',
       const Size(3840, 1646),
       const Rect.fromLTWH(1097, 493, 1646, 661),
       theme,
+      600,
     ),
     _Creative(
-      'search_results_${theme.id}',
+      'search_results',
       const Size(3840, 2560),
       const Rect.fromLTWH(836, 765, 2168, 1030),
       theme,
+      470,
     ),
   ],
 ];
@@ -234,80 +247,281 @@ double _gaugeWidthFor(double height) {
 
 class _Banner extends StatefulWidget {
   final _Creative creative;
-  const _Banner(this.creative);
+  final ({String title, String subtitle}) copy;
+  const _Banner(this.creative, this.copy);
 
   @override
   State<_Banner> createState() => _BannerState();
 }
 
 class _BannerState extends State<_Banner> {
-  final _strings = _lever34();
+  // The full 40-string lever pool, so the strings span any banner width.
+  final _strings = HarpPresets.leverPool;
   late final _target = _string(_strings, 415.30); // 3A♭ (A♭4), as in scene 01
+
   @override
   Widget build(BuildContext context) {
     final c = widget.creative;
     final theme = c.theme;
     final safe = c.safeLogical;
-    // StringVisualizer's cells: 52 px wide after 20 px of leading padding.
-    final rowWidth = 20.0 * 2 + 52.0 * _strings.length;
-    final litCentre = 20.0 + 52.0 * _strings.indexOf(_target) + 26;
-    final rowLeft = safe.center.dx - litCentre;
+    final gaugeWidth = min(c.gaugeWidth, _gaugeWidthFor(safe.height));
     return ColoredBox(
       color: theme.bg,
       child: ThemedPageBackground(
         theme: theme,
         child: Stack(
           children: [
-            // The whole gauge inside the safe area, centred in it.
-            Positioned.fromRect(
-              rect: safe,
-              child: Center(
-                child: SizedBox(
-                  width: min(safe.width, _gaugeWidthFor(safe.height)),
-                  // Tight height, as in the app: the card fills it and
-                  // centres the arc and readout, leaving room around them.
-                  height: safe.height,
-                  child: TunerGauge(
-                    cents: 2,
-                    // As the app shows it by default with a harp: the bare
-                    // note, no octave number (Show scientific octave is off).
-                    noteName: _target.label,
-                    isListening: true,
-                    theme: theme,
-                  ),
-                ),
+            // Background: a harp seen up close, its strings running the full
+            // height from the neck, the lit string behind the gauge. It fills
+            // every crop; nothing in it has to survive one.
+            Positioned.fill(
+              child: _HarpField(
+                strings: _strings,
+                lit: _target,
+                centreX: safe.right - gaugeWidth / 2,
+                theme: theme,
               ),
             ),
-            // The strings hang right under the gauge, as in the app, with the
-            // lit string under its centre and the row's ends faded out. They
-            // are background and may be cropped.
-            Positioned(
-              left: rowLeft,
-              width: rowWidth,
-              top: safe.bottom + 20,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [
-                    Color(0x00000000),
-                    Color(0xFF000000),
-                    Color(0xFF000000),
-                    Color(0x00000000),
-                  ],
-                  stops: [0, 0.12, 0.88, 1],
-                ).createShader(bounds),
-                child: StringVisualizer(
-                  strings: _strings,
-                  // Static row, not scrolled: placed so the lit string is
-                  // centred.
-                  activeString: _target,
-                  theme: theme,
-                ),
+            // Key art, all inside the safe area: headline and subline on
+            // the left, the whole gauge on the right.
+            Positioned.fromRect(
+              rect: safe,
+              child: Row(
+                children: [
+                  Expanded(
+                    // A soft wash of the page colour behind the text, so the
+                    // strings don't run through the letters.
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.bg.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(80),
+                        // Same colour, blurred outward: no visible edge.
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.bg.withValues(alpha: 0.5),
+                            blurRadius: 90,
+                            spreadRadius: 10,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Lines break only at the copy's \n; a line too
+                          // long for the column shrinks instead of wrapping.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              widget.copy.title,
+                              softWrap: false,
+                              style: theme
+                                  .sans(
+                                    84,
+                                    weight: FontWeight.w600,
+                                    color: theme.textPrimary,
+                                  )
+                                  .copyWith(height: 1.08, letterSpacing: -1),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              widget.copy.subtitle,
+                              softWrap: false,
+                              style: theme.sans(
+                                44,
+                                weight: FontWeight.w500,
+                                color: theme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                  SizedBox(
+                    width: gaugeWidth,
+                    // Tight height, as in the app: the card fills it and
+                    // centres the arc and readout, leaving room around them.
+                    height: safe.height,
+                    child: TunerGauge(
+                      cents: 2,
+                      // As the app shows it by default with a harp: the bare
+                      // note, no octave number (Show scientific octave off).
+                      noteName: _target.label,
+                      isListening: true,
+                      theme: theme,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Harp neck across the top with a tuning pin per string, and the strings
+/// hanging to the bottom edge, in the app's string colours (C, F, others).
+/// The [lit] string sits at [centreX], lit and glowing as in the app's string
+/// rail. Sized for banners about 1320 logical px tall, so strings stay
+/// visible when the App Store shows the art ~240 pt tall.
+class _HarpField extends StatelessWidget {
+  final List<HarpStringModel> strings;
+  final HarpStringModel lit;
+  final double centreX;
+  final TunerThemeData theme;
+
+  const _HarpField({
+    required this.strings,
+    required this.lit,
+    required this.centreX,
+    required this.theme,
+  });
+
+  static const _railTop = 70.0;
+  static const _railHeight = 34.0;
+  static const _pin = 22.0;
+  static const _string = 7.0;
+  static const _litString = 10.0;
+
+  Color _colour(HarpStringModel s) => switch (s.note) {
+    NoteName.c => theme.stringC,
+    NoteName.f => theme.stringF,
+    _ => theme.stringNatural,
+  };
+
+  Color _litColour(HarpStringModel s) {
+    final wood = theme.wood;
+    return switch (s.note) {
+          NoteName.c => wood?.activeC,
+          NoteName.f => wood?.activeF,
+          _ => wood?.activeNatural,
+        } ??
+        _colour(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final idx = strings.indexOf(lit);
+        // Spacing that reaches both edges from the lit string at centreX.
+        final spacing = max(
+          centreX / max(idx, 1),
+          (width - centreX) / max(strings.length - 1 - idx, 1),
+        );
+        final neck = theme.neck;
+        final railFill = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: neck.colors,
+        );
+        final railEdges = DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: neck.edgeTop, width: 2),
+              bottom: BorderSide(color: neck.edgeBottom, width: 2),
+            ),
+          ),
+        );
+        final stringTop = _railTop + _railHeight / 2;
+        final natural = lit.note != NoteName.c && lit.note != NoteName.f;
+        final glow = natural && theme.wood?.activeNaturalGlow != null
+            ? theme.wood!.activeNaturalGlow!.withValues(
+                alpha: theme.wood!.activeNaturalGlowOpacity,
+              )
+            : _litColour(lit).withValues(alpha: 0.6);
+        return Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            for (var i = 0; i < strings.length; i++)
+              () {
+                final s = strings[i];
+                final x = centreX + (i - idx) * spacing;
+                final isLit = s == lit;
+                final w = isLit ? _litString : _string;
+                // Softer than in the app: background behind the text.
+                final alpha = switch (s.note) {
+                  NoteName.c || NoteName.f => 0.55,
+                  _ => 0.38,
+                };
+                return Positioned(
+                  left: x - w / 2,
+                  top: stringTop,
+                  bottom: 0,
+                  width: w,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isLit
+                          ? _litColour(s)
+                          : _colour(s).withValues(alpha: alpha),
+                      borderRadius: BorderRadius.circular(w / 2),
+                      boxShadow: isLit
+                          ? [
+                              BoxShadow(
+                                color: glow,
+                                blurRadius: 36,
+                                spreadRadius: 6,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+                );
+              }(),
+            // The neck rail, over the string tops.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _railTop,
+              height: _railHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: neck.grain ? null : railFill,
+                  boxShadow: [
+                    BoxShadow(
+                      color: neck.shadow,
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: neck.grain
+                    ? WoodSurface(
+                        gradient: railFill,
+                        dark: neck.darkGrain,
+                        child: railEdges,
+                      )
+                    : railEdges,
+              ),
+            ),
+            for (var i = 0; i < strings.length; i++)
+              Positioned(
+                left: centreX + (i - idx) * spacing - _pin / 2,
+                top: stringTop - _pin / 2,
+                width: _pin,
+                height: _pin,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: neck.pin,
+                    boxShadow: [neck.pinShadow],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -709,7 +923,13 @@ void main() {
   }
 
   // Language-neutral, so only with the English run.
-  if (_localeArg == 'en' && (wanted == null || wanted.contains('creative'))) {
+  // Marketing copy per locale; only locales listed in copy.json get art.
+  final copyFile = File('store/creative_assets/copy.json');
+  final allCopy = copyFile.existsSync()
+      ? jsonDecode(copyFile.readAsStringSync()) as Map<String, dynamic>
+      : <String, dynamic>{};
+  final localeCopy = allCopy[_localeArg] as Map<String, dynamic>?;
+  if (localeCopy != null && (wanted == null || wanted.contains('creative'))) {
     for (final creative in _creatives()) {
       testWidgets('creative ${creative.id}', (tester) async {
         final view = tester.view;
@@ -737,7 +957,10 @@ void main() {
               locale: locale,
               home: Material(
                 type: MaterialType.transparency,
-                child: _Banner(creative),
+                child: _Banner(creative, (
+                  title: localeCopy[creative.kind]['title'] as String,
+                  subtitle: localeCopy[creative.kind]['subtitle'] as String,
+                )),
               ),
             ),
           ),
@@ -746,13 +969,22 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
         expect(tester.takeException(), isNull);
-        final gauge = tester.getRect(find.byType(TunerGauge));
+        // Key art (the gauge and every text) inside the art safe area.
         final safe = creative.safeLogical.inflate(0.5);
-        expect(
-          safe.contains(gauge.topLeft) && safe.contains(gauge.bottomRight),
-          isTrue,
-          reason: 'gauge $gauge outside the art safe area $safe',
-        );
+        for (final element in [
+          find.byType(TunerGauge),
+          ...find
+              .byType(Text)
+              .evaluate()
+              .map((e) => find.byElementPredicate((x) => x == e)),
+        ]) {
+          final r = tester.getRect(element);
+          expect(
+            safe.contains(r.topLeft) && safe.contains(r.bottomRight),
+            isTrue,
+            reason: '$r outside the art safe area $safe',
+          );
+        }
 
         final render =
             boundary.currentContext!.findRenderObject()!
