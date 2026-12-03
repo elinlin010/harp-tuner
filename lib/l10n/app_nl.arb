@@ -145,5 +145,6 @@
     }
   },
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE"
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "deze snaar afspelen"
 }

@@ -145,5 +145,6 @@
     }
   },
   "deviceScaleUnit": "ЦЕНТ",
-  "deviceBrand": "HARPIE"
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "сыграть эту струну"
 }

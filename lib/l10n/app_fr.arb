@@ -108,5 +108,6 @@
   "deviceAnnA4": "LA4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "CENT",
-  "deviceBrand": "HARPIE"
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "jouer cette corde"
 }

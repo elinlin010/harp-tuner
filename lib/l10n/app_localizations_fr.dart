@@ -319,4 +319,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
+
+  @override
+  String get stringTapHint => 'jouer cette corde';
 }

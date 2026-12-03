@@ -163,8 +163,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
   // ── Device layout: no modes ────────────────────────────────────────────────
 
-  // The string last tapped in the device layout, lit on the rail while its
-  // tone sounds. Kept here, not from TunerState.isPlayingTone, which clears
+  // The string last tapped in the device layout, lit on the rail until
+  // detection resumes (the build drops it once a pitch is detected again) or
+  // at most 2 s. Kept here, not from TunerState.isPlayingTone, which clears
   // as soon as playback starts rather than when the tone ends.
   HarpStringModel? _tappedString;
   Timer? _tappedTimer;
@@ -177,10 +178,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     _tappedTimer = Timer(_tappedHighlight, () {
       if (mounted) setState(() => _tappedString = null);
     });
-    notifier.playReferenceString(s);
-    // The first tap warms every string's tone, like entering reference mode
-    // in the classic layout; later taps find them cached (a no-op).
-    notifier.precomputeReferenceTones();
+    // Once this tone has started, warm every string's tone, like entering
+    // reference mode in the classic layout (later taps find them cached, a
+    // no-op). Not before: the tapped tone would queue behind them.
+    notifier.playReferenceString(s).whenComplete(() {
+      if (mounted) notifier.precomputeReferenceTones();
+    });
     _warnIfVolumeOff();
   }
 
@@ -708,7 +711,9 @@ extension on _TunerScreenState {
     final notifier = ref.read(tunerProvider.notifier);
     // No modes here: the rail lights the tapped string while its tone
     // sounds, otherwise the nearest detected string.
-    final tapped = _tappedString != null && harpStrings.contains(_tappedString)
+    final tapped = _tappedString != null &&
+            tuner.detectedHz == null &&
+            harpStrings.contains(_tappedString)
         ? _tappedString
         : null;
     return Scaffold(

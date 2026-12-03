@@ -684,6 +684,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HARPIE'**
   String get deviceBrand;
+
+  /// Screen reader action hint on a tappable harp string ("Double tap to …"): tapping plays its reference tone. Lower case, no full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'play this string'**
+  String get stringTapHint;
 }
 
 class _AppLocalizationsDelegate

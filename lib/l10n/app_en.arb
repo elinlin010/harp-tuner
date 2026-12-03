@@ -133,5 +133,7 @@
   "deviceScaleUnit": "CENT",
   "@deviceScaleUnit": {"description": "Unit printed on the device screen's needle scale (cents). Short caps."},
   "deviceBrand": "HARPIE",
-  "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."}
+  "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."},
+  "stringTapHint": "play this string",
+  "@stringTapHint": {"description": "Screen reader action hint on a tappable harp string (\"Double tap to …\"): tapping plays its reference tone. Lower case, no full stop."}
 }

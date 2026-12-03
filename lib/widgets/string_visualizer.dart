@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/harp_string_model.dart';
 import '../theme/app_theme.dart';
 import 'note_text.dart';
@@ -346,16 +347,21 @@ class _StringCell extends StatelessWidget {
       ],
     );
 
-    return _tappable(cell);
+    return _tappable(context, cell);
   }
 
-  // In reference mode, wrap with a tap affordance.
-  Widget _tappable(Widget cell) {
+  // Where taps are on, wrap with a tap affordance that screen readers announce
+  // ("double tap to play this string").
+  Widget _tappable(BuildContext context, Widget cell) {
     if (onTap == null) return cell;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: cell,
+    return Semantics(
+      button: true,
+      onTapHint: AppLocalizations.of(context)?.stringTapHint,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: cell,
+      ),
     );
   }
 }

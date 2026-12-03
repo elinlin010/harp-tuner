@@ -108,5 +108,6 @@
   "deviceAnnA4": "A4 {hz}",
   "deviceHz": "{hz} Hz",
   "deviceScaleUnit": "音分",
-  "deviceBrand": "HARPIE"
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "播放这根弦"
 }

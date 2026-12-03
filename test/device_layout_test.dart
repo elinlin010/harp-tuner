@@ -403,6 +403,13 @@ void main() {
       expect(rail.centreActive, isFalse,
           reason: 'a tapped string stays under the finger');
 
+      // Detection resuming hands the rail back to the detected string.
+      tuner.state = tuner.state.copyWith(detectedHz: 440, cents: 0);
+      await _settle(tester);
+      rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString?.label, isNot(tuner.played.single));
+
+      tuner.state = tuner.state.copyWith(clearPitch: true);
       await tester.pump(const Duration(seconds: 2));
       await _settle(tester);
       rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
@@ -420,6 +427,27 @@ void main() {
       await tuner.setTunerMode(TunerMode.reference);
       await _settle(tester);
       expect(tuner.state.tunerMode, TunerMode.auto);
+    });
+
+    testWidgets('screen readers hear that a string plays when tapped',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: _StubTuner()));
+      await _settle(tester);
+      final cell = find
+          .ancestor(
+            of: _railLabel(),
+            matching: find.byWidgetPredicate(
+                (w) => w is Semantics && (w.properties.button ?? false)),
+          )
+          .first;
+      expect(
+        tester.getSemantics(cell),
+        containsSemantics(
+            isButton: true, hasTapAction: true, onTapHint: 'play this string'),
+      );
+      handle.dispose();
     });
 
     testWidgets('a muted tap says to turn the volume up', (tester) async {

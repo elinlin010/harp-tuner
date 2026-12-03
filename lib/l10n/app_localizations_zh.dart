@@ -311,6 +311,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deviceBrand => 'HARPIE';
+
+  @override
+  String get stringTapHint => '播放这根弦';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -620,4 +623,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deviceBrand => 'HARPIE';
+
+  @override
+  String get stringTapHint => '播放這根弦';
 }
