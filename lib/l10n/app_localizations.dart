@@ -588,6 +588,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frustrating'**
   String get feedbackRatingFrustrating;
+
+  /// Settings switch (Theme section): draw the tuner as a handheld hardware tuner instead of the classic gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Device layout'**
+  String get settingsDeviceLayoutToggle;
+
+  /// Subtitle under the device layout switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a handheld tuner'**
+  String get settingsDeviceLayoutHint;
+
+  /// Title of the one-time dialog offering the new device layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the new layout?'**
+  String get layoutOfferTitle;
+
+  /// Body of the device layout offer: what the new layout looks like; nothing else changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and two big keys. Your theme and settings stay as they are.'**
+  String get layoutOfferMsg;
+
+  /// Main button of the layout offer: switch to the device layout now.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get layoutOfferTryBtn;
+
+  /// Quiet button of the layout offer: keep the classic layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get layoutOfferNotNowBtn;
+
+  /// Title of the dialog shown after the user declines the layout offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it anytime'**
+  String get layoutLaterTitle;
+
+  /// Where to find the device layout switch later. section = the Theme section header, setting = the device layout switch label, both as shown in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch to the new layout anytime in Settings › {section} › {setting}.'**
+  String layoutLaterMsg(String section, String setting);
+
+  /// Closes the 'try it anytime' dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get layoutLaterOkBtn;
+
+  /// Device layout screen text before tuning starts; the mic key is the big left key.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the mic key to start'**
+  String get deviceIdleMsg;
+
+  /// Device screen indicator for auto mode. Short caps, like an LCD segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO'**
+  String get deviceAnnAuto;
+
+  /// Device screen indicator for reference mode. Short caps abbreviation of Reference.
+  ///
+  /// In en, this message translates to:
+  /// **'REF'**
+  String get deviceAnnRef;
+
+  /// Device screen indicator: lever harp with this many strings. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVER {count}'**
+  String deviceAnnLever(int count);
+
+  /// Device screen indicator: pedal harp. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'PEDAL'**
+  String get deviceAnnPedal;
+
+  /// Device screen indicator: no instrument, any note. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'CHROMATIC'**
+  String get deviceAnnChromatic;
+
+  /// Device screen indicator: the A4 reference pitch in Hz.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 {hz}'**
+  String deviceAnnA4(int hz);
+
+  /// Detected frequency under the note on the device screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{hz} Hz'**
+  String deviceHz(String hz);
+
+  /// Unit printed on the device screen's needle scale (cents). Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'CENT'**
+  String get deviceScaleUnit;
+
+  /// Brand mark printed on the device case. The app name; keep as is unless the app name is localised.
+  ///
+  /// In en, this message translates to:
+  /// **'HARPIE'**
+  String get deviceBrand;
+
+  /// Screen reader label of the device key that turns reference mode (tap a string to hear it) on and off.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference tones'**
+  String get deviceReferenceKey;
 }
 
 class _AppLocalizationsDelegate

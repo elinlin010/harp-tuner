@@ -98,5 +98,56 @@
   "feedbackRatingLoveIt": "Geweldig",
   "feedbackRatingFine": "Prima",
   "feedbackRatingNeedsWork": "Kan beter",
-  "feedbackRatingFrustrating": "Frustrerend"
+  "feedbackRatingFrustrating": "Frustrerend",
+  "settingsDeviceLayoutToggle": "Apparaatweergave",
+  "settingsDeviceLayoutHint": "Ziet eruit als een handstemapparaat",
+  "layoutOfferTitle": "Nieuwe weergave proberen?",
+  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.",
+  "layoutOfferTryBtn": "Proberen",
+  "layoutOfferNotNowBtn": "Niet nu",
+  "layoutLaterTitle": "Probeer het wanneer je wilt",
+  "layoutLaterMsg": "Je kunt altijd overschakelen naar de nieuwe weergave via Instellingen › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Begrepen",
+  "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
+  "deviceAnnAuto": "AUTO",
+  "deviceAnnRef": "REF",
+  "deviceAnnLever": "HENDEL {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "PEDAAL",
+  "deviceAnnChromatic": "CHROMATISCH",
+  "deviceAnnA4": "A4 {hz}",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceHz": "{hz} Hz",
+  "@deviceHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceScaleUnit": "CENT",
+  "deviceBrand": "HARPIE",
+  "deviceReferenceKey": "Referentietonen"
 }

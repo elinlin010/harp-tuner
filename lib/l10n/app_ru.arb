@@ -98,5 +98,56 @@
   "feedbackRatingLoveIt": "Отлично",
   "feedbackRatingFine": "Нормально",
   "feedbackRatingNeedsWork": "Надо доработать",
-  "feedbackRatingFrustrating": "Раздражает"
+  "feedbackRatingFrustrating": "Раздражает",
+  "settingsDeviceLayoutToggle": "Вид устройства",
+  "settingsDeviceLayoutHint": "Как ручной тюнер",
+  "layoutOfferTitle": "Попробовать новый вид?",
+  "layoutOfferMsg": "Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.",
+  "layoutOfferTryBtn": "Попробовать",
+  "layoutOfferNotNowBtn": "Не сейчас",
+  "layoutLaterTitle": "Можно в любой момент",
+  "layoutLaterMsg": "Перейти на новый вид можно в любой момент: Настройки › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Понятно",
+  "deviceIdleMsg": "Нажмите клавишу микрофона, чтобы начать",
+  "deviceAnnAuto": "АВТО",
+  "deviceAnnRef": "ЭТАЛОН",
+  "deviceAnnLever": "РЫЧАЖН. {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "ПЕДАЛЬН.",
+  "deviceAnnChromatic": "ХРОМАТИКА",
+  "deviceAnnA4": "A4 {hz}",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceHz": "{hz} Гц",
+  "@deviceHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceScaleUnit": "ЦЕНТ",
+  "deviceBrand": "HARPIE",
+  "deviceReferenceKey": "Эталонные тоны"
 }

@@ -262,4 +262,73 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get feedbackRatingFrustrating => 'Раздражает';
+
+  @override
+  String get settingsDeviceLayoutToggle => 'Вид устройства';
+
+  @override
+  String get settingsDeviceLayoutHint => 'Как ручной тюнер';
+
+  @override
+  String get layoutOfferTitle => 'Попробовать новый вид?';
+
+  @override
+  String get layoutOfferMsg =>
+      'Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.';
+
+  @override
+  String get layoutOfferTryBtn => 'Попробовать';
+
+  @override
+  String get layoutOfferNotNowBtn => 'Не сейчас';
+
+  @override
+  String get layoutLaterTitle => 'Можно в любой момент';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return 'Перейти на новый вид можно в любой момент: Настройки › $section › $setting.';
+  }
+
+  @override
+  String get layoutLaterOkBtn => 'Понятно';
+
+  @override
+  String get deviceIdleMsg => 'Нажмите клавишу микрофона, чтобы начать';
+
+  @override
+  String get deviceAnnAuto => 'АВТО';
+
+  @override
+  String get deviceAnnRef => 'ЭТАЛОН';
+
+  @override
+  String deviceAnnLever(int count) {
+    return 'РЫЧАЖН. $count';
+  }
+
+  @override
+  String get deviceAnnPedal => 'ПЕДАЛЬН.';
+
+  @override
+  String get deviceAnnChromatic => 'ХРОМАТИКА';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Гц';
+  }
+
+  @override
+  String get deviceScaleUnit => 'ЦЕНТ';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get deviceReferenceKey => 'Эталонные тоны';
 }

@@ -98,5 +98,56 @@
   "feedbackRatingLoveIt": "Me encanta",
   "feedbackRatingFine": "Está bien",
   "feedbackRatingNeedsWork": "Hay que mejorarlo",
-  "feedbackRatingFrustrating": "Frustrante"
+  "feedbackRatingFrustrating": "Frustrante",
+  "settingsDeviceLayoutToggle": "Diseño de dispositivo",
+  "settingsDeviceLayoutHint": "Parece un afinador de mano",
+  "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
+  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.",
+  "layoutOfferTryBtn": "Probar",
+  "layoutOfferNotNowBtn": "Ahora no",
+  "layoutLaterTitle": "Pruébalo cuando quieras",
+  "layoutLaterMsg": "Puedes cambiar al nuevo diseño cuando quieras en Ajustes › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Entendido",
+  "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
+  "deviceAnnAuto": "AUTO",
+  "deviceAnnRef": "REF",
+  "deviceAnnLever": "PALANCAS {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "PEDALES",
+  "deviceAnnChromatic": "CROMÁTICO",
+  "deviceAnnA4": "A4 {hz}",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceHz": "{hz} Hz",
+  "@deviceHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceScaleUnit": "CENT",
+  "deviceBrand": "HARPIE",
+  "deviceReferenceKey": "Tonos de referencia"
 }

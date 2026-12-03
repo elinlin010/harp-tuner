@@ -262,4 +262,73 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get feedbackRatingFrustrating => 'Frustrerend';
+
+  @override
+  String get settingsDeviceLayoutToggle => 'Apparaatweergave';
+
+  @override
+  String get settingsDeviceLayoutHint => 'Ziet eruit als een handstemapparaat';
+
+  @override
+  String get layoutOfferTitle => 'Nieuwe weergave proberen?';
+
+  @override
+  String get layoutOfferMsg =>
+      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en twee grote toetsen. Je thema en instellingen blijven zoals ze zijn.';
+
+  @override
+  String get layoutOfferTryBtn => 'Proberen';
+
+  @override
+  String get layoutOfferNotNowBtn => 'Niet nu';
+
+  @override
+  String get layoutLaterTitle => 'Probeer het wanneer je wilt';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return 'Je kunt altijd overschakelen naar de nieuwe weergave via Instellingen › $section › $setting.';
+  }
+
+  @override
+  String get layoutLaterOkBtn => 'Begrepen';
+
+  @override
+  String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
+
+  @override
+  String get deviceAnnAuto => 'AUTO';
+
+  @override
+  String get deviceAnnRef => 'REF';
+
+  @override
+  String deviceAnnLever(int count) {
+    return 'HENDEL $count';
+  }
+
+  @override
+  String get deviceAnnPedal => 'PEDAAL';
+
+  @override
+  String get deviceAnnChromatic => 'CHROMATISCH';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get deviceScaleUnit => 'CENT';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get deviceReferenceKey => 'Referentietonen';
 }
