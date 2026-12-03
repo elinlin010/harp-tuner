@@ -1,0 +1,153 @@
+{
+  "@@locale": "ru",
+  "tunerTitle": "ТЮНЕР",
+  "settingsTitle": "Настройки",
+  "settingsInstrumentLabel": "Инструмент",
+  "settingsInstrumentNone": "Нет",
+  "settingsNoteDisplayLabel": "Нота",
+  "settingsAlwaysShowFlatsToggle": "♭  Всегда бемоли",
+  "settingsAlwaysShowFlatsHint": "напр. B♭ вместо A♯",
+  "settingsShowScientificOctaveToggle": "Научная нотация октав",
+  "settingsShowScientificOctaveHint": "напр. A♭4 вместо A♭",
+  "settingsOctaveNumberLabel": "Номер октавы",
+  "settingsA4CalibLabel": "Эталон A4",
+  "settingsA4CalibStandard": "Сбросить на 440 Гц",
+  "harpTypeLapHarp": "Малая арфа",
+  "harpTypeLapHarpSubtitle": "15 струн · C4–C6",
+  "harpTypeLeverHarp": "Рычажная арфа",
+  "harpTypeLeverHarpSubtitle": "34 струны · A♭1–F6 · Ми♭ мажор",
+  "harpTypePedalHarp": "Педальная арфа",
+  "harpTypePedalHarpSubtitle": "47 струн · 7C♭–0G♭ · бемоли",
+  "settingsDarkModeToggle": "Тёмная тема",
+  "settingsThemeLabel": "Тема",
+  "settingsLanguageLabel": "Язык",
+  "selectYourInstrument": "Выберите инструмент",
+  "tunerStartBtn": "Настроить",
+  "tunerStopBtn": "Стоп",
+  "gaugeListeningMsg": "Слушаю ноту…",
+  "gaugeTapToBeginMsg": "Нажмите «Настроить», чтобы начать",
+  "gaugeStaleSemantics": "Показания устарели — сыграйте ноту",
+  "modeAuto": "Авто",
+  "modeReference": "Эталон",
+  "referenceTapHint": "Нажмите на струну, чтобы услышать её и настроить",
+  "pitchLightFlatLabel": "Ниже",
+  "pitchLightInTuneLabel": "Чисто",
+  "pitchLightSharpLabel": "Выше",
+  "errorMicDeniedTitle": "Доступ к микрофону выключен.",
+  "errorMicDeniedMsg": "Нажмите «Открыть настройки», включите микрофон, вернитесь и нажмите «Настроить».",
+  "errorMicDeniedBtn": "Открыть настройки",
+  "errorMicBusyTitle": "Микрофон занят другим приложением или звонком.",
+  "errorMicBusyMsg": "Завершите звонок или закройте приложение, затем нажмите «Повторить».",
+  "errorMicStartFailedTitle": "Не удалось включить микрофон.",
+  "errorMicStartFailedMsg": "Закройте другие приложения, использующие микрофон, и нажмите «Повторить». Если не поможет, перезапустите Harpie.",
+  "errorMicRetryBtn": "Повторить",
+  "harpTypeLeverHarpSubtitleFmt": "Струн: {count} · {bottomNote}–{topNote} · Ми♭ мажор",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "Число струн",
+  "settingsLeverLowestLabel": "Нижняя струна",
+  "settingsLeverHighestLabel": "Верхняя струна",
+  "settingsLeverRangeLabel": "Диапазон",
+  "settingsLeverStringCountValue": "Струн: {count}",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "Напоминание о настройке",
+  "settingsShowReminderToggleHint": "Напомнить перевести педали/рычаги в бемоль",
+  "reminderPedalSnack": "Перед настройкой переведите все педали в бемоль",
+  "reminderLeverSnack": "Перед настройкой опустите все рычаги",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Звук выключен. Увеличьте громкость, чтобы услышать струну.",
+  "settingsDisplayLabelInstrument": "АРФА",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "СТРУНЫ",
+  "settingsDisplayHarpLever": "Рычажная",
+  "settingsDisplayHarpPedal": "Педальная",
+  "settingsFeedbackRow": "Отправить отзыв",
+  "settingsFeedbackRowHint": "Помогите нам улучшить Harpie",
+  "settingsShareUsageStats": "Отправлять анонимную статистику",
+  "settingsShareUsageStatsHint": "Без аккаунта и рекламы. Помогает улучшать Harpie.",
+  "usageStatsNoticeTitle": "Помогите нам улучшить Harpie",
+  "usageStatsNoticeMsg": "Статистика использования показывает, какими функциями вы пользуетесь и где настройка даётся труднее, — так мы делаем Harpie лучше для всех музыкантов. Никогда не ваш звук, без аккаунта и рекламного ID. Отключить её можно в любой момент в настройках.",
+  "usageStatsNoticeKeepBtn": "Принимаю",
+  "usageStatsNoticeSettingsBtn": "В настройки",
+  "feedbackTitle": "Отправить отзыв",
+  "feedbackHint": "Что работает? Что нет?",
+  "feedbackSendBtn": "Отправить",
+  "feedbackCancelBtn": "Отмена",
+  "feedbackThanks": "Спасибо — мы читаем каждое сообщение.",
+  "feedbackError": "Не удалось отправить. Попробуйте ещё раз.",
+  "feedbackTroubleTitle": "Трудности с настройкой?",
+  "feedbackTroubleBtn": "Расскажите",
+  "feedbackRatingQuestion": "Как вам Harpie?",
+  "feedbackRatingLoveIt": "Отлично",
+  "feedbackRatingFine": "Нормально",
+  "feedbackRatingNeedsWork": "Надо доработать",
+  "feedbackRatingFrustrating": "Раздражает",
+  "settingsDeviceLayoutToggle": "Вид устройства",
+  "settingsDeviceLayoutHint": "Как ручной тюнер",
+  "layoutOfferTitle": "Попробовать новый вид?",
+  "layoutOfferMsg": "Теперь Harpie может выглядеть как ручной тюнер: стрелочный экран, индикаторы настройки и две большие клавиши. Тема и настройки останутся прежними.",
+  "layoutOfferTryBtn": "Попробовать",
+  "layoutOfferNotNowBtn": "Не сейчас",
+  "layoutLaterTitle": "Можно в любой момент",
+  "layoutLaterMsg": "Перейти на новый вид можно в любой момент: Настройки › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Понятно",
+  "deviceIdleMsg": "Нажмите клавишу микрофона, чтобы начать",
+  "deviceAnnAuto": "АВТО",
+  "deviceAnnRef": "ЭТАЛОН",
+  "deviceAnnLever": "РЫЧАЖН. {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "ПЕДАЛЬН.",
+  "deviceAnnChromatic": "ХРОМАТИКА",
+  "deviceAnnA4": "A4 {hz}",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceHz": "{hz} Гц",
+  "@deviceHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceScaleUnit": "ЦЕНТ",
+  "deviceBrand": "HARPIE",
+  "deviceReferenceKey": "Эталонные тоны"
+}

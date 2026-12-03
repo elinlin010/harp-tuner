@@ -1,0 +1,153 @@
+{
+  "@@locale": "es",
+  "tunerTitle": "AFINADOR",
+  "settingsTitle": "Ajustes",
+  "settingsInstrumentLabel": "Instrumento",
+  "settingsInstrumentNone": "Ninguno",
+  "settingsNoteDisplayLabel": "Nota",
+  "settingsAlwaysShowFlatsToggle": "♭  Mostrar siempre bemoles",
+  "settingsAlwaysShowFlatsHint": "p. ej. B♭ en lugar de A♯",
+  "settingsShowScientificOctaveToggle": "Mostrar octava científica",
+  "settingsShowScientificOctaveHint": "p. ej. A♭4 en lugar de A♭",
+  "settingsOctaveNumberLabel": "Número de octava",
+  "settingsA4CalibLabel": "Referencia A4",
+  "settingsA4CalibStandard": "Restablecer a 440 Hz",
+  "harpTypeLapHarp": "Arpa de regazo",
+  "harpTypeLapHarpSubtitle": "15 cuerdas · C4–C6",
+  "harpTypeLeverHarp": "Arpa de palancas",
+  "harpTypeLeverHarpSubtitle": "34 cuerdas · A♭1–F6 · Mi♭ M",
+  "harpTypePedalHarp": "Arpa de pedales",
+  "harpTypePedalHarpSubtitle": "47 cuerdas · 7C♭–0G♭ · pos. bemol",
+  "settingsDarkModeToggle": "Modo oscuro",
+  "settingsThemeLabel": "Tema",
+  "settingsLanguageLabel": "Idioma",
+  "selectYourInstrument": "Elige tu instrumento",
+  "tunerStartBtn": "Afinar",
+  "tunerStopBtn": "Detener",
+  "gaugeListeningMsg": "Escuchando una nota…",
+  "gaugeTapToBeginMsg": "Toca Afinar para empezar",
+  "gaugeStaleSemantics": "Lectura desactualizada — toca una nota",
+  "modeAuto": "Auto",
+  "modeReference": "Referencia",
+  "referenceTapHint": "Toca una cuerda para oírla y afinarla",
+  "pitchLightFlatLabel": "Bajo",
+  "pitchLightInTuneLabel": "Afinado",
+  "pitchLightSharpLabel": "Alto",
+  "errorMicDeniedTitle": "El acceso al micrófono está desactivado.",
+  "errorMicDeniedMsg": "Toca Abrir Ajustes, activa el Micrófono, vuelve y toca Afinar.",
+  "errorMicDeniedBtn": "Abrir Ajustes",
+  "errorMicBusyTitle": "Otra app o una llamada está usando el micrófono.",
+  "errorMicBusyMsg": "Termina la llamada o cierra la app y toca Reintentar.",
+  "errorMicStartFailedTitle": "No se pudo iniciar el micrófono.",
+  "errorMicStartFailedMsg": "Cierra otras apps que usen el micrófono y toca Reintentar. Si sigue pasando, reinicia Harpie.",
+  "errorMicRetryBtn": "Reintentar",
+  "harpTypeLeverHarpSubtitleFmt": "{count} cuerdas · {bottomNote}–{topNote} · Mi♭ M",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "Cuerdas",
+  "settingsLeverLowestLabel": "Cuerda más grave",
+  "settingsLeverHighestLabel": "Cuerda más aguda",
+  "settingsLeverRangeLabel": "Registro",
+  "settingsLeverStringCountValue": "{count} cuerdas",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "Recordatorio de afinación",
+  "settingsShowReminderToggleHint": "Recordatorio para poner pedales/palancas en bemol",
+  "reminderPedalSnack": "Pon todos los pedales en bemol antes de afinar",
+  "reminderLeverSnack": "Baja todas las palancas antes de afinar",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "El volumen está apagado. Súbelo para oír la cuerda.",
+  "settingsDisplayLabelInstrument": "ARPA",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "CUERDAS",
+  "settingsDisplayHarpLever": "Palancas",
+  "settingsDisplayHarpPedal": "Pedales",
+  "settingsFeedbackRow": "Enviar comentarios",
+  "settingsFeedbackRowHint": "Ayúdanos a mejorar Harpie",
+  "settingsShareUsageStats": "Compartir estadísticas anónimas",
+  "settingsShareUsageStatsHint": "Sin cuenta ni anuncios. Nos ayuda a mejorar Harpie.",
+  "usageStatsNoticeTitle": "Ayúdanos a mejorar Harpie",
+  "usageStatsNoticeMsg": "Las estadísticas de uso nos muestran qué funciones usas y dónde se complica la afinación, para mejorar Harpie para todos los músicos. Nunca tu audio, sin cuenta ni ID de publicidad. Puedes desactivarlas cuando quieras en Ajustes.",
+  "usageStatsNoticeKeepBtn": "Acepto",
+  "usageStatsNoticeSettingsBtn": "Ir a Ajustes",
+  "feedbackTitle": "Enviar comentarios",
+  "feedbackHint": "¿Qué funciona? ¿Qué no?",
+  "feedbackSendBtn": "Enviar",
+  "feedbackCancelBtn": "Cancelar",
+  "feedbackThanks": "Gracias — leemos cada mensaje.",
+  "feedbackError": "No se pudo enviar. Inténtalo de nuevo.",
+  "feedbackTroubleTitle": "¿Problemas para afinar?",
+  "feedbackTroubleBtn": "Cuéntanos",
+  "feedbackRatingQuestion": "¿Qué tal te funciona Harpie?",
+  "feedbackRatingLoveIt": "Me encanta",
+  "feedbackRatingFine": "Está bien",
+  "feedbackRatingNeedsWork": "Hay que mejorarlo",
+  "feedbackRatingFrustrating": "Frustrante",
+  "settingsDeviceLayoutToggle": "Diseño de dispositivo",
+  "settingsDeviceLayoutHint": "Parece un afinador de mano",
+  "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
+  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y dos teclas grandes. Tu tema y tus ajustes no cambian.",
+  "layoutOfferTryBtn": "Probar",
+  "layoutOfferNotNowBtn": "Ahora no",
+  "layoutLaterTitle": "Pruébalo cuando quieras",
+  "layoutLaterMsg": "Puedes cambiar al nuevo diseño cuando quieras en Ajustes › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Entendido",
+  "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
+  "deviceAnnAuto": "AUTO",
+  "deviceAnnRef": "REF",
+  "deviceAnnLever": "PALANCAS {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "PEDALES",
+  "deviceAnnChromatic": "CROMÁTICO",
+  "deviceAnnA4": "A4 {hz}",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceHz": "{hz} Hz",
+  "@deviceHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceScaleUnit": "CENT",
+  "deviceBrand": "HARPIE",
+  "deviceReferenceKey": "Tonos de referencia"
+}

@@ -124,6 +124,48 @@ void main() {
     });
   });
 
+  // ── Spanish ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Spanish (es)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('es'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Dutch ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Dutch (nl)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('nl'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Russian ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Russian (ru)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('ru'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
   // ── Chinese Simplified ────────────────────────────────────────────────────────
 
   group('AppLocalizations — Chinese Simplified (zh)', () {

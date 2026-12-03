@@ -1968,6 +1968,9 @@ const _languages = [
   MapEntry(Locale('de'), 'Deutsch'),
   MapEntry(Locale('fr'), 'Français'),
   MapEntry(Locale('it'), 'Italiano'),
+  MapEntry(Locale('es'), 'Español'),
+  MapEntry(Locale('nl'), 'Nederlands'),
+  MapEntry(Locale('ru'), 'Русский'),
 ];
 
 // ── Section header ────────────────────────────────────────────────────────────
