@@ -204,6 +204,167 @@ void main() {
     expect(sink.names.where((n) => n == 'tuning_start'), hasLength(2));
   });
 
+  group('per-mode events (tuning_mode, mode_switch)', () {
+    const auto = listening;
+    final ref = listening.copyWith(tunerMode: TunerMode.reference);
+    final refIdle = idle.copyWith(tunerMode: TunerMode.reference);
+
+    List<Map<String, Object>> of(String name) =>
+        sink.events.where((e) => e.$1 == name).map((e) => e.$2).toList();
+
+    /// What every session must satisfy: one tuning_mode per mode used, all
+    /// sent before its tuning_end, their times adding up to the session's,
+    /// and as many mode_switch events as tuning_end reports.
+    void expectConsistent() {
+      final ends = sink.events.indexed.where((e) => e.$2.$1 == 'tuning_end').toList();
+      var from = 0;
+      for (final (i, (_, end)) in ends) {
+        final session = sink.events.sublist(from, i);
+        final modes = session.where((e) => e.$1 == 'tuning_mode').map((e) => e.$2).toList();
+        final switches = session.where((e) => e.$1 == 'mode_switch').length;
+        expect(modes, isNotEmpty, reason: 'every session sends a tuning_mode');
+        expect(modes.map((m) => m['mode']).toSet(), hasLength(modes.length),
+            reason: 'one tuning_mode per mode');
+        expect(modes.every((m) => m['mode'] == 'auto' || m['mode'] == 'reference'), isTrue,
+            reason: 'tuning_mode is never mixed');
+        expect(modes.fold<int>(0, (t, m) => t + (m['duration_s'] as int)), end['duration_s']);
+        expect(end['mode_switches'], switches);
+        expect(end['mode'], modes.length > 1 ? 'mixed' : modes.single['mode']);
+        from = i + 1;
+      }
+      expect(sink.events.sublist(from).where((e) => e.$1 == 'tuning_mode'), isEmpty,
+          reason: 'tuning_mode is only sent with tuning_end');
+    }
+
+    test('an auto-only session sends one auto tuning_mode and no switch', () {
+      tracker.observe(idle, auto);
+      now = now.add(const Duration(seconds: 12));
+      tracker.observe(auto, idle);
+      expect(of('tuning_mode'), [
+        {'mode': 'auto', 'harp': 'lever', 'outcome': 'silent', 'duration_s': 12},
+      ]);
+      expect(of('mode_switch'), isEmpty);
+      expect(sink.names.last, 'tuning_end');
+      expectConsistent();
+    });
+
+    test('a mode change while not listening is not a switch', () {
+      tracker.observe(idle, refIdle);
+      tracker.observe(refIdle, ref);
+      now = now.add(const Duration(seconds: 4));
+      tracker.observe(ref, refIdle);
+      expect(of('mode_switch'), isEmpty);
+      expect(of('tuning_mode').single['mode'], 'reference');
+      expectConsistent();
+    });
+
+    test('outcomes stay within their mode', () {
+      // In tune in auto, then a silent 1 s look at reference: reference is short.
+      tracker.observe(idle, auto);
+      tracker.observe(auto, auto.copyWith(detectedHz: 196, cents: 3));
+      now = now.add(const Duration(seconds: 10));
+      tracker.observe(auto, ref);
+      now = now.add(const Duration(seconds: 1));
+      tracker.observe(ref, idle);
+      expect(of('tuning_mode'), [
+        {'mode': 'auto', 'harp': 'lever', 'outcome': 'in_tune', 'duration_s': 10},
+        {'mode': 'reference', 'harp': 'lever', 'outcome': 'short', 'duration_s': 1},
+      ]);
+      expect(sink.last('tuning_end')['outcome'], 'in_tune');
+
+      // Silent auto for 3 s, then reference heard only stale/out-of-tune pitches.
+      sink.events.clear();
+      tracker.observe(idle, auto);
+      now = now.add(const Duration(seconds: 3));
+      tracker.observe(auto, ref);
+      tracker.observe(ref, ref.copyWith(detectedHz: 196, cents: 1, isStale: true));
+      tracker.observe(ref, ref.copyWith(detectedHz: 200, cents: 40));
+      now = now.add(const Duration(seconds: 6));
+      tracker.observe(ref, idle);
+      expect(of('tuning_mode').map((m) => m['outcome']), ['silent', 'heard']);
+      expectConsistent();
+    });
+
+    test('returning to a mode adds to its time and does not repeat it', () {
+      tracker.observe(idle, auto);
+      for (var i = 0; i < 3; i++) {
+        now = now.add(const Duration(seconds: 2));
+        tracker.observe(auto, ref);
+        now = now.add(const Duration(seconds: 3));
+        tracker.observe(ref, auto);
+      }
+      tracker.observe(auto, idle);
+      expect(of('mode_switch').map((m) => m['to']),
+          ['reference', 'auto', 'reference', 'auto', 'reference', 'auto']);
+      expect(of('tuning_mode').map((m) => (m['mode'], m['duration_s'])),
+          [('auto', 6), ('reference', 9)]);
+      expect(sink.last('tuning_end')['mode_switches'], 6);
+      expectConsistent();
+    });
+
+    test('each session starts its counts afresh', () {
+      tracker.observe(idle, auto);
+      tracker.observe(auto, ref);
+      now = now.add(const Duration(seconds: 5));
+      tracker.observe(ref, refIdle);
+
+      tracker.observe(refIdle, ref);
+      now = now.add(const Duration(seconds: 7));
+      tracker.observe(ref, refIdle);
+      expect(sink.last('tuning_end')['mode_switches'], 0);
+      expect(sink.last('tuning_mode'),
+          {'mode': 'reference', 'harp': 'lever', 'outcome': 'silent', 'duration_s': 7});
+      expect(of('tuning_mode'), hasLength(3));
+      expectConsistent();
+    });
+
+    test('leaving the app sends every mode used; background time is not counted', () {
+      tracker.observe(idle, auto);
+      now = now.add(const Duration(seconds: 4));
+      tracker.observe(auto, ref);
+      now = now.add(const Duration(seconds: 6));
+      tracker.suspend();
+      expect(of('tuning_mode').map((m) => (m['mode'], m['duration_s'])),
+          [('auto', 4), ('reference', 6)]);
+
+      now = now.add(const Duration(minutes: 30));
+      tracker.resume(ref);
+      now = now.add(const Duration(seconds: 2));
+      tracker.observe(ref, refIdle);
+      expect(sink.last('tuning_start')['mode'], 'reference');
+      expect(sink.last('tuning_mode'),
+          {'mode': 'reference', 'harp': 'lever', 'outcome': 'short', 'duration_s': 2});
+      expect(sink.last('tuning_end')['mode_switches'], 0);
+      expectConsistent();
+    });
+
+    test('removing the harp in reference mode counts as a switch to auto', () {
+      tracker.observe(idle, ref);
+      now = now.add(const Duration(seconds: 3));
+      const noHarp = TunerState(isListening: true);
+      tracker.observe(ref, noHarp);
+      now = now.add(const Duration(seconds: 3));
+      tracker.observe(noHarp, const TunerState());
+      expect(of('mode_switch'), [
+        {'to': 'auto', 'harp': 'none'},
+      ]);
+      expect(of('tuning_mode').map((m) => (m['mode'], m['harp'])),
+          [('reference', 'none'), ('auto', 'none')]);
+      expectConsistent();
+    });
+
+    test('the notifier\'s mode changes while idle send nothing', () async {
+      final c = await launch();
+      c.listen<TunerState>(tunerProvider, (p, n) => tracker.observe(p, n));
+      sink.events.clear();
+      final notifier = c.read(tunerProvider.notifier);
+      await notifier.setTunerMode(TunerMode.reference);
+      await notifier.setTunerMode(TunerMode.auto);
+      expect(of('mode_switch'), isEmpty);
+      expect(of('tuning_mode'), isEmpty);
+    });
+  });
+
   test('milestones are logged once per install', () async {
     for (var i = 0; i < 2; i++) {
       tracker.observe(idle, listening);
