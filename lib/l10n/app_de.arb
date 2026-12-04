@@ -105,8 +105,7 @@
   "deviceAnnLever": "HAKEN {count}",
   "deviceAnnPedal": "PEDAL",
   "deviceAnnChromatic": "CHROMATISCH",
-  "deviceAnnA4": "A4 {hz}",
-  "deviceHz": "{hz} Hz",
+  "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
   "stringTapHint": "diese Saite abspielen"

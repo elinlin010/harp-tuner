@@ -128,19 +128,11 @@
   },
   "deviceAnnPedal": "PEDALES",
   "deviceAnnChromatic": "CROMÁTICO",
-  "deviceAnnA4": "A4 {hz}",
+  "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {
       "hz": {
         "type": "int"
-      }
-    }
-  },
-  "deviceHz": "{hz} Hz",
-  "@deviceHz": {
-    "placeholders": {
-      "hz": {
-        "type": "String"
       }
     }
   },

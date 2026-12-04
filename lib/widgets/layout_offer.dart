@@ -60,7 +60,6 @@ class _DevicePreview extends ConsumerWidget {
           child: DeviceTuner(
             cents: 2,
             noteName: active?.label ?? '3A♭',
-            detectedHz: 415.8,
             isListening: true,
             isStale: false,
             harp: HarpType.leverHarp,
