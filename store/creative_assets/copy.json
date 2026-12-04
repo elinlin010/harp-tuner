@@ -1,5 +1,5 @@
 {
-  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per App Store localization we make art for (store/listing/ folder names where one exists; pl has no listing folder yet). \\n breaks a line; a line too long for its column shrinks instead of wrapping. No flat/sharp signs or emoji (App Store text rules). Harp terms follow store/listing/<locale>/. Re-render with DEVICES=creative tool/store_screenshots/generate.sh <locales>.",
+  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per App Store localization we make art for (store/listing/ folder names where one exists). \\n breaks a line; a line too long for its column shrinks instead of wrapping. No flat/sharp signs or emoji (App Store text rules). Harp terms follow store/listing/<locale>/. Re-render with DEVICES=creative tool/store_screenshots/generate.sh <locales>.",
   "en": {
     "header": {
       "title": "Every string,\nin tune.",

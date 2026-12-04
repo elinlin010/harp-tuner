@@ -1,0 +1,142 @@
+{
+  "@@locale": "pl",
+  "tunerTitle": "STROIK",
+  "settingsTitle": "Ustawienia",
+  "settingsInstrumentLabel": "Instrument",
+  "settingsInstrumentNone": "Brak",
+  "settingsNoteDisplayLabel": "Nuta",
+  "settingsAlwaysShowFlatsToggle": "♭  Zawsze pokazuj bemole",
+  "settingsAlwaysShowFlatsHint": "np. B♭ zamiast A♯",
+  "settingsShowScientificOctaveToggle": "Pokazuj numer oktawy",
+  "settingsShowScientificOctaveHint": "np. A♭4 zamiast A♭",
+  "settingsOctaveNumberLabel": "Numer oktawy",
+  "settingsA4CalibLabel": "Wzorzec A4",
+  "settingsA4CalibStandard": "Przywróć 440 Hz",
+  "harpTypeLapHarp": "Harfa kolanowa",
+  "harpTypeLapHarpSubtitle": "15 strun · C4–C6",
+  "harpTypeLeverHarp": "Harfa haczykowa",
+  "harpTypeLeverHarpSubtitle": "34 struny · A♭1–F6 · Es-dur",
+  "harpTypePedalHarp": "Harfa pedałowa",
+  "harpTypePedalHarpSubtitle": "47 strun · 7C♭–0G♭ · pozycja ♭",
+  "settingsDarkModeToggle": "Tryb ciemny",
+  "settingsThemeLabel": "Motyw",
+  "settingsLanguageLabel": "Język",
+  "selectYourInstrument": "Wybierz instrument",
+  "tunerStartBtn": "Zacznij strojenie",
+  "tunerStopBtn": "Stop",
+  "gaugeListeningMsg": "Nasłuchuję dźwięku…",
+  "gaugeTapToBeginMsg": "Stuknij „Zacznij strojenie”, aby rozpocząć",
+  "gaugeStaleSemantics": "Odczyt nieaktualny — zagraj dźwięk",
+  "modeAuto": "Auto",
+  "modeReference": "Wzorzec",
+  "pitchLightFlatLabel": "Za nisko",
+  "pitchLightInTuneLabel": "Czysto",
+  "pitchLightSharpLabel": "Za wysoko",
+  "errorMicDeniedTitle": "Dostęp do mikrofonu jest wyłączony.",
+  "errorMicDeniedMsg": "Stuknij „Otwórz ustawienia”, włącz mikrofon, wróć i stuknij „Zacznij strojenie”.",
+  "errorMicDeniedBtn": "Otwórz ustawienia",
+  "errorMicBusyTitle": "Mikrofonu używa inna aplikacja lub rozmowa.",
+  "errorMicBusyMsg": "Zakończ rozmowę lub zamknij aplikację, a potem stuknij „Spróbuj ponownie”.",
+  "errorMicStartFailedTitle": "Nie udało się włączyć mikrofonu.",
+  "errorMicStartFailedMsg": "Zamknij inne aplikacje używające mikrofonu i stuknij „Spróbuj ponownie”. Jeśli to się powtarza, uruchom Harpie ponownie.",
+  "errorMicRetryBtn": "Spróbuj ponownie",
+  "harpTypeLeverHarpSubtitleFmt": "Strun: {count} · {bottomNote}–{topNote} · Es-dur",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "Liczba strun",
+  "settingsLeverLowestLabel": "Najniższa struna",
+  "settingsLeverHighestLabel": "Najwyższa struna",
+  "settingsLeverRangeLabel": "Zakres",
+  "settingsLeverStringCountValue": "Strun: {count}",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "Przypomnienie o strojeniu",
+  "settingsShowReminderToggleHint": "Przypomnienie, by ustawić pedały/haczyki na ♭",
+  "reminderPedalSnack": "Przed strojeniem ustaw wszystkie pedały na ♭",
+  "reminderLeverSnack": "Przed strojeniem zwolnij wszystkie haczyki",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Dźwięk jest wyciszony. Zwiększ głośność, aby usłyszeć strunę.",
+  "settingsDisplayLabelInstrument": "HARFA",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "STRUNY",
+  "settingsDisplayHarpLever": "Haczykowa",
+  "settingsDisplayHarpPedal": "Pedałowa",
+  "settingsFeedbackRow": "Wyślij opinię",
+  "settingsFeedbackRowHint": "Pomóż nam ulepszyć Harpie",
+  "settingsShareUsageStats": "Udostępniaj anonimowe statystyki",
+  "settingsShareUsageStatsHint": "Bez konta i reklam. Pomaga nam ulepszać Harpie.",
+  "usageStatsNoticeTitle": "Pomóż nam ulepszyć Harpie",
+  "usageStatsNoticeMsg": "Statystyki użycia pokazują nam, z których funkcji korzystasz i gdzie strojenie sprawia trudność, dzięki czemu możemy ulepszać Harpie dla każdego muzyka. Nigdy nie zbieramy dźwięku, nie wymagamy konta ani identyfikatora reklamowego. Możesz je wyłączyć w każdej chwili w Ustawieniach.",
+  "usageStatsNoticeKeepBtn": "Zgadzam się",
+  "usageStatsNoticeSettingsBtn": "Przejdź do ustawień",
+  "feedbackTitle": "Wyślij opinię",
+  "feedbackHint": "Co działa? A co nie?",
+  "feedbackSendBtn": "Wyślij",
+  "feedbackCancelBtn": "Anuluj",
+  "feedbackThanks": "Dziękujemy — czytamy każdą wiadomość.",
+  "feedbackError": "Nie udało się wysłać. Spróbuj ponownie.",
+  "feedbackTroubleTitle": "Masz problem ze strojeniem?",
+  "feedbackTroubleBtn": "Napisz do nas",
+  "feedbackRatingQuestion": "Jak sprawdza się Harpie?",
+  "feedbackRatingLoveIt": "Uwielbiam",
+  "feedbackRatingFine": "W porządku",
+  "feedbackRatingNeedsWork": "Do poprawy",
+  "feedbackRatingFrustrating": "Frustrujące",
+  "settingsDeviceLayoutToggle": "Układ urządzenia",
+  "settingsDeviceLayoutHint": "Wygląda jak ręczny stroik",
+  "layoutOfferTitle": "Wypróbujesz nowy układ?",
+  "layoutOfferMsg": "Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian.",
+  "layoutOfferTryBtn": "Wypróbuj",
+  "layoutOfferNotNowBtn": "Nie teraz",
+  "layoutLaterTitle": "Wypróbuj w dowolnej chwili",
+  "layoutLaterMsg": "Nowy układ możesz włączyć w każdej chwili w Ustawienia › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Rozumiem",
+  "deviceIdleMsg": "Naciśnij przycisk mikrofonu, aby zacząć",
+  "deviceAnnLever": "HACZYK. {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "PEDAŁOWA",
+  "deviceAnnChromatic": "CHROMATYCZNY",
+  "deviceAnnA4": "{hz} Hz",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceScaleUnit": "CENT",
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "zagraj tę strunę"
+}

@@ -151,6 +151,20 @@ void main() {
     });
   });
 
+  // ── Polish ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Polish (pl)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('pl'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
   // ── Russian ───────────────────────────────────────────────────────────────────
 
   group('AppLocalizations — Russian (ru)', () {
