@@ -105,8 +105,7 @@
   "deviceAnnLever": "CELTICA {count}",
   "deviceAnnPedal": "PEDALI",
   "deviceAnnChromatic": "CROMATICO",
-  "deviceAnnA4": "LA4 {hz}",
-  "deviceHz": "{hz} Hz",
+  "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
   "stringTapHint": "suonare questa corda"

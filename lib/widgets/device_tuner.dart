@@ -14,7 +14,7 @@ import 'wood_surface.dart';
 
 // ── Device layout ─────────────────────────────────────────────────────────────
 //  Harpie drawn as a handheld tuner (design mockup v2/v2.5): one moulded case
-//  holding a backlit screen (instrument and A4 annunciators, note, Hz, needle
+//  holding a backlit screen (instrument and A4 annunciators, note, needle
 //  scale), a strip of ♭ / ✓ / ♯ lights, the string rail in a recess, a wide
 //  Start / Stop key beside a settings key, and a speaker grille.
 //
@@ -38,7 +38,6 @@ class DeviceTuner extends StatelessWidget {
   final double? cents;
   final String? noteName;
   final int? octave;
-  final double? detectedHz;
   final bool isListening;
   final bool isStale;
   final HarpType? harp;
@@ -61,7 +60,6 @@ class DeviceTuner extends StatelessWidget {
     required this.cents,
     required this.noteName,
     this.octave,
-    required this.detectedHz,
     required this.isListening,
     required this.isStale,
     required this.harp,
@@ -99,9 +97,10 @@ class DeviceTuner extends StatelessWidget {
     };
 
     // The annunciators name the current settings, so they have to read at a
-    // glance: 16 bold, no ghosted segments.
-    final ann = theme.sans(16, weight: FontWeight.w700, color: f.ink)
-        .copyWith(letterSpacing: 1.2, height: 1.0);
+    // glance: 24 bold in a framed window (like the classic layout's cards),
+    // which also says they can be tapped.
+    final ann = theme.sans(24, weight: FontWeight.w700, color: f.ink)
+        .copyWith(letterSpacing: 0.8, height: 1.0);
 
     final board = SizedBox(
       width: kDeviceWidth,
@@ -144,14 +143,15 @@ class DeviceTuner extends StatelessWidget {
           // Annunciators: instrument (left) and A4 (right). Each opens
           // settings at its section.
           Positioned(
-            left: 48,
-            width: 170,
-            top: 72,
-            height: 44,
+            left: 46,
+            width: 180,
+            top: 70,
+            height: 52,
             child: _Annunciator(
               label: harpLabel,
               semanticsLabel: l10n.settingsInstrumentLabel,
               style: ann,
+              frame: f.ink,
               alignment: Alignment.centerLeft,
               onTap: onSettingsSection == null
                   ? null
@@ -159,14 +159,15 @@ class DeviceTuner extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 48,
-            width: 120,
-            top: 72,
-            height: 44,
+            right: 46,
+            width: 112,
+            top: 70,
+            height: 52,
             child: _Annunciator(
               label: l10n.deviceAnnA4(a4Hz),
               semanticsLabel: l10n.settingsA4CalibLabel,
               style: ann,
+              frame: f.ink,
               alignment: Alignment.centerRight,
               onTap: onSettingsSection == null
                   ? null
@@ -174,11 +175,11 @@ class DeviceTuner extends StatelessWidget {
             ),
           ),
 
-          // Note and frequency.
+          // Note (no Hz readout: the note, needle and lights say it all).
           Positioned(
             left: 30,
             width: 330,
-            top: 112,
+            top: 132,
             height: 112,
             child: Semantics(
               label: isStale ? l10n.gaugeStaleSemantics : null,
@@ -210,21 +211,6 @@ class DeviceTuner extends StatelessWidget {
               ),
             ),
           ),
-          if (hasSignal && detectedHz != null)
-            Positioned(
-              left: 30,
-              width: 330,
-              top: 222,
-              child: Opacity(
-                opacity: isStale ? 0.4 : 1,
-                child: Text(
-                  l10n.deviceHz(detectedHz!.toStringAsFixed(1)),
-                  textAlign: TextAlign.center,
-                  style: theme.sans(22, weight: FontWeight.w600, color: f.ink),
-                ),
-              ),
-            ),
-
           // ♭ / ✓ / ♯ lights.
           Positioned(
             left: 104,
@@ -381,6 +367,7 @@ class _Annunciator extends StatelessWidget {
   final String label;
   final String semanticsLabel;
   final TextStyle style;
+  final Color frame;
   final Alignment alignment;
   final VoidCallback? onTap;
 
@@ -388,6 +375,7 @@ class _Annunciator extends StatelessWidget {
     required this.label,
     required this.semanticsLabel,
     required this.style,
+    required this.frame,
     this.alignment = Alignment.center,
     this.onTap,
   });
@@ -402,10 +390,21 @@ class _Annunciator extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Align(
-          alignment: Alignment(alignment.x, 0.5),
+          alignment: alignment,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(label, maxLines: 1, style: style),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                    color: frame.withValues(alpha: 0.55), width: 1.5),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Text(label, maxLines: 1, style: style),
+              ),
+            ),
           ),
         ),
       ),

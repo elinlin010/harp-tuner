@@ -105,8 +105,7 @@
   "deviceAnnLever": "拨键 {count}",
   "deviceAnnPedal": "踏板",
   "deviceAnnChromatic": "半音阶",
-  "deviceAnnA4": "A4 {hz}",
-  "deviceHz": "{hz} Hz",
+  "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "音分",
   "deviceBrand": "HARPIE",
   "stringTapHint": "播放这根弦"

@@ -736,7 +736,6 @@ extension on _TunerScreenState {
                     cents: tuner.cents,
                     noteName: noteName,
                     octave: noteOctave,
-                    detectedHz: tuner.detectedHz,
                     isListening: tuner.isListening,
                     isStale: tuner.isStale,
                     harp: tuner.selectedHarp,

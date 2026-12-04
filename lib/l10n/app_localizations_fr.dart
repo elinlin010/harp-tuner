@@ -306,11 +306,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String deviceAnnA4(int hz) {
-    return 'LA4 $hz';
-  }
-
-  @override
-  String deviceHz(String hz) {
     return '$hz Hz';
   }
 

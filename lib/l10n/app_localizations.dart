@@ -661,17 +661,11 @@ abstract class AppLocalizations {
   /// **'CHROMATIC'**
   String get deviceAnnChromatic;
 
-  /// Device screen indicator: the A4 reference pitch in Hz.
-  ///
-  /// In en, this message translates to:
-  /// **'A4 {hz}'**
-  String deviceAnnA4(int hz);
-
-  /// Detected frequency under the note on the device screen.
+  /// Device screen indicator: the A4 reference pitch as a frequency only, with no "A4" (it read like a note name).
   ///
   /// In en, this message translates to:
   /// **'{hz} Hz'**
-  String deviceHz(String hz);
+  String deviceAnnA4(int hz);
 
   /// Unit printed on the device screen's needle scale (cents). Short caps.
   ///
