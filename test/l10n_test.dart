@@ -35,7 +35,6 @@ void _allKeys(AppLocalizations l) {
   expect(l.gaugeStaleSemantics, isNotEmpty);
   expect(l.modeAuto, isNotEmpty);
   expect(l.modeReference, isNotEmpty);
-  expect(l.referenceTapHint, isNotEmpty);
   expect(l.pitchLightFlatLabel, isNotEmpty);
   expect(l.pitchLightInTuneLabel, isNotEmpty);
   expect(l.pitchLightSharpLabel, isNotEmpty);
@@ -115,6 +114,48 @@ void main() {
   group('AppLocalizations — Italian (it)', () {
     late AppLocalizations l10n;
     setUpAll(() async { l10n = await _l10n('it'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Spanish ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Spanish (es)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('es'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Dutch ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Dutch (nl)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('nl'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Russian ───────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Russian (ru)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('ru'); });
     test('all keys are non-empty', () => _allKeys(l10n));
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));

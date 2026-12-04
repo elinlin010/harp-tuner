@@ -96,9 +96,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modeReference => '参照';
 
   @override
-  String get referenceTapHint => '点击琴弦以聆听并调音';
-
-  @override
   String get pitchLightFlatLabel => '偏低';
 
   @override
@@ -172,6 +169,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reminderDismissBtn => 'OK';
+
+  @override
+  String get volumeOffSnack => '音量已关闭。调高音量即可听到琴弦的声音。';
 
   @override
   String get settingsDisplayLabelInstrument => '竖琴';
@@ -251,6 +251,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get feedbackRatingFrustrating => '很糟糕';
+
+  @override
+  String get settingsDeviceLayoutToggle => '设备布局';
+
+  @override
+  String get settingsDeviceLayoutHint => '外观像手持调音器';
+
+  @override
+  String get layoutOfferTitle => '试试新布局？';
+
+  @override
+  String get layoutOfferMsg =>
+      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。';
+
+  @override
+  String get layoutOfferTryBtn => '试试看';
+
+  @override
+  String get layoutOfferNotNowBtn => '以后再说';
+
+  @override
+  String get layoutLaterTitle => '随时都能试';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return '你可以随时在「设置 › $section › $setting」切换到新布局。';
+  }
+
+  @override
+  String get layoutLaterOkBtn => '知道了';
+
+  @override
+  String get deviceIdleMsg => '按麦克风键开始';
+
+  @override
+  String deviceAnnLever(int count) {
+    return '拨键 $count';
+  }
+
+  @override
+  String get deviceAnnPedal => '踏板';
+
+  @override
+  String get deviceAnnChromatic => '半音阶';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get deviceScaleUnit => '音分';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get stringTapHint => '播放这根弦';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -345,9 +408,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get modeReference => '參照';
 
   @override
-  String get referenceTapHint => '點擊琴弦以聆聽並調音';
-
-  @override
   String get pitchLightFlatLabel => '偏低';
 
   @override
@@ -421,6 +481,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reminderDismissBtn => 'OK';
+
+  @override
+  String get volumeOffSnack => '音量已關閉。調高音量就能聽到琴弦的聲音。';
 
   @override
   String get settingsDisplayLabelInstrument => '豎琴';
@@ -500,4 +563,67 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get feedbackRatingFrustrating => '很糟糕';
+
+  @override
+  String get settingsDeviceLayoutToggle => '裝置版面';
+
+  @override
+  String get settingsDeviceLayoutHint => '外觀像手持調音器';
+
+  @override
+  String get layoutOfferTitle => '試試新版面？';
+
+  @override
+  String get layoutOfferMsg =>
+      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和一個大的開始鍵。點一下琴弦就能聽到它的音。你的主題和設定維持不變。';
+
+  @override
+  String get layoutOfferTryBtn => '試試看';
+
+  @override
+  String get layoutOfferNotNowBtn => '以後再說';
+
+  @override
+  String get layoutLaterTitle => '隨時都能試';
+
+  @override
+  String layoutLaterMsg(String section, String setting) {
+    return '你可以隨時在「設定 › $section › $setting」切換到新版面。';
+  }
+
+  @override
+  String get layoutLaterOkBtn => '知道了';
+
+  @override
+  String get deviceIdleMsg => '按麥克風鍵開始';
+
+  @override
+  String deviceAnnLever(int count) {
+    return '撥鍵 $count';
+  }
+
+  @override
+  String get deviceAnnPedal => '踏板';
+
+  @override
+  String get deviceAnnChromatic => '半音階';
+
+  @override
+  String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get deviceScaleUnit => '音分';
+
+  @override
+  String get deviceBrand => 'HARPIE';
+
+  @override
+  String get stringTapHint => '播放這根弦';
 }

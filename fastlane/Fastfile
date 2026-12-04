@@ -1,6 +1,8 @@
 # Store uploads for Harpie. Run by .github/workflows/release.yml after the
-# Flutter build. See RELEASING.md for the one-time credential setup.
+# Flutter build (and android.yml for the internal track). See RELEASING.md for
+# the one-time credential setup.
 #
+#   bundle exec fastlane android internal  # same AAB → Play internal testing (every push to main)
 #   bundle exec fastlane android release   # build/app/outputs/bundle/release/app-release.aab → Play production
 #   bundle exec fastlane ios find_build    # the TestFlight build of this version to submit, if any
 #   bundle exec fastlane ios release       # submit it (or upload build/ios/ipa/*.ipa) for App Store review
@@ -40,7 +42,8 @@ SHOTS_DIR = File.join(REPO_ROOT, 'store', 'screenshots')
 LISTING_DIR = File.join(REPO_ROOT, 'store', 'listing')
 # Play listing language for each app locale in store/listing/.
 PLAY_LISTING_LANGUAGES = {
-  'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
+  'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT',
+  'es' => 'es-ES', 'nl' => 'nl-NL', 'ru' => 'ru-RU', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
 }.freeze
 ANDROID_SHOT_DEVICES = %w[android_phone].freeze
 IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
@@ -166,6 +169,36 @@ def screenshots_for(devices, listed, store_name)
 end
 
 platform :android do
+  # Every push to main (android.yml) uploads a test build here, so testers on
+  # the internal track get it from the Play Store within minutes. Internal
+  # testers install a paid app free; open and closed testers have to buy it.
+  #
+  # Version code: pubspec build × 10000 + the Android workflow's run number,
+  # e.g. 1.6.0+37 on run 112 → 370112. It never collides with a production
+  # release (which uses the pubspec build, 37) and always goes up: a new
+  # version raises the build, a new run raises the run number.
+  desc 'Upload a test AAB to the Play internal testing track'
+  lane :internal do
+    json_key = ENV['PLAY_SERVICE_ACCOUNT_JSON'].to_s
+    UI.user_error!('PLAY_SERVICE_ACCOUNT_JSON is not set') if json_key.strip.empty?
+
+    aab = File.join(REPO_ROOT, 'build/app/outputs/bundle/release/app-release.aab')
+    UI.user_error!("#{aab} not found; run flutter build appbundle --release first") unless File.exist?(aab)
+
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      json_key_data: json_key,
+      track: 'internal',
+      aab: aab,
+      release_status: 'completed',
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
   desc 'Upload the release AAB to the Play production track'
   lane :release do
     require 'supply'

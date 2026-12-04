@@ -9,6 +9,7 @@ import '../data/harp_presets.dart';
 import '../l10n/app_localizations.dart';
 import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
+import '../providers/layout_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/tuner_provider.dart';
 import '../services/analytics_service.dart';
@@ -18,7 +19,9 @@ import '../services/pitch_detection_service.dart' show MicErrorKind;
 import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
+import '../widgets/device_tuner.dart';
 import '../widgets/feedback_dialog.dart';
+import '../widgets/layout_offer.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
@@ -65,27 +68,70 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(tunerProvider.notifier).prewarmDetector();
-      // Prefs usually finish loading after this, and the listener in build()
-      // catches it then; this covers them having loaded first.
-      if (ref.read(tunerProvider).usageStatsNoticeDue) {
-        _showUsageStatsNotice();
-      }
+      // Prefs usually finish loading after this, and the listeners in
+      // build() catch it then; this covers them having loaded first.
+      _showNextNotice();
     });
+  }
+
+  // One-time notices (usage stats, the device layout offer) show one at a
+  // time: each one, when it closes, hands over to the next one due.
+  bool _noticeOpen = false;
+  void _showNextNotice() {
+    if (_noticeOpen || !mounted) return;
+    if (ref.read(tunerProvider).usageStatsNoticeDue) {
+      _showUsageStatsNotice();
+    } else if (ref.read(layoutProvider).offerDue) {
+      _showLayoutOffer();
+    }
   }
 
   // One-time "usage stats are on" notice. Marked seen as soon as it shows,
   // so it never comes back, whatever the user does with it. "Go to Settings"
-  // opens the sheet at the switch, where the user decides.
-  bool _usageStatsNoticeOpen = false;
+  // opens the sheet at the switch, where the user decides; any other notice
+  // waits for the next launch rather than covering the sheet.
   Future<void> _showUsageStatsNotice() async {
-    if (_usageStatsNoticeOpen) return;
-    _usageStatsNoticeOpen = true;
+    _noticeOpen = true;
     unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
     final goToSettings = await showUsageStatsNotice(context);
-    _usageStatsNoticeOpen = false;
-    if (goToSettings == true && mounted) {
+    _noticeOpen = false;
+    if (!mounted) return;
+    if (goToSettings == true) {
       _showSettings(context, focus: SettingsSection.usageStats);
+    } else {
+      _showNextNotice();
     }
+  }
+
+  // One-time offer of the device layout, for every install, new or updated.
+  // Marked seen as soon as it shows. "Try it" switches layout; "Not now"
+  // says where the switch is (Settings › Theme › Device layout).
+  Future<void> _showLayoutOffer() async {
+    _noticeOpen = true;
+    final layout = ref.read(layoutProvider.notifier);
+    final analytics = AnalyticsService.instance;
+    unawaited(layout.markOfferSeen());
+    unawaited(analytics.log('layout_offer_shown',
+        {'theme': ref.read(tunerThemeProvider).id}));
+    final accepted = await showDeviceLayoutOffer(context);
+    // choice: try / not_now / dismissed (Android back gesture).
+    unawaited(analytics.log('layout_offer_answered', {
+      'choice': switch (accepted) {
+        true => 'try',
+        false => 'not_now',
+        null => 'dismissed',
+      },
+    }));
+    if (accepted == true) {
+      await layout.setLayout(TunerLayout.device,
+          source: LayoutChangeSource.offer);
+    } else if (mounted) {
+      unawaited(analytics.log('layout_later_shown'));
+      await showDeviceLayoutLater(context);
+      unawaited(analytics.log('layout_later_closed'));
+    }
+    _noticeOpen = false;
+    _showNextNotice();
   }
 
   @override
@@ -111,8 +157,57 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _listenBtnCtrl.dispose();
+    _tappedTimer?.cancel();
     super.dispose();
   }
+
+  // ── Device layout: no modes ────────────────────────────────────────────────
+
+  // The string last tapped in the device layout, lit on the rail until
+  // detection resumes (the build drops it once a pitch is detected again) or
+  // at most 2 s. Kept here, not from TunerState.isPlayingTone, which clears
+  // as soon as playback starts rather than when the tone ends.
+  HarpStringModel? _tappedString;
+  Timer? _tappedTimer;
+  static const _tappedHighlight = Duration(seconds: 2);
+
+  void _onDeviceStringTap(HarpStringModel s) {
+    final notifier = ref.read(tunerProvider.notifier);
+    _tappedTimer?.cancel();
+    setState(() => _tappedString = s);
+    _tappedTimer = Timer(_tappedHighlight, () {
+      if (mounted) setState(() => _tappedString = null);
+    });
+    // Once this tone has started, warm every string's tone, like entering
+    // reference mode in the classic layout (later taps find them cached, a
+    // no-op). Not before: the tapped tone would queue behind them.
+    notifier.playReferenceString(s).whenComplete(() {
+      if (mounted) notifier.precomputeReferenceTones();
+    });
+    _warnIfVolumeOff();
+  }
+
+  // The device layout always tunes to the nearest string. One pending leave
+  // at a time: setTunerMode awaits the tone stop before the mode flips, and
+  // every state change meanwhile would queue another.
+  bool _leavingReference = false;
+  void _leaveReferenceMode() {
+    if (_leavingReference) return;
+    _leavingReference = true;
+    Future.microtask(() async {
+      try {
+        if (mounted) await ref.read(tunerProvider.notifier).prepareTapToHear();
+      } finally {
+        _leavingReference = false;
+      }
+    });
+  }
+
+  // True while the tuning reminder is on screen. Other snackbars replace it
+  // (hideCurrentSnackBar), so code that hides "the reminder" checks this first
+  // instead of closing whatever snackbar happens to be current.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _reminder;
+  bool get _reminderShowing => _reminder != null;
 
   void _showTuningReminderSnackBar(HarpType harp, TunerThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
@@ -122,36 +217,17 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         ? l10n.reminderPedalSnack
         : l10n.reminderLeverSnack;
 
-    // Light themes (Linen, Milk): inverted snackbar — textPrimary bg.
-    // Dark themes (Blueprint, Void): dark surfaceHi bg, inTune border ring.
-    // OK button: bold + larger; light mode uses muted white (softer against dark bg).
-    final Color bgColor;
-    final Color contentColor;
-    final Color okColor;
-    Color? accentBorder;
+    // OK button: bold + larger; light mode uses muted white (softer against
+    // the inverted bg), dark mode the inTune accent.
+    final light = theme.brightness == Brightness.light;
+    final contentColor = _snackContentColor(theme);
+    final okColor = light ? theme.bg.withValues(alpha: 0.75) : theme.inTune;
 
-    if (theme.brightness == Brightness.light) {
-      bgColor = theme.textPrimary;
-      contentColor = theme.bg;
-      okColor = theme.bg.withValues(alpha: 0.75);
-    } else {
-      bgColor = theme.surfaceHi;
-      contentColor = theme.textPrimary;
-      okColor = theme.inTune;
-      accentBorder = theme.inTune;
-    }
-
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: bgColor,
-        behavior: SnackBarBehavior.floating,
+    final reminder = messenger.showSnackBar(
+      _floatingSnackBar(
+        theme,
         dismissDirection: DismissDirection.none,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
-          side: accentBorder != null
-              ? BorderSide(color: accentBorder, width: 1.5)
-              : BorderSide.none,
-        ),
+        duration: const Duration(days: 365),
         content: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: messenger.hideCurrentSnackBar,
@@ -173,9 +249,102 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
             ],
           ),
         ),
-        duration: const Duration(days: 365),
       ),
     );
+    _reminder = reminder;
+    // A replaced reminder closes after its successor shows: only clear the
+    // field if it still points at this one.
+    reminder.closed.then((_) {
+      if (identical(_reminder, reminder)) _reminder = null;
+    });
+  }
+
+  // One look for every floating snackbar on this screen (tuning reminder,
+  // trouble nudge, volume-off alert). Light themes: inverted (textPrimary bg).
+  // Dark themes: surfaceHi bg with an inTune border ring.
+  Color _snackContentColor(TunerThemeData theme) =>
+      theme.brightness == Brightness.light ? theme.bg : theme.textPrimary;
+
+  SnackBar _floatingSnackBar(
+    TunerThemeData theme, {
+    required Widget content,
+    required Duration duration,
+    DismissDirection dismissDirection = DismissDirection.down,
+  }) {
+    final light = theme.brightness == Brightness.light;
+    return SnackBar(
+      backgroundColor: light ? theme.textPrimary : theme.surfaceHi,
+      behavior: SnackBarBehavior.floating,
+      dismissDirection: dismissDirection,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        side: light
+            ? BorderSide.none
+            : BorderSide(color: theme.inTune, width: 1.5),
+      ),
+      duration: duration,
+      content: content,
+    );
+  }
+
+  // Tapping a string in reference mode (or any time in the device layout)
+  // plays it; with the media volume at zero the user hears nothing and
+  // assumes the app is broken. Say so.
+  // A tap while the alert is already up leaves it alone (no flicker on
+  // repeated taps). It replaces the tuning reminder for its 4 s and then puts
+  // the reminder back if it still applies.
+  bool _volumeAlertShown = false;
+
+  Future<void> _warnIfVolumeOff() async {
+    final muted = await ref.read(tunerProvider.notifier).isOutputMuted();
+    // The platform call is async: the user may have left reference mode or
+    // changed theme meanwhile.
+    if (!muted || !mounted || _volumeAlertShown) return;
+    if (ref.read(tunerProvider).tunerMode != TunerMode.reference &&
+        !ref.read(layoutProvider).isDevice) {
+      return;
+    }
+    final theme = ref.read(tunerThemeProvider);
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final hadReminder = _reminderShowing;
+    messenger.hideCurrentSnackBar();
+    final contentColor = _snackContentColor(theme);
+
+    _volumeAlertShown = true;
+    messenger
+        .showSnackBar(
+          _floatingSnackBar(
+            theme,
+            duration: const Duration(seconds: 4),
+            content: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: messenger.hideCurrentSnackBar,
+              child: Row(
+                children: [
+                  Icon(Icons.volume_off, size: 22, color: contentColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(l10n.volumeOffSnack,
+                        style: theme.sans(16, color: contentColor)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        )
+        .closed
+        .then((_) {
+      _volumeAlertShown = false;
+      if (!hadReminder || !mounted || _reminderShowing) return;
+      final tuner = ref.read(tunerProvider);
+      if (tuner.isListening &&
+          tuner.showTuningReminder &&
+          tuner.selectedHarp != null) {
+        _showTuningReminderSnackBar(
+            tuner.selectedHarp!, ref.read(tunerThemeProvider));
+      }
+    });
   }
 
   // Shown when a tuning session ends without ever locking a note. Offers a
@@ -185,21 +354,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
 
-    final bool light = theme.brightness == Brightness.light;
-    final Color bgColor = light ? theme.textPrimary : theme.surfaceHi;
-    final Color contentColor = light ? theme.bg : theme.textPrimary;
+    final Color contentColor = _snackContentColor(theme);
     final Color actionColor = theme.inTune;
 
     messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: bgColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
-          side: light
-              ? BorderSide.none
-              : BorderSide(color: theme.inTune, width: 1.5),
-        ),
+      _floatingSnackBar(
+        theme,
         duration: const Duration(seconds: 8),
         content: Row(
           children: [
@@ -290,7 +450,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
       if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
-        _showUsageStatsNotice();
+        _showNextNotice();
       }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
       final stoppedListening = (prev?.isListening ?? false) && !next.isListening;
@@ -305,12 +465,24 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           next.showTuningReminder &&
           next.selectedHarp != null) {
         _showTuningReminderSnackBar(next.selectedHarp!, theme);
-      } else if (stoppedListening || (reminderTurnedOff && next.isListening)) {
+      } else if (_reminderShowing &&
+          (stoppedListening || (reminderTurnedOff && next.isListening))) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+
+      // The device layout has no modes: keep it in auto.
+      if (ref.read(layoutProvider).isDevice &&
+          next.tunerMode == TunerMode.reference) {
+        _leaveReferenceMode();
       }
 
       // ── Failed-session feedback nudge ──────────────────────────────────
       if (startedListening) {
+        // Lets the dashboard split tuning sessions by look.
+        AnalyticsService.instance
+            .setUserProperty('theme', ref.read(tunerThemeProvider).id);
+        AnalyticsService.instance
+            .setUserProperty('layout', ref.read(layoutProvider).layout.name);
         _sessionStart = DateTime.now();
         _lockedThisSession = false;
       }
@@ -327,6 +499,15 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         _troubleNudgeShown = true;
         AnalyticsService.instance.log('feedback_prompt_shown');
         _showTroubleNudge(theme);
+      }
+    });
+
+    ref.listen<LayoutState>(layoutProvider, (prev, next) {
+      if (next.offerDue && !(prev?.offerDue ?? false)) _showNextNotice();
+      if (next.isDevice &&
+          !(prev?.isDevice ?? false) &&
+          ref.read(tunerProvider).tunerMode == TunerMode.reference) {
+        _leaveReferenceMode();
       }
     });
 
@@ -367,6 +548,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           break;
         }
       }
+    }
+
+    if (ref.watch(layoutProvider).isDevice) {
+      return _buildDevice(
+          tuner, theme, harpStrings, activeString, noteName, noteOctave);
     }
 
     return Scaffold(
@@ -470,9 +656,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                   strings: harpStrings,
                   activeString: activeString,
                   onTap: isReference
-                      ? (s) => ref
-                          .read(tunerProvider.notifier)
-                          .playReferenceString(s)
+                      ? (s) {
+                          ref
+                              .read(tunerProvider.notifier)
+                              .playReferenceString(s);
+                          _warnIfVolumeOff();
+                        }
                       : null,
                   theme: theme,
                 ),
@@ -503,6 +692,74 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
             ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+extension on _TunerScreenState {
+  // The device layout: the whole tuner as one handheld case. Settings open
+  // from the settings key or the screen's instrument / A4 annunciators.
+  Widget _buildDevice(
+    TunerState tuner,
+    TunerThemeData theme,
+    List<HarpStringModel> harpStrings,
+    HarpStringModel? activeString,
+    String? noteName,
+    int? noteOctave,
+  ) {
+    final notifier = ref.read(tunerProvider.notifier);
+    // No modes here: the rail lights the tapped string while its tone
+    // sounds, otherwise the nearest detected string.
+    final tapped = _tappedString != null &&
+            tuner.detectedHz == null &&
+            harpStrings.contains(_tappedString)
+        ? _tappedString
+        : null;
+    return Scaffold(
+      backgroundColor: theme.bg,
+      body: ThemedPageBackground(
+        theme: theme,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: DeviceTuner(
+                    cents: tuner.cents,
+                    noteName: noteName,
+                    octave: noteOctave,
+                    detectedHz: tuner.detectedHz,
+                    isListening: tuner.isListening,
+                    isStale: tuner.isStale,
+                    harp: tuner.selectedHarp,
+                    leverStringCount: tuner.leverStringCount,
+                    a4Hz: tuner.a4Hz,
+                    strings: harpStrings,
+                    activeString: tapped ?? activeString,
+                    // A tapped string is under the finger: don't slide it
+                    // away. A detected one may be anywhere: centre it.
+                    centreActiveString: tapped == null,
+                    onStringTap: _onDeviceStringTap,
+                    onListen: notifier.toggleListening,
+                    onSettings: () => _showSettings(context),
+                    onSettingsSection: (section) =>
+                        _showSettings(context, focus: section),
+                    theme: theme,
+                  ),
+                ),
+              ),
+              if (tuner.permissionDenied || tuner.micError != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                  child:
+                      _micAlert(tuner, AppLocalizations.of(context)!, theme),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -802,6 +1059,15 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             value: theme.brightness == Brightness.dark,
             onToggle: () =>
                 ref.read(tunerThemeProvider.notifier).toggleDarkMode(),
+            theme: theme,
+            animDuration: animDuration,
+          )),
+          _hPad(_SheetSwitchRow(
+            label: l10n.settingsDeviceLayoutToggle,
+            subtitle: l10n.settingsDeviceLayoutHint,
+            value: ref.watch(layoutProvider).isDevice,
+            onToggle: () =>
+                ref.read(layoutProvider.notifier).toggleDeviceLayout(),
             theme: theme,
             animDuration: animDuration,
           )),
@@ -1763,6 +2029,9 @@ const _languages = [
   MapEntry(Locale('de'), 'Deutsch'),
   MapEntry(Locale('fr'), 'Français'),
   MapEntry(Locale('it'), 'Italiano'),
+  MapEntry(Locale('es'), 'Español'),
+  MapEntry(Locale('nl'), 'Nederlands'),
+  MapEntry(Locale('ru'), 'Русский'),
 ];
 
 // ── Section header ────────────────────────────────────────────────────────────

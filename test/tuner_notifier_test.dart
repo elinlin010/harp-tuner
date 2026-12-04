@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
+import 'package:harp_tuner/services/audio_output_service.dart';
 import 'package:harp_tuner/services/pitch_detection_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,7 +36,27 @@ ProviderContainer _container({TunerState? overrideState}) {
   return c;
 }
 
+class _FakeAudioOutput extends AudioOutputService {
+  _FakeAudioOutput(this.muted);
+  final bool muted;
+  @override
+  Future<bool> isMuted() async => muted;
+}
+
 void main() {
+  // ── isOutputMuted ────────────────────────────────────────────────────────
+  group('TunerNotifier.isOutputMuted', () {
+    for (final muted in [true, false]) {
+      test('reports the audio output service ($muted)', () async {
+        SharedPreferences.setMockInitialValues({});
+        final c = _container();
+        final n = c.read(tunerProvider.notifier)
+          ..injectServicesForTest(audioOutput: _FakeAudioOutput(muted));
+        expect(await n.isOutputMuted(), muted);
+      });
+    }
+  });
+
   // ── stopListening ────────────────────────────────────────────────────────
 
   group('TunerNotifier.stopListening', () {

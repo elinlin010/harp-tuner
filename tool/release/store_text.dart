@@ -3,7 +3,7 @@
 // check_store_listing.dart.
 
 /// App locales (lib/l10n), one store text file or folder each.
-const appLocales = ['en', 'de', 'fr', 'it', 'zh', 'zh_TW'];
+const appLocales = ['en', 'de', 'fr', 'it', 'es', 'nl', 'ru', 'zh', 'zh_TW'];
 
 // U+266D–U+266F (♭ ♮ ♯) and the pictographic ranges App Store Connect rejects.
 final forbiddenInStoreText = RegExp(

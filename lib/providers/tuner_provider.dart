@@ -11,6 +11,7 @@ import '../models/harp_string_model.dart';
 import '../models/harp_type.dart';
 import '../services/analytics_service.dart';
 import '../services/pitch_detection_service.dart';
+import '../services/audio_output_service.dart';
 import '../services/screen_wake_service.dart';
 import '../services/tone_player_service.dart';
 import '../utils/music_utils.dart';
@@ -141,6 +142,7 @@ class TunerNotifier extends Notifier<TunerState> {
   PitchDetectionService _service    = PitchDetectionService();
   TonePlayerService     _tonePlayer = TonePlayerService();
   ScreenWakeService     _screenWake = ScreenWakeService();
+  AudioOutputService    _audioOutput = AudioOutputService();
   StreamSubscription<PitchResult?>? _pitchSub;
 
   /// Replaces the named services; anything omitted keeps its real
@@ -150,10 +152,12 @@ class TunerNotifier extends Notifier<TunerState> {
     PitchDetectionService? pitchDetection,
     TonePlayerService? tonePlayer,
     ScreenWakeService? screenWake,
+    AudioOutputService? audioOutput,
   }) {
     if (pitchDetection != null) _service = pitchDetection;
     if (tonePlayer != null) _tonePlayer = tonePlayer;
     if (screenWake != null) _screenWake = screenWake;
+    if (audioOutput != null) _audioOutput = audioOutput;
   }
   SharedPreferences? _prefs;
 
@@ -437,7 +441,9 @@ class TunerNotifier extends Notifier<TunerState> {
   // ── Tone precomputation ────────────────────────────────────────────────────
 
   void _precomputeHarpTones(HarpType harp) {
-    final strings = HarpPresets.stringsFor(harp);
+    final strings = HarpPresets.stringsFor(harp,
+        leverStringCount: state.leverStringCount,
+        leverTopIndex: state.leverTopIndex);
     final freqs = strings.map((s) => s.frequencyAt(state.a4Hz.toDouble())).toList();
     _tonePlayer.precompute(freqs);
   }
@@ -463,8 +469,11 @@ class TunerNotifier extends Notifier<TunerState> {
         clearPitch: true,
       );
     } else {
+      // Start with no string pinned: a tone played in auto mode (the device
+      // layout's string taps) leaves referenceString set.
       state = state.copyWith(
         tunerMode: TunerMode.reference,
+        clearReferenceString: true,
         clearPitch: true,
       );
       // Kick off background synthesis for all strings so taps are instant.
@@ -472,7 +481,22 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
+  /// For the device layout, which has no modes: leaves reference mode (it
+  /// always tunes to the nearest string; a string tap only plays a tone).
+  Future<void> prepareTapToHear() => setTunerMode(TunerMode.auto);
+
+  /// Synthesises every string's tone for the current harp, lever range and
+  /// A4 in the background, so string taps play at once. Cached tones are
+  /// skipped, so repeat calls cost a map lookup per string.
+  void precomputeReferenceTones() {
+    if (state.selectedHarp != null) _precomputeHarpTones(state.selectedHarp!);
+  }
+
   // ── Reference tone playback ────────────────────────────────────────────────
+
+  /// Whether the device's media volume is at zero, so a reference tone would
+  /// be silent. The screen asks on each string tap and warns the user.
+  Future<bool> isOutputMuted() => _audioOutput.isMuted();
 
   /// Tap a string in reference mode: play its tone and pin it as the tuning
   /// target.

@@ -1,0 +1,609 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:harp_tuner/data/harp_presets.dart';
+import 'package:harp_tuner/l10n/app_localizations.dart';
+import 'package:harp_tuner/models/harp_string_model.dart';
+import 'package:harp_tuner/models/harp_type.dart';
+import 'package:harp_tuner/providers/layout_provider.dart';
+import 'package:harp_tuner/providers/tuner_provider.dart';
+import 'package:harp_tuner/screens/tuner_screen.dart';
+import 'package:harp_tuner/services/analytics_service.dart';
+import 'package:harp_tuner/services/tone_player_service.dart';
+import 'package:harp_tuner/theme/app_theme.dart';
+import 'package:harp_tuner/theme/device_finish.dart';
+import 'package:harp_tuner/theme/theme_provider.dart';
+import 'package:harp_tuner/widgets/device_tuner.dart';
+import 'package:harp_tuner/widgets/note_text.dart';
+import 'package:harp_tuner/widgets/string_visualizer.dart';
+import 'package:harp_tuner/widgets/tuner_gauge.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_screen_wake.dart';
+
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
+class _RecordingSink implements AnalyticsSink {
+  final events = <(String, Map<String, Object>)>[];
+  final props = <String, String?>{};
+
+  @override
+  Future<void> logEvent(String name, Map<String, Object> params) async =>
+      events.add((name, params));
+
+  @override
+  Future<void> setUserProperty(String name, String? value) async =>
+      props[name] = value;
+
+  @override
+  Future<void> setCollectionEnabled(bool e) async {}
+
+  List<String> get names => events.map((e) => e.$1).toList();
+  Map<String, Object> last(String name) =>
+      events.lastWhere((e) => e.$1 == name).$2;
+}
+
+/// Records which tones were asked to be synthesised; never synthesises.
+class _RecordingTonePlayer extends TonePlayerService {
+  final precomputed = <double>[];
+
+  @override
+  void precompute(List<double> frequencies) => precomputed.addAll(frequencies);
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// The real TunerNotifier with a recording tone player.
+class _ToneTuner extends TunerNotifier {
+  final player = _RecordingTonePlayer();
+
+  @override
+  TunerState build() {
+    final s = super.build();
+    injectServicesForTest(tonePlayer: player, screenWake: FakeScreenWake());
+    return s;
+  }
+}
+
+/// A tuner that never touches the mic: records key presses instead.
+class _StubTuner extends TunerNotifier {
+  int listenToggles = 0;
+  final played = <String>[];
+  bool muted = false;
+
+  @override
+  TunerState build() => const TunerState(selectedHarp: HarpType.leverHarp);
+
+  @override
+  void toggleListening() {
+    listenToggles++;
+    state = state.copyWith(isListening: !state.isListening);
+  }
+
+  @override
+  Future<void> setTunerMode(TunerMode mode) async =>
+      state = state.copyWith(tunerMode: mode);
+
+  int precomputes = 0;
+
+  @override
+  void precomputeReferenceTones() => precomputes++;
+
+  @override
+  Future<void> playReferenceString(HarpStringModel string) async =>
+      played.add(string.label);
+
+  @override
+  Future<bool> isOutputMuted() async => muted;
+}
+
+Widget _screen({
+  Map<String, Object> prefs = const {},
+  _StubTuner? tuner,
+  TunerThemeData? theme,
+}) {
+  SharedPreferences.setMockInitialValues(prefs);
+  return ProviderScope(
+    overrides: [
+      tunerProvider.overrideWith(() => tuner ?? _StubTuner()),
+      if (theme != null) startupThemeProvider.overrideWithValue(theme),
+    ],
+    child: const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('en'),
+      home: TunerScreen(),
+    ),
+  );
+}
+
+Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
+  final strings = harp == null
+      ? const <Never>[]
+      : HarpPresets.stringsFor(harp);
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('en'),
+    home: Scaffold(
+      body: DeviceTuner(
+        cents: cents,
+        noteName: cents == null ? null : '3A♭',
+        detectedHz: cents == null ? null : 415.8,
+        isListening: cents != null,
+        isStale: false,
+        harp: harp,
+        leverStringCount: 34,
+        a4Hz: 440,
+        strings: strings,
+        activeString: null,
+        theme: theme,
+      ),
+    ),
+  );
+}
+
+// The listen buttons pulse forever (classic while listening, the device's
+// Start key while idle), so pumpAndSettle never settles.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+// A string label on screen in the rail.
+Finder _railLabel() => find
+    .descendant(
+        of: find.byType(StringVisualizer), matching: find.byType(NoteText))
+    .hitTestable()
+    .first;
+
+void main() {
+  late _RecordingSink sink;
+
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  setUp(() {
+    sink = _RecordingSink();
+    AnalyticsService.instance.sinkForTest = sink;
+  });
+
+  tearDown(() {
+    AnalyticsService.instance.sinkForTest = null;
+    LayoutNotifier.offerEnabled = false;
+  });
+
+  // ── Themes ─────────────────────────────────────────────────────────────────
+
+  group('device themes', () {
+    test('every theme has its own device finish', () {
+      for (final t in TunerThemes.all) {
+        expect(DeviceFinishes.byId[t.id], isNotNull, reason: t.id);
+        expect(t.device, same(DeviceFinishes.byId[t.id]));
+      }
+    });
+
+    test('only wood themes get a grained case', () {
+      for (final t in TunerThemes.all) {
+        expect(t.device.grain, t.isWood, reason: t.id);
+      }
+    });
+
+    test('Cobalt and Charcoal pair in the dark-mode switch', () {
+      expect(TunerThemes.cobalt.brightness, Brightness.light);
+      expect(TunerThemes.charcoal.brightness, Brightness.dark);
+      expect(TunerThemes.darkModePairs['cobalt'], TunerThemes.charcoal);
+      expect(TunerThemes.darkModePairs['charcoal'], TunerThemes.cobalt);
+      // Every theme has a partner of the other brightness.
+      for (final t in TunerThemes.all) {
+        expect(TunerThemes.darkModePairs[t.id]!.brightness,
+            isNot(t.brightness), reason: t.id);
+      }
+    });
+  });
+
+  // ── Theme analytics ────────────────────────────────────────────────────────
+
+  group('theme_changed', () {
+    Future<ProviderContainer> launch() async {
+      SharedPreferences.setMockInitialValues({'theme_id': 'linen'});
+      final c = ProviderContainer(overrides: [
+        startupThemeProvider.overrideWithValue(TunerThemes.linen),
+      ]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('picker change logs theme, from and source', () async {
+      final c = await launch();
+      await c.read(tunerThemeProvider.notifier).setTheme(TunerThemes.cobalt);
+      expect(sink.last('theme_changed'),
+          {'theme': 'cobalt', 'from': 'linen', 'source': 'picker'});
+      expect(sink.props['theme'], 'cobalt');
+    });
+
+    test('dark-mode switch logs source dark_mode', () async {
+      final c = await launch();
+      await c.read(tunerThemeProvider.notifier).toggleDarkMode();
+      expect(sink.last('theme_changed'),
+          {'theme': 'blueprint', 'from': 'linen', 'source': 'dark_mode'});
+    });
+
+    test('picking the current theme logs nothing', () async {
+      final c = await launch();
+      await c.read(tunerThemeProvider.notifier).setTheme(TunerThemes.linen);
+      expect(sink.names, isNot(contains('theme_changed')));
+    });
+  });
+
+  // ── Layout provider ────────────────────────────────────────────────────────
+
+  group('LayoutNotifier', () {
+    Future<ProviderContainer> launch(Map<String, Object> prefs) async {
+      SharedPreferences.setMockInitialValues(prefs);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(layoutProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return c;
+    }
+
+    test('defaults to the classic layout', () async {
+      final c = await launch({});
+      expect(c.read(layoutProvider).layout, TunerLayout.classic);
+    });
+
+    test('loads a saved device layout', () async {
+      final c = await launch({LayoutNotifier.kDeviceLayoutKey: true});
+      expect(c.read(layoutProvider).isDevice, isTrue);
+    });
+
+    test('offer is due once per install', () async {
+      LayoutNotifier.offerEnabled = true;
+      var c = await launch({});
+      expect(c.read(layoutProvider).offerDue, isTrue);
+      await c.read(layoutProvider.notifier).markOfferSeen();
+      expect(c.read(layoutProvider).offerDue, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(LayoutNotifier.kOfferSeenKey), isTrue);
+
+      c = await launch({LayoutNotifier.kOfferSeenKey: true});
+      expect(c.read(layoutProvider).offerDue, isFalse);
+    });
+
+    test('setLayout saves and logs layout_changed', () async {
+      final c = await launch({});
+      await c.read(layoutProvider.notifier).toggleDeviceLayout();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(LayoutNotifier.kDeviceLayoutKey), isTrue);
+      expect(sink.last('layout_changed'),
+          {'layout': 'device', 'source': 'settings'});
+      expect(sink.props['layout'], 'device');
+    });
+  });
+
+  // ── Device widget ──────────────────────────────────────────────────────────
+
+  group('DeviceTuner renders', () {
+    for (final theme in TunerThemes.all) {
+      testWidgets(theme.id, (tester) async {
+        for (final cents in [2.0, -30.0, 30.0, null]) {
+          await tester.pumpWidget(
+              _device(theme, cents: cents, harp: HarpType.leverHarp));
+          await _settle(tester);
+          expect(tester.takeException(), isNull,
+              reason: '${theme.id} cents=$cents');
+        }
+        await tester.pumpWidget(_device(theme, cents: 2));
+        await _settle(tester);
+        expect(tester.takeException(), isNull, reason: '${theme.id} no harp');
+      });
+    }
+
+    testWidgets('no instrument: no string rail', (tester) async {
+      await tester.pumpWidget(_device(TunerThemes.linen, cents: 2));
+      await _settle(tester);
+      expect(find.byType(StringVisualizer), findsNothing);
+      expect(find.text('CHROMATIC'), findsOneWidget);
+    });
+
+    testWidgets('lever harp: rail, labelled Stop key and settings key',
+        (tester) async {
+      await tester.pumpWidget(
+          _device(TunerThemes.maple, cents: 2, harp: HarpType.leverHarp));
+      await _settle(tester);
+      expect(find.byType(StringVisualizer), findsOneWidget);
+      expect(find.text('LEVER 34'), findsOneWidget);
+      expect(find.text('415.8 Hz'), findsOneWidget);
+      expect(find.text('Stop'), findsOneWidget);
+      expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+      // No mode annunciators and no reference key: there are no modes.
+      expect(find.text('AUTO'), findsNothing);
+      expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+    });
+
+    testWidgets('the idle halo animates, but not under reduced motion',
+        (tester) async {
+      await tester.pumpWidget(_device(TunerThemes.linen));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _device(TunerThemes.linen),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('idle: the Start key is labelled', (tester) async {
+      await tester.pumpWidget(_device(TunerThemes.linen));
+      await _settle(tester);
+      expect(find.text('Start Tuning'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+    });
+  });
+
+  // ── Screen ─────────────────────────────────────────────────────────────────
+
+  group('TunerScreen device layout', () {
+    testWidgets('saved device layout replaces the gauge', (tester) async {
+      await tester.pumpWidget(
+          _screen(prefs: {LayoutNotifier.kDeviceLayoutKey: true}));
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+      expect(find.byType(TunerGauge), findsNothing);
+    });
+
+    testWidgets('Start key starts and stops listening', (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      await tester.tap(find.text('Start Tuning'));
+      await _settle(tester);
+      expect(tuner.listenToggles, 1);
+      expect(find.text('Stop'), findsOneWidget);
+
+      await tester.tap(find.text('Stop'));
+      await _settle(tester);
+      expect(tuner.listenToggles, 2);
+      expect(find.text('Start Tuning'), findsOneWidget);
+    });
+
+    testWidgets('tapping a string plays it, with no mode to switch',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      final label = _railLabel();
+      await tester.tap(label);
+      await _settle(tester);
+      expect(tuner.played, [tester.widget<NoteText>(label).text]);
+      expect(tuner.state.tunerMode, TunerMode.auto);
+      expect(tuner.precomputes, 1);
+    });
+
+    testWidgets('the rail lights the tapped string while its tone sounds',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      await tester.tap(_railLabel());
+      await _settle(tester);
+      var rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString?.label, tuner.played.single);
+      expect(rail.centreActive, isFalse,
+          reason: 'a tapped string stays under the finger');
+
+      // Detection resuming hands the rail back to the detected string.
+      tuner.state = tuner.state.copyWith(detectedHz: 440, cents: 0);
+      await _settle(tester);
+      rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString?.label, isNot(tuner.played.single));
+
+      tuner.state = tuner.state.copyWith(clearPitch: true);
+      await tester.pump(const Duration(seconds: 2));
+      await _settle(tester);
+      rail = tester.widget<StringVisualizer>(find.byType(StringVisualizer));
+      expect(rail.activeString, isNull);
+      expect(rail.centreActive, isTrue,
+          reason: 'a detected string is centred');
+    });
+
+    testWidgets('reference mode set while in the device layout is left',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+      await tuner.setTunerMode(TunerMode.reference);
+      await _settle(tester);
+      expect(tuner.state.tunerMode, TunerMode.auto);
+    });
+
+    testWidgets('screen readers hear that a string plays when tapped',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: _StubTuner()));
+      await _settle(tester);
+      final cell = find
+          .ancestor(
+            of: _railLabel(),
+            matching: find.byWidgetPredicate(
+                (w) => w is Semantics && (w.properties.button ?? false)),
+          )
+          .first;
+      expect(
+        tester.getSemantics(cell),
+        containsSemantics(
+            isButton: true, hasTapAction: true, onTapHint: 'play this string'),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a muted tap says to turn the volume up', (tester) async {
+      final tuner = _StubTuner()..muted = true;
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+      await _settle(tester);
+
+      await tester.tap(_railLabel());
+      await _settle(tester);
+      expect(find.byIcon(Icons.volume_off), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+    });
+
+    testWidgets('switching to the device layout leaves reference mode',
+        (tester) async {
+      final tuner = _StubTuner();
+      await tester.pumpWidget(_screen(tuner: tuner));
+      await _settle(tester);
+      await tuner.setTunerMode(TunerMode.reference);
+      await _settle(tester);
+
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(TunerScreen)));
+      await container.read(layoutProvider.notifier).toggleDeviceLayout();
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+      expect(tuner.state.tunerMode, TunerMode.auto);
+    });
+
+    testWidgets('settings switch turns the device layout on and off',
+        (tester) async {
+      await tester.pumpWidget(_screen());
+      await _settle(tester);
+      expect(find.byType(TunerGauge), findsOneWidget);
+
+      await tester.tap(find.text('Settings'));
+      await _settle(tester);
+      final row = find.text('Device layout');
+      await tester.scrollUntilVisible(row, 200,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(row);
+      await _settle(tester);
+      expect(sink.last('layout_changed'),
+          {'layout': 'device', 'source': 'settings'});
+
+      Navigator.of(tester.element(row)).pop();
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+
+      // The settings key opens settings in the device layout.
+      await tester.tap(find.byIcon(Icons.settings_rounded));
+      await _settle(tester);
+      await tester.scrollUntilVisible(row, 200,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(row);
+      await _settle(tester);
+      expect(sink.last('layout_changed'),
+          {'layout': 'classic', 'source': 'settings'});
+    });
+  });
+
+  // ── Onboarding offer ───────────────────────────────────────────────────────
+
+  group('device layout offer', () {
+    setUp(() => LayoutNotifier.offerEnabled = true);
+
+    testWidgets('"Try it" switches to the device layout', (tester) async {
+      await tester.pumpWidget(_screen());
+      await _settle(tester);
+      expect(find.text('Try the new layout?'), findsOneWidget);
+      expect(sink.names, contains('layout_offer_shown'));
+
+      await tester.tap(find.text('Try it'));
+      await _settle(tester);
+      expect(find.text('Try the new layout?'), findsNothing);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+      expect(sink.last('layout_offer_answered'), {'choice': 'try'});
+      expect(sink.last('layout_changed'),
+          {'layout': 'device', 'source': 'offer'});
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(LayoutNotifier.kOfferSeenKey), isTrue);
+      expect(prefs.getBool(LayoutNotifier.kDeviceLayoutKey), isTrue);
+    });
+
+    testWidgets('"Not now" keeps classic and says where the switch is',
+        (tester) async {
+      await tester.pumpWidget(_screen());
+      await _settle(tester);
+
+      await tester.tap(find.text('Not now'));
+      await _settle(tester);
+      expect(sink.last('layout_offer_answered'), {'choice': 'not_now'});
+      expect(find.text('Try it anytime'), findsOneWidget);
+      expect(
+        find.text('You can switch to the new layout anytime in '
+            'Settings › Theme › Device layout.'),
+        findsOneWidget,
+      );
+      expect(sink.names, contains('layout_later_shown'));
+
+      await tester.tap(find.text('Got it'));
+      await _settle(tester);
+      expect(find.text('Try it anytime'), findsNothing);
+      expect(find.byType(TunerGauge), findsOneWidget);
+      expect(sink.names, contains('layout_later_closed'));
+      expect(sink.names, isNot(contains('layout_changed')));
+    });
+
+    testWidgets('never shows again once seen', (tester) async {
+      await tester.pumpWidget(
+          _screen(prefs: {LayoutNotifier.kOfferSeenKey: true}));
+      await _settle(tester);
+      expect(find.text('Try the new layout?'), findsNothing);
+    });
+  });
+
+  // ── Notifier ───────────────────────────────────────────────────────────────
+
+  group('tap-to-hear in the notifier', () {
+    ProviderContainer container() {
+      SharedPreferences.setMockInitialValues({});
+      final c = ProviderContainer(
+          overrides: [tunerProvider.overrideWith(_ToneTuner.new)]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('precomputes the user\'s lever layout, not the default one',
+        () async {
+      final c = container();
+      final n = c.read(tunerProvider.notifier) as _ToneTuner;
+      await n.setLeverStringCount(40);
+      n.precomputeReferenceTones();
+      final s = c.read(tunerProvider);
+      final want = HarpPresets.stringsFor(HarpType.leverHarp,
+              leverStringCount: s.leverStringCount,
+              leverTopIndex: s.leverTopIndex)
+          .map((x) => x.frequencyAt(s.a4Hz.toDouble()));
+      expect(n.player.precomputed, containsAll(want));
+      expect(n.player.precomputed.length, 40);
+    });
+
+    test('entering reference mode starts with no string pinned', () async {
+      final c = container();
+      final n = c.read(tunerProvider.notifier);
+      final strings = HarpPresets.stringsFor(HarpType.leverHarp);
+      // A device-layout tap in auto mode leaves referenceString set.
+      n.state = n.state.copyWith(referenceString: strings.first);
+      await n.setTunerMode(TunerMode.reference);
+      expect(c.read(tunerProvider).referenceString, isNull);
+
+      await n.prepareTapToHear();
+      expect(c.read(tunerProvider).tunerMode, TunerMode.auto);
+    });
+  });
+}

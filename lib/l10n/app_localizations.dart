@@ -7,8 +7,11 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_fr.dart';
 import 'app_localizations_it.dart';
+import 'app_localizations_nl.dart';
+import 'app_localizations_ru.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -99,8 +102,11 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('de'),
     Locale('en'),
+    Locale('es'),
     Locale('fr'),
     Locale('it'),
+    Locale('nl'),
+    Locale('ru'),
     Locale('zh'),
     Locale('zh', 'TW'),
   ];
@@ -279,12 +285,6 @@ abstract class AppLocalizations {
   /// **'Reference'**
   String get modeReference;
 
-  /// No description provided for @referenceTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a string to hear it and tune to it'**
-  String get referenceTapHint;
-
   /// No description provided for @pitchLightFlatLabel.
   ///
   /// In en, this message translates to:
@@ -420,6 +420,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get reminderDismissBtn;
+
+  /// Floating alert when the user taps a string in reference mode while the device media volume is zero, so the reference tone would be silent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your volume is off. Turn it up to hear the string.'**
+  String get volumeOffSnack;
 
   /// No description provided for @settingsDisplayLabelInstrument.
   ///
@@ -576,6 +582,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frustrating'**
   String get feedbackRatingFrustrating;
+
+  /// Settings switch (Theme section): draw the tuner as a handheld hardware tuner instead of the classic gauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Device layout'**
+  String get settingsDeviceLayoutToggle;
+
+  /// Subtitle under the device layout switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a handheld tuner'**
+  String get settingsDeviceLayoutHint;
+
+  /// Title of the one-time dialog offering the new device layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the new layout?'**
+  String get layoutOfferTitle;
+
+  /// Body of the device layout offer: what the new layout looks like; nothing else changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.'**
+  String get layoutOfferMsg;
+
+  /// Main button of the layout offer: switch to the device layout now.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get layoutOfferTryBtn;
+
+  /// Quiet button of the layout offer: keep the classic layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get layoutOfferNotNowBtn;
+
+  /// Title of the dialog shown after the user declines the layout offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it anytime'**
+  String get layoutLaterTitle;
+
+  /// Where to find the device layout switch later. section = the Theme section header, setting = the device layout switch label, both as shown in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch to the new layout anytime in Settings › {section} › {setting}.'**
+  String layoutLaterMsg(String section, String setting);
+
+  /// Closes the 'try it anytime' dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get layoutLaterOkBtn;
+
+  /// Device layout screen text before tuning starts; the mic key is the big left key.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the mic key to start'**
+  String get deviceIdleMsg;
+
+  /// Device screen indicator: lever harp with this many strings. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'LEVER {count}'**
+  String deviceAnnLever(int count);
+
+  /// Device screen indicator: pedal harp. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'PEDAL'**
+  String get deviceAnnPedal;
+
+  /// Device screen indicator: no instrument, any note. Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'CHROMATIC'**
+  String get deviceAnnChromatic;
+
+  /// Device screen indicator: the A4 reference pitch in Hz.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 {hz}'**
+  String deviceAnnA4(int hz);
+
+  /// Detected frequency under the note on the device screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{hz} Hz'**
+  String deviceHz(String hz);
+
+  /// Unit printed on the device screen's needle scale (cents). Short caps.
+  ///
+  /// In en, this message translates to:
+  /// **'CENT'**
+  String get deviceScaleUnit;
+
+  /// Brand mark printed on the device case. The app name; keep as is unless the app name is localised.
+  ///
+  /// In en, this message translates to:
+  /// **'HARPIE'**
+  String get deviceBrand;
+
+  /// Screen reader action hint on a tappable harp string ("Double tap to …"): tapping plays its reference tone. Lower case, no full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'play this string'**
+  String get stringTapHint;
 }
 
 class _AppLocalizationsDelegate
@@ -588,8 +702,16 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['de', 'en', 'fr', 'it', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+    'nl',
+    'ru',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -614,10 +736,16 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'fr':
       return AppLocalizationsFr();
     case 'it':
       return AppLocalizationsIt();
+    case 'nl':
+      return AppLocalizationsNl();
+    case 'ru':
+      return AppLocalizationsRu();
     case 'zh':
       return AppLocalizationsZh();
   }
