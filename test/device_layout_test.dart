@@ -391,4 +391,41 @@ void main() {
       expect(find.text('Try the new layout?'), findsNothing);
     });
   });
+
+  // Release 1.5.3 ships with the device layout and the hardware themes
+  // hidden (flutter_test_config turns them on for the tests above).
+  group('1.5.3: device layout and hardware themes hidden', () {
+    setUp(() {
+      LayoutNotifier.deviceLayoutEnabled = false;
+      TunerThemes.hardwareThemesEnabled = false;
+      LayoutNotifier.offerEnabled = true;
+    });
+    tearDown(() {
+      LayoutNotifier.deviceLayoutEnabled = true;
+      TunerThemes.hardwareThemesEnabled = true;
+    });
+
+    test('the picker offers no Cobalt or Charcoal', () {
+      final ids = TunerThemes.offered.map((t) => t.id);
+      expect(ids, isNot(contains('cobalt')));
+      expect(ids, isNot(contains('charcoal')));
+      expect(ids, hasLength(8));
+    });
+
+    testWidgets('no offer, no switch, classic even if device was saved',
+        (tester) async {
+      await tester.pumpWidget(_screen(prefs: {'ui_device_layout': true}));
+      await _settle(tester);
+      expect(find.text('Try the new layout?'), findsNothing);
+      expect(find.byType(DeviceTuner), findsNothing);
+      expect(find.byType(TunerGauge), findsOneWidget);
+
+      await tester.tap(find.text('Settings'));
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.text('Dark mode'), 200,
+          scrollable: find.byType(Scrollable).last);
+      expect(find.text('Device layout'), findsNothing);
+      expect(find.text('Cobalt'), findsNothing);
+    });
+  });
 }

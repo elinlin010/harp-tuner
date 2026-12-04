@@ -778,6 +778,16 @@ class TunerThemes {
     charcoal,
   ];
 
+  /// Release 1.5.3 hides the hardware-tuner pair (Cobalt, Charcoal) from the
+  /// picker; they come with the device layout. On under `flutter test`
+  /// (test/flutter_test_config.dart).
+  static bool hardwareThemesEnabled = false;
+
+  /// The themes the picker offers.
+  static List<TunerThemeData> get offered => hardwareThemesEnabled
+      ? all
+      : all.where((t) => t.id != 'cobalt' && t.id != 'charcoal').toList();
+
   /// Dark-mode toggle pairs each light theme with its dark counterpart.
   static const darkModePairs = {
     'maple': mahogany,

@@ -45,6 +45,11 @@ class LayoutNotifier extends Notifier<LayoutState> {
   @visibleForTesting
   static bool offerEnabled = true;
 
+  /// Release 1.5.3 ships without the device layout: no Settings switch, no
+  /// offer, always the classic look, whatever is saved. On under `flutter
+  /// test` (test/flutter_test_config.dart) so the layout's tests still run.
+  static bool deviceLayoutEnabled = false;
+
   SharedPreferences? _prefs;
 
   @override
@@ -60,8 +65,10 @@ class LayoutNotifier extends Notifier<LayoutState> {
       final seen = _prefs!.getBool(kOfferSeenKey) ?? false;
       if (!ref.mounted) return;
       state = state.copyWith(
-        layout: device ? TunerLayout.device : TunerLayout.classic,
-        offerDue: offerEnabled && !seen,
+        layout: deviceLayoutEnabled && device
+            ? TunerLayout.device
+            : TunerLayout.classic,
+        offerDue: deviceLayoutEnabled && offerEnabled && !seen,
       );
     } catch (e) {
       debugPrint('LayoutNotifier: failed to load prefs: $e');

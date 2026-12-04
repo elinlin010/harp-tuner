@@ -1,0 +1,1 @@
+Harpie parle désormais espagnol, néerlandais et russe : choisissez dans Paramètres > Langue. En mode Référence, si le volume est coupé quand vous touchez une corde, Harpie vous invite à le monter, pour qu'aucune corde ne semble muette.

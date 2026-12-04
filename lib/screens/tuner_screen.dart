@@ -1001,15 +1001,16 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             theme: theme,
             animDuration: animDuration,
           )),
-          _hPad(_SheetSwitchRow(
-            label: l10n.settingsDeviceLayoutToggle,
-            subtitle: l10n.settingsDeviceLayoutHint,
-            value: ref.watch(layoutProvider).isDevice,
-            onToggle: () =>
-                ref.read(layoutProvider.notifier).toggleDeviceLayout(),
-            theme: theme,
-            animDuration: animDuration,
-          )),
+          if (LayoutNotifier.deviceLayoutEnabled)
+            _hPad(_SheetSwitchRow(
+              label: l10n.settingsDeviceLayoutToggle,
+              subtitle: l10n.settingsDeviceLayoutHint,
+              value: ref.watch(layoutProvider).isDevice,
+              onToggle: () =>
+                  ref.read(layoutProvider.notifier).toggleDeviceLayout(),
+              theme: theme,
+              animDuration: animDuration,
+            )),
           const SizedBox(height: 8),
           _hPad(_ThemePickerRow(
             currentTheme: theme,
@@ -1831,7 +1832,7 @@ class _ThemePickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = TunerThemes.all
+    final filtered = TunerThemes.offered
         .where((t) => t.brightness == currentTheme.brightness)
         .toList();
     // Wrap, not Row: four 56px swatches overflow a 320dp-wide phone.
