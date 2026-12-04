@@ -1,0 +1,1 @@
+Harpie now speaks Spanish, Dutch and Russian: pick one in Settings > Language. In Reference mode, if your volume is off when you tap a string, Harpie now tells you to turn it up, so the string never seems silent.

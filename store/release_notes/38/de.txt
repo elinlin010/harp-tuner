@@ -1,0 +1,1 @@
+Harpie spricht jetzt auch Spanisch, Niederländisch und Russisch: wähle die Sprache unter Einstellungen > Sprache. Im Referenz-Modus sagt Harpie dir jetzt, wenn die Lautstärke aus ist, sobald du eine Saite antippst – so bleibt keine Saite mehr stumm.

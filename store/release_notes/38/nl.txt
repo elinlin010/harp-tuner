@@ -1,0 +1,1 @@
+Harpie spreekt nu ook Spaans, Nederlands en Russisch: kies je taal via Instellingen > Taal. In de Referentiemodus meldt Harpie nu dat je volume uit staat als je op een snaar tikt, zodat geen snaar meer stil lijkt.
