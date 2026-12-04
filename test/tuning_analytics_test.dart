@@ -105,7 +105,10 @@ void main() {
       'outcome': 'in_tune',
       'duration_s': 42,
       'strings_in_tune': 2,
+      'mode_switches': 0,
     });
+    expect(sink.last('tuning_mode'),
+        {'mode': 'auto', 'harp': 'lever', 'outcome': 'in_tune', 'duration_s': 42});
   });
 
   test('outcomes: heard, silent, short', () async {
@@ -138,6 +141,41 @@ void main() {
     tracker.observe(listening, listening.copyWith(tunerMode: TunerMode.reference));
     tracker.observe(listening.copyWith(tunerMode: TunerMode.reference), idle);
     expect(sink.last('tuning_end')['mode'], 'mixed');
+  });
+
+  test('each mode used gets its own tuning_mode, with its own time and outcome', () {
+    final ref = listening.copyWith(tunerMode: TunerMode.reference);
+    // 20 s auto (heard, not in tune) → 30 s reference (in tune) → 5 s auto.
+    tracker.observe(idle, listening);
+    tracker.observe(listening, listening.copyWith(detectedHz: 200, cents: 30));
+    now = now.add(const Duration(seconds: 20));
+    tracker.observe(listening, ref);
+    tracker.observe(ref, ref.copyWith(detectedHz: 196, cents: 2));
+    now = now.add(const Duration(seconds: 30));
+    tracker.observe(ref, listening);
+    now = now.add(const Duration(seconds: 5));
+    tracker.observe(listening, idle);
+
+    final switches = sink.events.where((e) => e.$1 == 'mode_switch').map((e) => e.$2['to']);
+    expect(switches, ['reference', 'auto']);
+    final modes = sink.events.where((e) => e.$1 == 'tuning_mode').map((e) => e.$2).toList();
+    expect(modes, [
+      {'mode': 'auto', 'harp': 'lever', 'outcome': 'heard', 'duration_s': 25},
+      {'mode': 'reference', 'harp': 'lever', 'outcome': 'in_tune', 'duration_s': 30},
+    ]);
+    expect(sink.last('tuning_end')['mode_switches'], 2);
+    expect(sink.last('tuning_end')['duration_s'], 55);
+  });
+
+  test('a reference-only session sends one reference tuning_mode', () {
+    final ref = listening.copyWith(tunerMode: TunerMode.reference);
+    tracker.observe(idle.copyWith(tunerMode: TunerMode.reference), ref);
+    now = now.add(const Duration(seconds: 8));
+    tracker.observe(ref, idle.copyWith(tunerMode: TunerMode.reference));
+    final modes = sink.events.where((e) => e.$1 == 'tuning_mode').map((e) => e.$2['mode']);
+    expect(modes, ['reference']);
+    expect(sink.names, isNot(contains('mode_switch')));
+    expect(sink.last('tuning_mode')['outcome'], 'silent');
   });
 
   test('leaving the app ends the session; coming back listening starts one', () {
