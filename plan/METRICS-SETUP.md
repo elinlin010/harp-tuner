@@ -11,7 +11,14 @@ Firestore in-app feedback        ─┘
 ```
 
 - **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
-  API only keeps 7 days of them).
+  API only keeps 7 days of them) and the per-day numbers (`data/daily.json`:
+  one row per day and platform: downloads, page views, impressions, revenue,
+  Firebase users and tuning sessions). The last 14 days are re-collected each
+  run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
+  input `daily_from`) backfills older days, once, from the first data day.
+  The dashboard's Day / Week / Month switch reads it. Android revenue by day
+  uses the payout lines once the month's earnings report is out, and 85% of
+  the sale price before that.
 - **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
   Wednesday leaves time for Apple's and Play's daily reports to arrive.
 - **Wednesday ~10:17 UTC:** a Claude scheduled task reads the private repo,

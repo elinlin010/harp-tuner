@@ -9,6 +9,9 @@
 //   backfill_weeks input does this, oldest first)
 //   node tool/metrics/fetch.mjs --out <dir> --asc-snapshot  fill past iOS weeks from
 //   Apple's one-time history snapshot (first run requests it; run again later)
+//   node tool/metrics/fetch.mjs --out <dir> --daily [--daily-from D] [--daily-to D]
+//   one row per day and store into data/daily.json (default: the last 14 days up to
+//   yesterday; the workflow's daily_from input backfills further)
 //
 // <dir> is a checkout of the PRIVATE metrics repo. This repo is public, and so
 // are its Actions logs: this script never prints a metric, a review or a
@@ -17,6 +20,8 @@
 //
 // Output (rows are what the dashboard's datasets read; history is merged):
 //   data/kpis.json       one row per week × platform
+//   data/daily.json      one row per day × platform: store traffic, downloads, revenue,
+//                        uninstalls and Firebase users (written by --daily)
 //   data/countries.json  week × platform × country: product page views, downloads
 //   data/sources.json    week × platform × traffic source
 //   (kpis.json also has revenue_net_usd, paid_units, refund_units, avg_customer_price_usd)
@@ -66,6 +71,7 @@ const OUT = argVal('--out');
 if (!OUT) { console.error('usage: fetch.mjs --out <metrics repo checkout> [--week YYYY-MM-DD] [--reviews-only]'); process.exit(2); }
 const REVIEWS_ONLY = args.includes('--reviews-only');
 const ASC_SNAPSHOT = args.includes('--asc-snapshot');
+const DAILY = args.includes('--daily');
 
 // ---- Dates (weeks run Monday–Sunday) -------------------------------------------
 const DAY = 864e5;
@@ -199,11 +205,11 @@ async function fxToUsd(amount, currency, day = WEEK_END) {
   return rate ? amount / rate : null;
 }
 // Sums amounts per currency, then converts each currency's total to USD.
-async function totalUsd(byCurrency, notes, label) {
+async function totalUsd(byCurrency, notes, label, day = WEEK_END) {
   let usd = 0;
   for (const [c, amount] of byCurrency) {
-    const v = await fxToUsd(amount, c);
-    if (v == null) { notes.push(`${label}: no USD rate for ${c}; revenue in USD left empty for this week.`); return null; }
+    const v = await fxToUsd(amount, c, day);
+    if (v == null) { notes.push(`${label}: no USD rate for ${c}; revenue in USD left empty for this ${day === WEEK_END ? 'week' : 'day'}.`); return null; }
     usd += v;
   }
   return round(usd, 2);
@@ -468,8 +474,18 @@ async function appStoreMetrics(status) {
 }
 
 // ---- Google Play: Cloud Storage report exports + Play Developer Reporting API -------------
-async function playCsv(prefix, suffix) {
-  const months = [...new Set([WEEK.slice(0, 7), WEEK_END.slice(0, 7)])].map((m) => m.replace('-', ''));
+// Every YYYYMM from `from` to `to` (Play's exports are one file per month).
+function monthsBetween(from, to) {
+  const out = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7);) {
+    out.push(m.replace('-', ''));
+    const [y, mo] = m.split('-').map(Number);
+    m = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  }
+  return out;
+}
+async function playCsv(prefix, suffix, span = { from: WEEK, to: WEEK_END }) {
+  const months = monthsBetween(span.from, span.to);
   const rows = [];
   for (const m of months) {
     const name = `stats/${prefix}/${prefix}_${CFG.playPackage}_${m}_${suffix}.csv`;
@@ -484,15 +500,15 @@ async function playCsv(prefix, suffix) {
       if (!(e instanceof HttpError && /^404/.test(e.message))) throw e;
     }
   }
-  return rows.filter((r) => inWeek((col(r, 'Date') || '').slice(0, 10)));
+  return rows.filter((r) => { const d = (col(r, 'Date') || '').slice(0, 10); return d >= span.from && d <= span.to; });
 }
 
 // Play's money reports (View financial data permission): monthly zips in the same bucket.
 // sales/salesreport_YYYYMM.zip lists orders; earnings/earnings_YYYYMM_*.zip lists what Google
 // pays out (charges, taxes, fees, refunds), in the merchant currency.
-async function playMoneyFiles(prefix) {
+async function playMoneyFiles(prefix, span = { from: WEEK, to: WEEK_END }) {
   const token = await googleToken(CFG.playKey, 'https://www.googleapis.com/auth/devstorage.read_only');
-  const months = [...new Set([WEEK.slice(0, 7), WEEK_END.slice(0, 7)])].map((m) => m.replace('-', ''));
+  const months = monthsBetween(span.from, span.to);
   const rows = [];
   for (const m of months) {
     const list = await http(`https://storage.googleapis.com/storage/v1/b/${CFG.playBucket}/o?prefix=${encodeURIComponent(`${prefix}/${prefix}${prefix === 'sales' ? 'report' : ''}_${m}`)}`,
@@ -879,6 +895,202 @@ if (ASC_SNAPSHOT) {
     console.log('ascSnapshot: failed (details in snapshot-status.json)');
   }
   writeJson(path.join(OUT, 'snapshot-status.json'), s);
+  process.exit(0);
+}
+
+// ---- --daily: one row per day × store ----------------------------------------------------------
+// The dashboard's Day, Week and Month views read data/daily.json. Same sources as the weekly run, one
+// date at a time: App Store sales + analytics, Play exports, Firebase Analytics. A day a source hasn't
+// published yet stays empty (null), never zero. Prints status lines only.
+if (DAILY) {
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const TO = argVal('--daily-to') || addDays(iso(new Date()), -1);
+  const FROM = argVal('--daily-from') || addDays(TO, -13);
+  if (!DAY_RE.test(FROM) || !DAY_RE.test(TO) || FROM > TO) { console.error(`--daily-from/--daily-to must be days, from <= to (got ${FROM}, ${TO})`); process.exit(2); }
+  const span = { from: FROM, to: TO };
+  const days = []; for (let d = FROM; d <= TO; d = addDays(d, 1)) days.push(d);
+  const DAILY_FIELDS = ['store_downloads', 'redownloads', 'downloads_source', 'page_views', 'impressions', 'listing_conversions', 'deletions',
+    'store_sessions', 'crashes', 'anrs', 'revenue_net_usd', 'paid_units', 'refund_units', 'avg_customer_price_usd',
+    'new_users', 'active_users', 'app_sessions', 'tuning_sessions', 'tuning_users', 'reference_tones', 'activated_users'];
+  const old = readJson(path.join(DATA, 'daily.json'), []);
+  const rows = new Map();
+  const rowOf = (day, p) => {
+    const key = `${day}|${p}`;
+    if (!rows.has(key)) {
+      const base = { day, platform: p };
+      for (const f of DAILY_FIELDS) base[f] = null;
+      // What an earlier run got for this day stays unless this run has a newer figure.
+      rows.set(key, Object.assign(base, old.find((r) => r.day === day && r.platform === p) || {}));
+    }
+    return rows.get(key);
+  };
+  const put = (day, p, fields) => { const r = rowOf(day, p); for (const [k, v] of Object.entries(fields)) if (v !== undefined) r[k] = v; };
+  const dstatus = { generatedAt: new Date().toISOString(), from: FROM, to: TO, sources: {} };
+  async function step(name, fn) {
+    const st = { ok: false, notes: [] };
+    dstatus.sources[name] = st;
+    try { await fn(st.notes); st.ok = true; console.log(`daily ${name}: ok${st.notes.length ? ` (${st.notes.length} note${st.notes.length > 1 ? 's' : ''})` : ''}`); }
+    catch (e) { st.error = String(e.message || e); console.log(`daily ${name}: failed (details in daily-status.json)`); }
+  }
+  const byDay = (list, dayOf) => { const m = new Map(); for (const r of list) { const d = dayOf(r); if (d >= FROM && d <= TO) { if (!m.has(d)) m.set(d, []); m.get(d).push(r); } } return m; };
+  const today = iso(new Date());
+
+  // App Store sales report, one DAILY report per date (complete download counts and revenue).
+  await step('iosSales', async (notes) => {
+    if (!CFG.ascVendor) { notes.push('ASC_VENDOR_NUMBER is not set: iOS downloads come from analytics only.'); return; }
+    for (const d of days) {
+      let list = null;
+      try {
+        const buf = await asc(`/v1/salesReports?filter[frequency]=DAILY&filter[reportDate]=${d}` +
+          `&filter[reportSubType]=SUMMARY&filter[reportType]=SALES&filter[vendorNumber]=${CFG.ascVendor}&filter[version]=1_1`,
+        { headers: { accept: 'application/a-gzip' } }, 'buf');
+        list = parseDelimited(decodeText(buf), '\t').filter((r) => String(col(r, 'Apple Identifier')) === CFG.ascAppId);
+      } catch (e) {
+        // Apple answers 404 both for "no sales that day" and "report not out yet": a day older than
+        // two days is a day with no sales, a newer one stays empty.
+        if (e instanceof HttpError && /^404/.test(e.message)) list = d <= addDays(today, -2) ? [] : null;
+        else { notes.push(`${d}: ${String(e.message).slice(0, 120)}`); continue; }
+      }
+      if (!list) continue;
+      const pt = (r) => String(col(r, 'Product Type Identifier') || '');
+      const units = (r) => num(col(r, 'Units')) || 0;
+      const proceeds = (r) => num(col(r, 'Developer Proceeds')) || 0;
+      const first = list.filter((r) => /^1/.test(pt(r)) && units(r) > 0);
+      const paidRows = list.filter((r) => proceeds(r) > 0 || (proceeds(r) === 0 && num(col(r, 'Customer Price')) > 0 && units(r) < 0));
+      const net = new Map();
+      for (const r of paidRows) { const c = String(col(r, 'Currency of Proceeds') || 'USD'); net.set(c, (net.get(c) || 0) + units(r) * proceeds(r)); }
+      const f = {
+        store_downloads: sum(first, units), downloads_source: 'sales',
+        redownloads: sum(list.filter((r) => /^3/.test(pt(r)) && units(r) > 0), units),
+        revenue_net_usd: paidRows.length ? await totalUsd(net, notes, 'App Store proceeds', d) : 0,
+        paid_units: sum(paidRows.filter((r) => units(r) > 0), units),
+        refund_units: -sum(paidRows.filter((r) => units(r) < 0), units),
+      };
+      f.listing_conversions = f.store_downloads;
+      const bought = paidRows.filter((r) => units(r) > 0 && num(col(r, 'Customer Price')) > 0);
+      let paid = 0, n = 0;
+      for (const r of bought) { const v = await fxToUsd(num(col(r, 'Customer Price')), col(r, 'Customer Currency'), d); if (v != null) { paid += v * units(r); n += units(r); } }
+      f.avg_customer_price_usd = n ? round(paid / n, 2) : null;
+      put(d, 'ios', f);
+    }
+  });
+
+  // App Store analytics (page views, impressions, deletions, sessions, crashes), per date.
+  await step('iosAnalytics', async (notes) => {
+    const read = async (id, sp) => {
+      const rowsBy = {};
+      for (const [key, category, pattern] of ASC_REPORTS) {
+        try { rowsBy[key] = await ascReport(id, category, pattern, notes, sp); } catch (e) { notes.push(`App Store ${category} ${pattern}: ${String(e.message).slice(0, 120)}`); rowsBy[key] = []; }
+      }
+      return rowsBy;
+    };
+    const dayOfRow = (r) => (col(r, 'Date') || '').slice(0, 10);
+    const regroup = (rowsBy) => {
+      const m = new Map();
+      for (const [key, list] of Object.entries(rowsBy)) for (const r of list) {
+        const d = dayOfRow(r); if (d < FROM || d > TO) continue;
+        if (!m.has(d)) m.set(d, {});
+        (m.get(d)[key] ||= []).push(r);
+      }
+      return m;
+    };
+    const ongoing = regroup(await read((await ascAnalyticsRequest(notes)).id, span));
+    let snap = new Map();
+    if (days.some((d) => !ongoing.has(d))) {
+      // History from before the ongoing request: the one-time snapshot, if it was requested.
+      const l = await asc(`/v1/apps/${CFG.ascAppId}/analyticsReportRequests?filter[accessType]=ONE_TIME_SNAPSHOT&limit=10`);
+      const live = l.data.find((r) => !r.attributes?.stoppedDueToInactivity);
+      if (live) snap = regroup(await read(live.id, { ...span, snapshot: true }));
+      else notes.push('No App Store history snapshot to read; days before the ongoing report keep only sales numbers.');
+    }
+    for (const d of days) {
+      const grp = ongoing.get(d) || snap.get(d);
+      if (!grp) continue;
+      const agg = ascAggregate(grp, 1).kpi;
+      const f = { impressions: agg.impressions, page_views: agg.page_views, deletions: agg.deletions, store_sessions: agg.store_sessions, crashes: agg.crashes };
+      const cur = rowOf(d, 'ios');
+      if (cur.store_downloads == null && agg.store_downloads != null) Object.assign(f, { store_downloads: agg.store_downloads, redownloads: agg.redownloads, downloads_source: 'analytics', listing_conversions: agg.store_downloads });
+      put(d, 'ios', f);
+    }
+  });
+
+  // Google Play export CSVs (installs, uninstalls, store visitors, acquisitions, crashes).
+  await step('playStats', async (notes) => {
+    if (!CFG.playBucket) throw new Error('PLAY_REPORTS_BUCKET not set');
+    const dayOf = (r) => (col(r, 'Date') || '').slice(0, 10);
+    for (const [d, list] of byDay(await playCsv('installs', 'overview', span), dayOf)) {
+      put(d, 'android', { store_downloads: sum(list, (r) => col(r, 'Daily User Installs')), deletions: sum(list, (r) => col(r, 'Daily User Uninstalls')), downloads_source: 'play' });
+    }
+    for (const [d, list] of byDay(await playCsv('store_performance', 'country', span), dayOf)) {
+      put(d, 'android', { page_views: sum(list, (r) => col(r, 'Store listing visitors')), listing_conversions: sum(list, (r) => col(r, 'Store listing acquisitions')) });
+    }
+    for (const [d, list] of byDay(await playCsv('crashes', 'overview', span), dayOf)) {
+      put(d, 'android', { crashes: sum(list, (r) => col(r, 'Daily Crashes')), anrs: sum(list, (r) => col(r, 'Daily ANRs')) });
+    }
+  });
+
+  // Google Play money: the sales export (orders) and the earnings export (payout lines), per date.
+  await step('playRevenue', async (notes) => {
+    let sales, earnings;
+    try { sales = await playMoneyFiles('sales', span); earnings = await playMoneyFiles('earnings', span); } catch (e) {
+      notes.push(`Play sales and earnings need the "View financial data" permission (${String(e.message).slice(0, 100)}). Android revenue left as it was.`);
+      return;
+    }
+    const fin = (r) => String(col(r, 'Financial Status') || '').toLowerCase();
+    const salesBy = byDay(sales, (r) => playDay(col(r, 'Order Charged Date')));
+    const earnBy = byDay(earnings, (r) => playDay(col(r, 'Transaction Date')));
+    // Google publishes a month's payout lines after the month ends; until then net is 85% of prices.
+    const monthsWithPayouts = new Set(earnings.map((r) => playDay(col(r, 'Transaction Date')).slice(0, 7)).filter(Boolean));
+    for (const d of days) {
+      const sr = salesBy.get(d) || [];
+      const charged = sr.filter((r) => fin(r) === 'charged');
+      const price = new Map();
+      for (const r of charged) { const c = col(r, 'Currency of Sale', 'Sale Currency') || 'USD'; price.set(c, (price.get(c) || 0) + (num(col(r, 'Item Price')) || 0)); }
+      const paidUnits = charged.filter((r) => (num(col(r, 'Item Price')) || 0) > 0).length;
+      const priceUsd = charged.length ? await totalUsd(price, notes, 'Play prices', d) : 0;
+      const f = { paid_units: paidUnits, refund_units: sr.filter((r) => fin(r) === 'refund').length,
+        avg_customer_price_usd: paidUnits && priceUsd != null ? round(priceUsd / paidUnits, 2) : null };
+      if (monthsWithPayouts.has(d.slice(0, 7))) {
+        const net = new Map();
+        for (const r of earnBy.get(d) || []) { const c = col(r, 'Merchant Currency') || 'USD'; net.set(c, (net.get(c) || 0) + (num(col(r, 'Amount (Merchant Currency)')) || 0)); }
+        f.revenue_net_usd = net.size ? await totalUsd(net, notes, 'Play earnings', d) : 0;
+      } else {
+        f.revenue_net_usd = priceUsd == null ? null : round(priceUsd * 0.85, 2);
+      }
+      put(d, 'android', f);
+    }
+  });
+
+  // Firebase Analytics: users and sessions per date. A day before the first one with any data
+  // (the build that sends events wasn't out yet) stays empty.
+  await step('firebaseAnalytics', async (notes) => {
+    const dr = [{ startDate: FROM, endDate: TO }];
+    const gaDay = (v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+    const users = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }], metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }, { name: 'sessions' }] });
+    const events = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }, { name: 'eventName' }], metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+      dimensionFilter: eventFilter(['tuning_start', 'tuning_end', 'reference_tone', 'first_in_tune']) });
+    const first = users.map((r) => gaDay(r.date)).sort()[0];
+    if (!first) { notes.push('Firebase Analytics has no users in this range.'); return; }
+    for (const d of days) if (d >= first) for (const p of ['ios', 'android']) {
+      const f = { active_users: 0, new_users: 0, app_sessions: 0, tuning_sessions: 0, tuning_users: 0, reference_tones: 0, activated_users: 0 };
+      for (const r of users) if (gaDay(r.date) === d && PLATFORM[r.platform] === p) Object.assign(f, { active_users: r.activeUsers, new_users: r.newUsers, app_sessions: r.sessions });
+      for (const r of events) {
+        if (gaDay(r.date) !== d || PLATFORM[r.platform] !== p) continue;
+        if (r.eventName === 'tuning_end') f.tuning_sessions = r.eventCount;
+        if (r.eventName === 'tuning_start') f.tuning_users = r.totalUsers;
+        if (r.eventName === 'reference_tone') f.reference_tones = r.eventCount;
+        if (r.eventName === 'first_in_tune') f.activated_users = r.totalUsers;
+      }
+      put(d, p, f);
+    }
+  });
+
+  const fresh = [...rows.values()];
+  const next = [...old.filter((r) => r.day < FROM || r.day > TO), ...fresh].sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform));
+  writeJson(path.join(DATA, 'daily.json'), next);
+  writeJson(path.join(OUT, 'daily-status.json'), dstatus);
+  const failed = Object.entries(dstatus.sources).filter(([, v]) => !v.ok).map(([k]) => k);
+  console.log(failed.length ? `daily done with failures: ${failed.join(', ')}` : 'daily done');
   process.exit(0);
 }
 
