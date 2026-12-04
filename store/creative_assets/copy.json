@@ -1,5 +1,5 @@
 {
-  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per store listing language (folder names as in store/listing/). \\n breaks a line; a line too long for its column shrinks instead of wrapping. No flat/sharp signs or emoji (App Store text rules). Harp terms follow store/listing/<locale>/. Re-render with DEVICES=creative tool/store_screenshots/generate.sh <locales>.",
+  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per App Store localization we make art for (store/listing/ folder names where one exists; pl has no listing folder yet). \\n breaks a line; a line too long for its column shrinks instead of wrapping. No flat/sharp signs or emoji (App Store text rules). Harp terms follow store/listing/<locale>/. Re-render with DEVICES=creative tool/store_screenshots/generate.sh <locales>.",
   "en": {
     "header": {
       "title": "Every string,\nin tune.",
@@ -60,14 +60,14 @@
       "subtitle": "Hendel- en pedaalharpen"
     }
   },
-  "ru": {
+  "pl": {
     "header": {
-      "title": "Каждая струна —\nточно в тон.",
-      "subtitle": "Для рычажных и педальных арф"
+      "title": "Każda struna,\nczysto nastrojona.",
+      "subtitle": "Do harf haczykowych i pedałowych"
     },
     "search_results": {
-      "title": "Настройте арфу,\nструну за струной.",
-      "subtitle": "Рычажные и педальные арфы"
+      "title": "Nastrój swoją harfę,\nstruna po strunie.",
+      "subtitle": "Harfy haczykowe i pedałowe"
     }
   },
   "zh": {

@@ -13,11 +13,11 @@ pins and full-height strings, the lit A-flat string behind the gauge).
 | `search_results_<theme>_<locale>.png` | Search Results (3:2) | 3840 × 2560 |
 
 Themes: `maple` (light, the default for new installs) and `walnut` (dark);
-use one theme for both slots. Locales: one set per language in `copy.json`,
-the same nine as the store listing (`store/listing/`): `en`, `de`, `fr`, `it`,
-`es`, `nl`, `ru`, `zh` (Simplified), `zh_TW` (Traditional). Upload each to
-the matching App Store localization. Russian falls back to Noto Sans for
-Cyrillic, which Outfit lacks.
+use one theme for both slots. Locales: one set per language in `copy.json`: `en`, `de`, `fr`, `it`, `es`,
+`nl`, `pl`, `zh` (Simplified), `zh_TW` (Traditional), the languages Harpie is
+actually installed in plus the app's own. No Russian. Upload each set to the
+matching App Store localization; Polish needs a Polish localization in App
+Store Connect first (there is no `store/listing/pl/` yet).
 
 ## Text
 
@@ -38,7 +38,7 @@ The harp strings around them are background and may be cropped.
 ## Regenerating
 
 ```bash
-DEVICES=creative tool/store_screenshots/generate.sh en de fr it es nl ru zh zh_TW
+DEVICES=creative tool/store_screenshots/generate.sh en de fr it es nl pl zh zh_TW
 ```
 ```bash
 python3 tool/store_screenshots/compare.py
