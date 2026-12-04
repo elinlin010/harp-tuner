@@ -131,7 +131,6 @@ Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
       body: DeviceTuner(
         cents: cents,
         noteName: cents == null ? null : '3A♭',
-        detectedHz: cents == null ? null : 415.8,
         isListening: cents != null,
         isStale: false,
         harp: harp,
@@ -316,7 +315,10 @@ void main() {
       await _settle(tester);
       expect(find.byType(StringVisualizer), findsOneWidget);
       expect(find.text('LEVER 34'), findsOneWidget);
-      expect(find.text('415.8 Hz'), findsOneWidget);
+      // The calibration reads as a frequency, not "A4 440" (a note name),
+      // and the screen has no detected-Hz readout.
+      expect(find.text('440 Hz'), findsOneWidget);
+      expect(find.textContaining('A4'), findsNothing);
       expect(find.text('Stop'), findsOneWidget);
       expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
       // No mode annunciators and no reference key: there are no modes.

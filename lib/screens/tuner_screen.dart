@@ -150,6 +150,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
       ref.read(tunerProvider.notifier).reassertScreenWake();
+      _tuningAnalytics.resume(ref.read(tunerProvider));
+    } else if (lifecycleState == AppLifecycleState.paused) {
+      // Closing the app mid-tuning ends the analytics session; otherwise it
+      // would never send tuning_end and its mode would go uncounted.
+      _tuningAnalytics.suspend();
     }
   }
 
@@ -731,7 +736,6 @@ extension on _TunerScreenState {
                     cents: tuner.cents,
                     noteName: noteName,
                     octave: noteOctave,
-                    detectedHz: tuner.detectedHz,
                     isListening: tuner.isListening,
                     isStale: tuner.isStale,
                     harp: tuner.selectedHarp,

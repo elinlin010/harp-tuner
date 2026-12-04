@@ -2,6 +2,12 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.3+38] - 2026-12-03
+
+### Added
+- Spanish, Dutch and Russian: Settings › Language now offers Español, Nederlands and Русский. The store listing is available in these languages too.
+- Reference mode: tapping a string while the device's media volume is off still plays it, and a short alert says to turn the volume up, so the string never seems silent. It shows for 4 seconds, or until tapped.
+
 ## [1.5.2+36] - 2026-12-01
 
 ### Added

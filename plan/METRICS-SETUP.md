@@ -11,7 +11,14 @@ Firestore in-app feedback        ─┘
 ```
 
 - **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
-  API only keeps 7 days of them).
+  API only keeps 7 days of them) and the per-day numbers (`data/daily.json`:
+  one row per day and platform: downloads, page views, impressions, revenue,
+  Firebase users and tuning sessions). The last 14 days are re-collected each
+  run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
+  input `daily_from`) backfills older days, once, from the first data day.
+  The dashboard's Day / Week / Month switch reads it. Android revenue by day
+  uses the payout lines once the month's earnings report is out, and 85% of
+  the sale price before that.
 - **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
   Wednesday leaves time for Apple's and Play's daily reports to arrive.
 - **Wednesday ~10:17 UTC:** a Claude scheduled task reads the private repo,
@@ -155,7 +162,9 @@ Weeks collected before this was added have no revenue fields; re-run the backfil
 ## What the app logs
 
 See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
-`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune},
+`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune, mode_switches},
+`tuning_mode` {mode, harp, outcome, duration_s} (one per mode a session used:
+the per-mode count, never `mixed`), `mode_switch` {to, harp},
 `first_pitch` and `first_in_tune` (once per install), `mic_denied`,
 `reference_tone`, `feedback_prompt_shown`, `feedback_sent`. Plus Firebase's
 own `first_open`, `session_start`, `app_remove` (Android). No advertising ID,

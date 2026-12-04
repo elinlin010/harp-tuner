@@ -1,0 +1,1 @@
+Harpie ahora habla español, neerlandés y ruso: elige el idioma en Ajustes > Idioma. En el modo Referencia, si el volumen está apagado al tocar una cuerda, Harpie te avisa para que lo subas, así ninguna cuerda parece muda.

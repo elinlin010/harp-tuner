@@ -4,7 +4,9 @@ name: Metrics
 # dashboard and saves them to the PRIVATE metrics repo. Setup:
 # plan/METRICS-SETUP.md.
 #
-# - Daily: store reviews only (Google Play's API keeps just 7 days of them).
+# - Daily: store reviews (Google Play's API keeps just 7 days of them) and the
+#   per-day numbers (data/daily.json: the last 14 days are re-collected, since
+#   the stores publish late).
 # - Wednesdays (and manual runs): the full report for last Monday–Sunday.
 #   Wednesday gives Apple's and Play's daily reports time to land.
 #
@@ -28,6 +30,10 @@ on:
         description: 'Also collect this many weeks before it (0–52), e.g. 12. Older weeks get store numbers only.'
         required: false
         default: '0'
+      daily_from:
+        description: 'First day (YYYY-MM-DD) of the per-day numbers to collect. Empty = the last 14 days. Use 2026-08-31 once to backfill.'
+        required: false
+        default: ''
       asc_snapshot:
         description: 'Fill past iOS weeks from Apple’s history snapshot (the first run requests it; run again a day or two later)'
         type: boolean
@@ -45,7 +51,7 @@ jobs:
     # Forks have neither the secrets nor the metrics repo.
     if: github.repository == 'elinlin010/harp-tuner'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +73,7 @@ jobs:
           REVIEWS_ONLY: ${{ inputs.reviews_only }}
           BACKFILL_WEEKS: ${{ inputs.backfill_weeks }}
           ASC_SNAPSHOT: ${{ inputs.asc_snapshot }}
+          DAILY_FROM: ${{ inputs.daily_from }}
           # A metrics-only Admin key (analytics + sales reports need Admin).
           # The release key's secrets live in the `production` environment,
           # which this job doesn't use (its protection rules would block the
@@ -99,6 +106,10 @@ jobs:
               node tool/metrics/fetch.mjs --out metrics-data --week "$w"
             done
           fi
+          # Per-day numbers (every run, reviews-only included).
+          daily_arg=()
+          if [ -n "${DAILY_FROM:-}" ]; then daily_arg=(--daily-from "$DAILY_FROM"); fi
+          node tool/metrics/fetch.mjs --out metrics-data --daily "${daily_arg[@]}"
           # Apple's history snapshot: page views, sources, deletions for past iOS weeks.
           if [ "${ASC_SNAPSHOT:-false}" = true ]; then
             node tool/metrics/fetch.mjs --out metrics-data --asc-snapshot

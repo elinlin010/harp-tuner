@@ -128,19 +128,11 @@
   },
   "deviceAnnPedal": "ПЕДАЛЬН.",
   "deviceAnnChromatic": "ХРОМАТИКА",
-  "deviceAnnA4": "A4 {hz}",
+  "deviceAnnA4": "{hz} Гц",
   "@deviceAnnA4": {
     "placeholders": {
       "hz": {
         "type": "int"
-      }
-    }
-  },
-  "deviceHz": "{hz} Гц",
-  "@deviceHz": {
-    "placeholders": {
-      "hz": {
-        "type": "String"
       }
     }
   },
