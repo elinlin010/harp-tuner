@@ -140,6 +140,32 @@ void main() {
     expect(sink.last('tuning_end')['mode'], 'mixed');
   });
 
+  test('leaving the app ends the session; coming back listening starts one', () {
+    tracker.observe(idle, listening.copyWith(tunerMode: TunerMode.reference));
+    final ref = listening.copyWith(tunerMode: TunerMode.reference);
+    now = now.add(const Duration(seconds: 30));
+    tracker.suspend();
+    expect(sink.names.where((n) => n == 'tuning_end'), hasLength(1));
+    expect(sink.last('tuning_end')['mode'], 'reference');
+    expect(sink.last('tuning_end')['duration_s'], 30);
+
+    // Background time is not counted; a second suspend logs nothing.
+    now = now.add(const Duration(minutes: 10));
+    tracker.suspend();
+    tracker.resume(ref);
+    expect(sink.names.where((n) => n == 'tuning_start'), hasLength(2));
+    tracker.resume(ref); // already running: no second start
+    expect(sink.names.where((n) => n == 'tuning_start'), hasLength(2));
+    now = now.add(const Duration(seconds: 5));
+    tracker.observe(ref, idle);
+    expect(sink.names.where((n) => n == 'tuning_end'), hasLength(2));
+    expect(sink.last('tuning_end')['duration_s'], 5);
+
+    // Coming back while not listening starts nothing.
+    tracker.resume(idle);
+    expect(sink.names.where((n) => n == 'tuning_start'), hasLength(2));
+  });
+
   test('milestones are logged once per install', () async {
     for (var i = 0; i < 2; i++) {
       tracker.observe(idle, listening);

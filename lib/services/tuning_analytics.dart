@@ -17,6 +17,12 @@ import 'analytics_service.dart';
 /// - `first_pitch`, `first_in_tune` — once per install (activation funnel).
 /// - `mic_denied`, `reference_tone` {harp}.
 /// User properties: `harp` (lever / pedal / none), `lever_strings`.
+///
+/// A session also ends when the app leaves the foreground ([suspend]), since
+/// people often finish tuning by closing the app with the mic still on; if
+/// the app comes back still listening, [resume] starts a new session. So
+/// every `tuning_start` gets its `tuning_end`, and background time is never
+/// counted as tuning.
 class TuningAnalytics {
   TuningAnalytics({AnalyticsService? analytics, DateTime Function()? clock})
       : _analytics = analytics ?? AnalyticsService.instance,
@@ -68,6 +74,15 @@ class TuningAnalytics {
     if (!(prev?.isPlayingTone ?? false) && next.isPlayingTone) {
       _analytics.log('reference_tone', {'harp': harpName(next.selectedHarp)});
     }
+  }
+
+  /// The app left the foreground: ends the running session, if any.
+  void suspend() => _end();
+
+  /// The app is back in the foreground: starts a session if the tuner is
+  /// still listening and none is running.
+  void resume(TunerState s) {
+    if (s.isListening && _start == null) _begin(s);
   }
 
   void _begin(TunerState s) {
