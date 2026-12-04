@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release Harpie to Google Play and the App Store. Bumps the version only when it hasn't been bumped since the last release, writes the store "What's New" in all 9 languages, re-renders the store screenshots and keeps the ones that changed, runs the checks, opens the release PR, then starts the Release workflow, which publishes to Google Play and submits the tested TestFlight build to the App Store. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
+description: Release Harpie to Google Play and the App Store. Bumps the version only when it hasn't been bumped since the last release, writes the store "What's New" in all 10 languages, re-renders the store screenshots and keeps the ones that changed, runs the checks, opens the release PR, then starts the Release workflow, which publishes to Google Play and submits the tested TestFlight build to the App Store. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
 ---
 
 # Release Harpie to the stores
@@ -85,7 +85,7 @@ paste keys, certificates or passwords into the chat.
    labelled as such.
 
 7. **Store "What's New".** Write `store/release_notes/<build>/<locale>.txt`
-   for **all nine** locales: `en`, `de`, `fr`, `it`, `es`, `nl`, `ru`, `zh`, `zh_TW`. `<build>`
+   for **all ten** locales: `en`, `de`, `fr`, `it`, `es`, `nl`, `pl`, `ru`, `zh`, `zh_TW`. `<build>`
    is always the build number in `pubspec.yaml`, even though the App Store
    build has Xcode Cloud's number. The workflow sends each note to every
    store listing in that language (en → en-US/en-GB, zh_TW → zh-TW/zh-Hant,

@@ -16,8 +16,8 @@ Themes: `maple` (light, the default for new installs) and `walnut` (dark);
 use one theme for both slots. Locales: one set per language in `copy.json`: `en`, `de`, `fr`, `it`, `es`,
 `nl`, `pl`, `zh` (Simplified), `zh_TW` (Traditional), the languages Harpie is
 actually installed in plus the app's own. No Russian. Upload each set to the
-matching App Store localization; Polish needs a Polish localization in App
-Store Connect first (there is no `store/listing/pl/` yet).
+matching App Store localization (add Polish in App Store Connect first; its
+listing text is in `store/listing/pl/`).
 
 ## Text
 

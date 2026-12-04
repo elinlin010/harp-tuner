@@ -2035,6 +2035,7 @@ const _languages = [
   MapEntry(Locale('it'), 'Italiano'),
   MapEntry(Locale('es'), 'Español'),
   MapEntry(Locale('nl'), 'Nederlands'),
+  MapEntry(Locale('pl'), 'Polski'),
   MapEntry(Locale('ru'), 'Русский'),
 ];
 
