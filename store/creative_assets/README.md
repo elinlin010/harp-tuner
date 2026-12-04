@@ -13,13 +13,16 @@ pins and full-height strings, the lit A-flat string behind the gauge).
 | `search_results_<theme>_<locale>.png` | Search Results (3:2) | 3840 × 2560 |
 
 Themes: `maple` (light, the default for new installs) and `walnut` (dark);
-use one theme for both slots. Locales: one set per language in `copy.json`
-(today `en`, `zh_TW`); upload each to the matching App Store localization.
+use one theme for both slots. Locales: one set per language in `copy.json`,
+the same nine as the store listing (`store/listing/`): `en`, `de`, `fr`, `it`,
+`es`, `nl`, `ru`, `zh` (Simplified), `zh_TW` (Traditional). Upload each to
+the matching App Store localization. Russian falls back to Noto Sans for
+Cyrillic, which Outfit lacks.
 
 ## Text
 
 `copy.json` holds the headline (`title`) and subline (`subtitle`) per locale
-and slot. `\n` breaks a line; a line too long for its column shrinks
+and slot (harp terms as in `store/listing/<locale>/`). `\n` breaks a line; a line too long for its column shrinks
 instead of wrapping. App Store text rules apply: no flat/sharp signs, no
 emoji, no prices or awards. To add a language, add its block and render it.
 
@@ -35,7 +38,7 @@ The harp strings around them are background and may be cropped.
 ## Regenerating
 
 ```bash
-DEVICES=creative tool/store_screenshots/generate.sh en zh_TW
+DEVICES=creative tool/store_screenshots/generate.sh en de fr it es nl ru zh zh_TW
 ```
 ```bash
 python3 tool/store_screenshots/compare.py

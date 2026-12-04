@@ -1,5 +1,5 @@
 {
-  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per app locale. \\n breaks a line. No flat/sharp signs or emoji (App Store text rules). Re-render with tool/store_screenshots/generate.sh <locales>.",
+  "_comment": "Headline (title) and subline (subtitle) on the App Store header and search results art, per store listing language (folder names as in store/listing/). \\n breaks a line; a line too long for its column shrinks instead of wrapping. No flat/sharp signs or emoji (App Store text rules). Harp terms follow store/listing/<locale>/. Re-render with DEVICES=creative tool/store_screenshots/generate.sh <locales>.",
   "en": {
     "header": {
       "title": "Every string,\nin tune.",
@@ -10,14 +10,84 @@
       "subtitle": "Lever and pedal harps"
     }
   },
+  "de": {
+    "header": {
+      "title": "Jede Saite,\nsauber gestimmt.",
+      "subtitle": "Für Hebel- und Pedalharfen"
+    },
+    "search_results": {
+      "title": "Stimm deine Harfe,\nSaite für Saite.",
+      "subtitle": "Hebel- und Pedalharfen"
+    }
+  },
+  "fr": {
+    "header": {
+      "title": "Chaque corde,\nbien accordée.",
+      "subtitle": "Pour harpes à leviers et à pédales"
+    },
+    "search_results": {
+      "title": "Accordez votre harpe,\ncorde après corde.",
+      "subtitle": "Harpes à leviers et à pédales"
+    }
+  },
+  "it": {
+    "header": {
+      "title": "Ogni corda,\nintonata.",
+      "subtitle": "Per arpe a leve e a pedali"
+    },
+    "search_results": {
+      "title": "Accorda la tua arpa,\ncorda dopo corda.",
+      "subtitle": "Arpe a leve e a pedali"
+    }
+  },
+  "es": {
+    "header": {
+      "title": "Cada cuerda,\nafinada.",
+      "subtitle": "Para arpas de palancas y de pedales"
+    },
+    "search_results": {
+      "title": "Afina tu arpa,\ncuerda a cuerda.",
+      "subtitle": "Arpas de palancas y de pedales"
+    }
+  },
+  "nl": {
+    "header": {
+      "title": "Elke snaar,\nzuiver gestemd.",
+      "subtitle": "Voor hendel- en pedaalharpen"
+    },
+    "search_results": {
+      "title": "Stem je harp,\nsnaar voor snaar.",
+      "subtitle": "Hendel- en pedaalharpen"
+    }
+  },
+  "ru": {
+    "header": {
+      "title": "Каждая струна —\nточно в тон.",
+      "subtitle": "Для рычажных и педальных арф"
+    },
+    "search_results": {
+      "title": "Настройте арфу,\nструну за струной.",
+      "subtitle": "Рычажные и педальные арфы"
+    }
+  },
+  "zh": {
+    "header": {
+      "title": "每一根弦，\n都精准。",
+      "subtitle": "适用于杠杆竖琴与踏板竖琴"
+    },
+    "search_results": {
+      "title": "为竖琴调音，\n一根一根调准。",
+      "subtitle": "杠杆竖琴与踏板竖琴"
+    }
+  },
   "zh_TW": {
     "header": {
       "title": "每一條弦，\n都準確。",
-      "subtitle": "撥鍵豎琴與踏板豎琴適用"
+      "subtitle": "適用於槓桿豎琴與踏板豎琴"
     },
     "search_results": {
       "title": "為豎琴調音，\n一條一條調準。",
-      "subtitle": "撥鍵豎琴與踏板豎琴"
+      "subtitle": "槓桿豎琴與踏板豎琴"
     }
   }
 }
