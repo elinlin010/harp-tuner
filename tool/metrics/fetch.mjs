@@ -24,6 +24,10 @@
 //                        (Firebase Analytics), for deciding which languages to add
 //   data/funnel.json     week × platform × step (new users, from Firebase Analytics)
 //   data/tuning.json     week × platform × harp × mode × outcome: tuning sessions
+//                        (mode `mixed` = both modes used; see tuning_modes.json)
+//   data/tuning_modes.json  week × platform × harp × mode × outcome: sessions that
+//                        used each mode (auto / reference; a session using both
+//                        counts once in each), outcome within that mode
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users
 //   data/reviews.json    every store review seen (accumulated daily; Play's API
@@ -695,7 +699,7 @@ const range = [{ startDate: WEEK, endDate: WEEK_END }];
 const eventFilter = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
 
 async function analyticsMetrics(status) {
-  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], retention: [], versions: [], languages: [] };
+  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], tuningModes: [], retention: [], versions: [], languages: [] };
   const P = (p) => PLATFORM[p];
 
   for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }],
@@ -707,7 +711,7 @@ async function analyticsMetrics(status) {
 
   const ev = await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, { name: 'eventName' }],
     metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
-    dimensionFilter: eventFilter(['tuning_start', 'tuning_end', 'reference_tone', 'mic_denied', 'feedback_prompt_shown', 'feedback_sent']) });
+    dimensionFilter: eventFilter(['tuning_start', 'tuning_end', 'reference_tone', 'mic_denied', 'feedback_prompt_shown', 'feedback_sent', 'mode_switch']) });
   for (const r of ev) {
     const k = out.kpi[P(r.platform)]; if (!k) continue;
     if (r.eventName === 'tuning_end') k.tuning_sessions = r.eventCount;
@@ -715,6 +719,7 @@ async function analyticsMetrics(status) {
     if (r.eventName === 'reference_tone') k.reference_tones = r.eventCount;
     if (r.eventName === 'mic_denied') k.mic_denied_users = r.totalUsers;
     if (r.eventName === 'feedback_prompt_shown') k.feedback_prompts = r.eventCount;
+    if (r.eventName === 'mode_switch') k.mode_switches = r.eventCount;
   }
 
   // Funnel of this week's new users: installed → tuned → heard a note → in tune.
@@ -741,6 +746,15 @@ async function analyticsMetrics(status) {
     }
     for (const p of ['ios', 'android']) {
       out.kpi[p].tuning_in_tune = sum(out.tuning.filter((t) => t.platform === p && t.outcome === 'in_tune'), (t) => t.sessions);
+    }
+    // One tuning_mode event per mode a session used (app 1.6.0+).
+    const modes = await ga4({ dateRanges: range,
+      dimensions: [{ name: 'platform' }, { name: 'customEvent:harp' }, { name: 'customEvent:mode' }, { name: 'customEvent:outcome' }],
+      metrics: [{ name: 'eventCount' }], dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'tuning_mode' } } } });
+    for (const r of modes) {
+      if (!P(r.platform)) continue;
+      out.tuningModes.push({ week: WEEK, platform: P(r.platform), harp: r['customEvent:harp'], mode: r['customEvent:mode'],
+        outcome: r['customEvent:outcome'], sessions: r.eventCount });
     }
   } catch (e) {
     status.notes.push(`Tuning breakdown needs the custom dimensions harp, mode, outcome registered in GA4: ${e.message}`);
@@ -895,7 +909,7 @@ const weekReviews = [...reviews.values()].filter((r) => inWeek(r.date.slice(0, 1
 const KPI_FIELDS = ['impressions', 'page_views', 'listing_conversions', 'store_downloads', 'redownloads', 'downloads_source',
   'deletions', 'active_devices_avg', 'store_sessions', 'crashes', 'anrs', 'crash_rate', 'anr_rate', 'rating_avg', 'rating_count',
   'reviews', 'reviews_low', 'feedback', 'new_users', 'active_users', 'app_sessions', 'engagement_min_per_user', 'tuning_users',
-  'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts',
+  'tuning_sessions', 'tuning_in_tune', 'activated_users', 'reference_tones', 'mic_denied_users', 'feedback_prompts', 'mode_switches',
   'stats_opt_outs', 'stats_opt_outs_notice',
   'revenue_net_usd', 'paid_units', 'refund_units', 'avg_customer_price_usd', 'revenue_currencies'];
 // A source that failed on this run keeps the values an earlier run of the same
@@ -948,6 +962,7 @@ merge('sources.json', keepRicherViews('sources.json', toRows('source'), (r) => r
 if (ga) {
   merge('funnel.json', ga.funnel, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   merge('tuning.json', ga.tuning, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
+  merge('tuning_modes.json', ga.tuningModes, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   const cohorts = new Set(ga.retention.map((r) => r.cohort_week));
   merge('retention.json', ga.retention, (r) => cohorts.has(r.cohort_week) || r.is_sample, recentWeeks(26));
   merge('versions.json', ga.versions, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));

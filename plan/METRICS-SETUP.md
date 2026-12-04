@@ -155,7 +155,9 @@ Weeks collected before this was added have no revenue fields; re-run the backfil
 ## What the app logs
 
 See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
-`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune},
+`tuning_end` {mode, harp, outcome, duration_s, strings_in_tune, mode_switches},
+`tuning_mode` {mode, harp, outcome, duration_s} (one per mode a session used:
+the per-mode count, never `mixed`), `mode_switch` {to, harp},
 `first_pitch` and `first_in_tune` (once per install), `mic_denied`,
 `reference_tone`, `feedback_prompt_shown`, `feedback_sent`. Plus Firebase's
 own `first_open`, `session_start`, `app_remove` (Android). No advertising ID,
