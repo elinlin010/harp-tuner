@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/l10n/app_localizations.dart';
 
@@ -172,6 +173,16 @@ void main() {
     setUpAll(() async { l10n = await _l10n('sr'); });
     test('all keys are non-empty', () => _allKeys(l10n));
     test('is Latin script', () => expect(l10n.settingsTitle, 'Podešavanja'));
+    test('sr_Latn resolves to the same Latin text', () async {
+      final latn = await AppLocalizations.delegate
+          .load(const Locale.fromSubtags(languageCode: 'sr', scriptCode: 'Latn'));
+      expect(latn.settingsTitle, 'Podešavanja');
+    });
+    test('Flutter\'s own strings are Latin for sr_Latn', () async {
+      final m = await GlobalMaterialLocalizations.delegate
+          .load(const Locale.fromSubtags(languageCode: 'sr', scriptCode: 'Latn'));
+      expect(m.cancelButtonLabel, isNot(matches(RegExp('[\u0400-\u04FF]'))));
+    });
     test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
       expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
     });

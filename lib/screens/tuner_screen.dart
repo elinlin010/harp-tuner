@@ -2036,7 +2036,8 @@ const _languages = [
   MapEntry(Locale('es'), 'Español'),
   MapEntry(Locale('nl'), 'Nederlands'),
   MapEntry(Locale('pl'), 'Polski'),
-  MapEntry(Locale('sr'), 'Srpski'),
+  // Latin script: plain Locale('sr') would load Flutter's Cyrillic Material strings.
+  MapEntry(Locale.fromSubtags(languageCode: 'sr', scriptCode: 'Latn'), 'Srpski'),
 ];
 
 // ── Section header ────────────────────────────────────────────────────────────

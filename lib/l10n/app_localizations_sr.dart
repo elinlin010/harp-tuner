@@ -317,3 +317,8 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get stringTapHint => 'odsviraj ovu žicu';
 }
+
+/// The translations for Serbian, using the Latin script (`sr_Latn`).
+class AppLocalizationsSrLatn extends AppLocalizationsSr {
+  AppLocalizationsSrLatn() : super('sr_Latn');
+}

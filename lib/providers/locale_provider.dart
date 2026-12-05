@@ -24,8 +24,7 @@ class LocaleNotifier extends Notifier<Locale> {
       _prefs = await SharedPreferences.getInstance();
       final stored = _prefs!.getString(_kLocaleKey);
       if (stored == null) return;
-      final parts = stored.split('_');
-      final locale = parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+      final locale = _parse(stored);
       // A language the app no longer offers (Russian, removed after 1.5.3)
       // stays English rather than showing a language the picker can't select.
       if (!AppLocalizations.delegate.isSupported(locale)) return;
@@ -39,12 +38,33 @@ class LocaleNotifier extends Notifier<Locale> {
     state = locale;
     try {
       _prefs ??= await SharedPreferences.getInstance();
-      final key = (locale.countryCode?.isNotEmpty ?? false)
-          ? '${locale.languageCode}_${locale.countryCode}'
-          : locale.languageCode;
-      await _prefs!.setString(_kLocaleKey, key);
+      await _prefs!.setString(_kLocaleKey, _key(locale));
     } catch (e) {
       debugPrint('LocaleNotifier: failed to save locale: $e');
     }
+  }
+
+  /// 'en', 'zh_TW', or with a script 'sr_Latn' (four letters = script).
+  static String _key(Locale l) => [
+    l.languageCode,
+    if (l.scriptCode?.isNotEmpty ?? false) l.scriptCode!,
+    if (l.countryCode?.isNotEmpty ?? false) l.countryCode!,
+  ].join('_');
+
+  static Locale _parse(String stored) {
+    final parts = stored.split('_');
+    String? script, country;
+    for (final p in parts.skip(1)) {
+      if (p.length == 4) {
+        script = p;
+      } else {
+        country = p;
+      }
+    }
+    return Locale.fromSubtags(
+      languageCode: parts.first,
+      scriptCode: script,
+      countryCode: country,
+    );
   }
 }

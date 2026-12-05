@@ -27,4 +27,16 @@ void main() {
     // Russian shipped in 1.5.3 and was removed afterwards.
     expect(await _loadedLocale({'app_locale': 'ru'}), const Locale('en'));
   });
+
+  test('Serbian keeps its Latin script across launches', () async {
+    SharedPreferences.setMockInitialValues({});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    await c.read(localeProvider.notifier)
+        .setLocale(const Locale.fromSubtags(languageCode: 'sr', scriptCode: 'Latn'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_locale'), 'sr_Latn');
+    expect(await _loadedLocale({'app_locale': 'sr_Latn'}),
+        const Locale.fromSubtags(languageCode: 'sr', scriptCode: 'Latn'));
+  });
 }
