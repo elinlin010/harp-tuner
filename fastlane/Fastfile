@@ -292,8 +292,11 @@ platform :ios do
     name, build = pubspec_version
     api_key, app = app_store_connect_session
 
-    live = app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
-    listed = live ? live.get_app_store_version_localizations.map(&:locale) : []
+    # Languages of the live version plus any added to the version being
+    # submitted (a language added in App Store Connect exists only there).
+    ios = Spaceship::ConnectAPI::Platform::IOS
+    versions = [app.get_live_app_store_version(platform: ios), app.get_edit_app_store_version(platform: ios)].compact
+    listed = versions.flat_map { |v| v.get_app_store_version_localizations.map(&:locale) }.uniq
     notes = release_notes_for(build, listed, 'App Store')
     # The same name and description as Google Play (store/listing/), for the
     # languages the App Store listing has (deliver skips an unchanged name).
