@@ -1,0 +1,142 @@
+{
+  "@@locale": "sr",
+  "tunerTitle": "ŠTIMER",
+  "settingsTitle": "Podešavanja",
+  "settingsInstrumentLabel": "Instrument",
+  "settingsInstrumentNone": "Bez instrumenta",
+  "settingsNoteDisplayLabel": "Nota",
+  "settingsAlwaysShowFlatsToggle": "♭  Uvek prikaži snizilice",
+  "settingsAlwaysShowFlatsHint": "npr. B♭ umesto A♯",
+  "settingsShowScientificOctaveToggle": "Prikaži broj oktave",
+  "settingsShowScientificOctaveHint": "npr. A♭4 umesto A♭",
+  "settingsOctaveNumberLabel": "Broj oktave",
+  "settingsA4CalibLabel": "Referenca A4",
+  "settingsA4CalibStandard": "Vrati na 440 Hz",
+  "harpTypeLapHarp": "Mala harfa",
+  "harpTypeLapHarpSubtitle": "15 žica · C4–C6",
+  "harpTypeLeverHarp": "Harfa sa polugicama",
+  "harpTypeLeverHarpSubtitle": "34 žice · A♭1–F6 · Es-dur",
+  "harpTypePedalHarp": "Pedalna harfa",
+  "harpTypePedalHarpSubtitle": "47 žica · 7C♭–0G♭ · položaj ♭",
+  "settingsDarkModeToggle": "Tamni režim",
+  "settingsThemeLabel": "Tema",
+  "settingsLanguageLabel": "Jezik",
+  "selectYourInstrument": "Izaberite instrument",
+  "tunerStartBtn": "Počni štimovanje",
+  "tunerStopBtn": "Stop",
+  "gaugeListeningMsg": "Slušam ton…",
+  "gaugeTapToBeginMsg": "Dodirnite „Počni štimovanje” da biste počeli",
+  "gaugeStaleSemantics": "Očitavanje je zastarelo — odsvirajte ton",
+  "modeAuto": "Auto",
+  "modeReference": "Referenca",
+  "pitchLightFlatLabel": "Nisko",
+  "pitchLightInTuneLabel": "Čisto",
+  "pitchLightSharpLabel": "Visoko",
+  "errorMicDeniedTitle": "Pristup mikrofonu je isključen.",
+  "errorMicDeniedMsg": "Dodirnite „Otvori podešavanja”, uključite mikrofon, vratite se i dodirnite „Počni štimovanje”.",
+  "errorMicDeniedBtn": "Otvori podešavanja",
+  "errorMicBusyTitle": "Mikrofon koristi druga aplikacija ili poziv.",
+  "errorMicBusyMsg": "Završite poziv ili zatvorite aplikaciju, pa dodirnite „Pokušaj ponovo”.",
+  "errorMicStartFailedTitle": "Mikrofon nije mogao da se uključi.",
+  "errorMicStartFailedMsg": "Zatvorite druge aplikacije koje koriste mikrofon, pa dodirnite „Pokušaj ponovo”. Ako se ponavlja, ponovo pokrenite Harpie.",
+  "errorMicRetryBtn": "Pokušaj ponovo",
+  "harpTypeLeverHarpSubtitleFmt": "Žica: {count} · {bottomNote}–{topNote} · Es-dur",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "Broj žica",
+  "settingsLeverLowestLabel": "Najniža žica",
+  "settingsLeverHighestLabel": "Najviša žica",
+  "settingsLeverRangeLabel": "Opseg",
+  "settingsLeverStringCountValue": "Žica: {count}",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "Podsetnik za štimovanje",
+  "settingsShowReminderToggleHint": "Podsetnik da sve pedale/polugice postavite na ♭",
+  "reminderPedalSnack": "Pre štimovanja postavite sve pedale na ♭",
+  "reminderLeverSnack": "Pre štimovanja otpustite sve polugice",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "Zvuk je isključen. Pojačajte ga da biste čuli žicu.",
+  "settingsDisplayLabelInstrument": "HARFA",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "ŽICE",
+  "settingsDisplayHarpLever": "Polugice",
+  "settingsDisplayHarpPedal": "Pedalna",
+  "settingsFeedbackRow": "Pošalji utisak",
+  "settingsFeedbackRowHint": "Pomozite nam da poboljšamo Harpie",
+  "settingsShareUsageStats": "Deli anonimnu statistiku",
+  "settingsShareUsageStatsHint": "Bez naloga, bez reklama. Pomaže nam da poboljšamo Harpie.",
+  "usageStatsNoticeTitle": "Pomozite nam da poboljšamo Harpie",
+  "usageStatsNoticeMsg": "Statistika korišćenja nam pokazuje koje funkcije koristite i gde je štimovanje teško, kako bismo Harpie učinili boljim za svakog muzičara. Nikada vaš zvuk, bez naloga, bez reklamnog ID-a. Možete je isključiti bilo kada u Podešavanjima.",
+  "usageStatsNoticeKeepBtn": "Slažem se",
+  "usageStatsNoticeSettingsBtn": "Idi na podešavanja",
+  "feedbackTitle": "Pošalji utisak",
+  "feedbackHint": "Šta radi dobro? Šta ne radi?",
+  "feedbackSendBtn": "Pošalji",
+  "feedbackCancelBtn": "Otkaži",
+  "feedbackThanks": "Hvala — čitamo svaku poruku.",
+  "feedbackError": "Slanje nije uspelo. Pokušajte ponovo.",
+  "feedbackTroubleTitle": "Imate problem sa štimovanjem?",
+  "feedbackTroubleBtn": "Pišite nam",
+  "feedbackRatingQuestion": "Kako vam se sviđa Harpie?",
+  "feedbackRatingLoveIt": "Obožavam",
+  "feedbackRatingFine": "U redu je",
+  "feedbackRatingNeedsWork": "Treba doraditi",
+  "feedbackRatingFrustrating": "Frustrira me",
+  "settingsDeviceLayoutToggle": "Izgled uređaja",
+  "settingsDeviceLayoutHint": "Izgleda kao ručni štimer",
+  "layoutOfferTitle": "Isprobati novi izgled?",
+  "layoutOfferMsg": "Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu.",
+  "layoutOfferTryBtn": "Isprobaj",
+  "layoutOfferNotNowBtn": "Ne sada",
+  "layoutLaterTitle": "Isprobajte bilo kada",
+  "layoutLaterMsg": "Novi izgled možete uključiti bilo kada u Podešavanja › {section} › {setting}.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "Razumem",
+  "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
+  "deviceAnnLever": "POLUG. {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "PEDALNA",
+  "deviceAnnChromatic": "HROMATSKI",
+  "deviceAnnA4": "{hz} Hz",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceScaleUnit": "CENT",
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "odsviraj ovu žicu"
+}

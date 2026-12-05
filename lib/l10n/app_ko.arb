@@ -1,0 +1,142 @@
+{
+  "@@locale": "ko",
+  "tunerTitle": "튜너",
+  "settingsTitle": "설정",
+  "settingsInstrumentLabel": "악기",
+  "settingsInstrumentNone": "없음",
+  "settingsNoteDisplayLabel": "음이름",
+  "settingsAlwaysShowFlatsToggle": "♭  항상 플랫으로 표시",
+  "settingsAlwaysShowFlatsHint": "예: A♯ 대신 B♭",
+  "settingsShowScientificOctaveToggle": "옥타브 번호 표시",
+  "settingsShowScientificOctaveHint": "예: A♭ 대신 A♭4",
+  "settingsOctaveNumberLabel": "옥타브 번호",
+  "settingsA4CalibLabel": "기준음 A4",
+  "settingsA4CalibStandard": "440 Hz로 재설정",
+  "harpTypeLapHarp": "랩 하프",
+  "harpTypeLapHarpSubtitle": "15현 · C4–C6",
+  "harpTypeLeverHarp": "레버 하프",
+  "harpTypeLeverHarpSubtitle": "34현 · A♭1–F6 · E♭ 장조",
+  "harpTypePedalHarp": "페달 하프",
+  "harpTypePedalHarpSubtitle": "47현 · 7C♭–0G♭ · 플랫 위치",
+  "settingsDarkModeToggle": "다크 모드",
+  "settingsThemeLabel": "테마",
+  "settingsLanguageLabel": "언어",
+  "selectYourInstrument": "악기를 선택하세요",
+  "tunerStartBtn": "튜닝 시작",
+  "tunerStopBtn": "정지",
+  "gaugeListeningMsg": "소리를 듣는 중…",
+  "gaugeTapToBeginMsg": "'튜닝 시작'을 탭하여 시작하세요",
+  "gaugeStaleSemantics": "측정값이 오래되었습니다 — 음을 연주하세요",
+  "modeAuto": "자동",
+  "modeReference": "기준음",
+  "pitchLightFlatLabel": "낮음",
+  "pitchLightInTuneLabel": "정확함",
+  "pitchLightSharpLabel": "높음",
+  "errorMicDeniedTitle": "마이크 접근이 꺼져 있습니다.",
+  "errorMicDeniedMsg": "'설정 열기'를 탭해 마이크를 켠 다음, 돌아와서 '튜닝 시작'을 탭하세요.",
+  "errorMicDeniedBtn": "설정 열기",
+  "errorMicBusyTitle": "다른 앱이나 통화가 마이크를 사용 중입니다.",
+  "errorMicBusyMsg": "통화를 끝내거나 앱을 닫은 다음 '다시 시도'를 탭하세요.",
+  "errorMicStartFailedTitle": "마이크를 시작할 수 없습니다.",
+  "errorMicStartFailedMsg": "마이크를 사용하는 다른 앱을 닫고 '다시 시도'를 탭하세요. 계속되면 Harpie를 다시 시작하세요.",
+  "errorMicRetryBtn": "다시 시도",
+  "harpTypeLeverHarpSubtitleFmt": "{count}현 · {bottomNote}–{topNote} · E♭ 장조",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "현의 수",
+  "settingsLeverLowestLabel": "가장 낮은 현",
+  "settingsLeverHighestLabel": "가장 높은 현",
+  "settingsLeverRangeLabel": "음역",
+  "settingsLeverStringCountValue": "{count}현",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "튜닝 알림",
+  "settingsShowReminderToggleHint": "모든 페달/레버를 플랫으로 두라고 알려 줍니다",
+  "reminderPedalSnack": "튜닝 전에 모든 페달을 플랫으로 두세요",
+  "reminderLeverSnack": "튜닝 전에 모든 레버를 내리세요",
+  "reminderDismissBtn": "확인",
+  "volumeOffSnack": "음량이 꺼져 있습니다. 현 소리를 들으려면 음량을 높이세요.",
+  "settingsDisplayLabelInstrument": "하프",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "현",
+  "settingsDisplayHarpLever": "레버",
+  "settingsDisplayHarpPedal": "페달",
+  "settingsFeedbackRow": "의견 보내기",
+  "settingsFeedbackRowHint": "Harpie 개선에 도움을 주세요",
+  "settingsShareUsageStats": "익명 사용 통계 공유",
+  "settingsShareUsageStatsHint": "계정도 광고도 없습니다. Harpie 개선에 도움이 됩니다.",
+  "usageStatsNoticeTitle": "Harpie 개선에 도움을 주세요",
+  "usageStatsNoticeMsg": "사용 통계를 공유하면 어떤 기능을 쓰는지, 튜닝이 어디서 어려운지 알 수 있어 모든 연주자를 위해 Harpie를 개선할 수 있습니다. 소리는 절대 보내지 않으며 계정이나 광고 ID도 없습니다. 설정에서 언제든지 끌 수 있습니다.",
+  "usageStatsNoticeKeepBtn": "동의합니다",
+  "usageStatsNoticeSettingsBtn": "설정으로 이동",
+  "feedbackTitle": "의견 보내기",
+  "feedbackHint": "무엇이 좋고, 무엇이 불편한가요?",
+  "feedbackSendBtn": "보내기",
+  "feedbackCancelBtn": "취소",
+  "feedbackThanks": "감사합니다. 모든 메시지를 읽고 있습니다.",
+  "feedbackError": "보내지 못했습니다. 다시 시도해 주세요.",
+  "feedbackTroubleTitle": "튜닝에 어려움이 있나요?",
+  "feedbackTroubleBtn": "알려 주세요",
+  "feedbackRatingQuestion": "Harpie는 어떠신가요?",
+  "feedbackRatingLoveIt": "아주 좋아요",
+  "feedbackRatingFine": "괜찮아요",
+  "feedbackRatingNeedsWork": "개선이 필요해요",
+  "feedbackRatingFrustrating": "불편해요",
+  "settingsDeviceLayoutToggle": "기기 레이아웃",
+  "settingsDeviceLayoutHint": "휴대용 튜너처럼 보입니다",
+  "layoutOfferTitle": "새 레이아웃을 사용해 볼까요?",
+  "layoutOfferMsg": "이제 Harpie를 휴대용 튜너처럼 볼 수 있습니다. 바늘 화면, 튜닝 표시등, 큰 시작 키가 있습니다. 현을 탭하면 소리를 들을 수 있습니다. 테마와 설정은 그대로입니다.",
+  "layoutOfferTryBtn": "사용해 보기",
+  "layoutOfferNotNowBtn": "나중에",
+  "layoutLaterTitle": "언제든지 사용해 보세요",
+  "layoutLaterMsg": "새 레이아웃은 설정 › {section} › {setting}에서 언제든지 바꿀 수 있습니다.",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "확인",
+  "deviceIdleMsg": "마이크 키를 눌러 시작하세요",
+  "deviceAnnLever": "레버 {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "페달",
+  "deviceAnnChromatic": "크로매틱",
+  "deviceAnnA4": "{hz} Hz",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceScaleUnit": "센트",
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "이 현 연주하기"
+}
