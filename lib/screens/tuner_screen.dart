@@ -2036,7 +2036,6 @@ const _languages = [
   MapEntry(Locale('es'), 'Español'),
   MapEntry(Locale('nl'), 'Nederlands'),
   MapEntry(Locale('pl'), 'Polski'),
-  MapEntry(Locale('ru'), 'Русский'),
 ];
 
 // ── Section header ────────────────────────────────────────────────────────────

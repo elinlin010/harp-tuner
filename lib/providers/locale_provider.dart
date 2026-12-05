@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/app_localizations.dart';
+
 const _kLocaleKey = 'app_locale';
 
 final localeProvider = NotifierProvider<LocaleNotifier, Locale>(
@@ -23,7 +25,11 @@ class LocaleNotifier extends Notifier<Locale> {
       final stored = _prefs!.getString(_kLocaleKey);
       if (stored == null) return;
       final parts = stored.split('_');
-      state = parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+      final locale = parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+      // A language the app no longer offers (Russian, removed after 1.5.3)
+      // stays English rather than showing a language the picker can't select.
+      if (!AppLocalizations.delegate.isSupported(locale)) return;
+      state = locale;
     } catch (e) {
       debugPrint('LocaleNotifier: failed to load saved locale: $e');
     }
