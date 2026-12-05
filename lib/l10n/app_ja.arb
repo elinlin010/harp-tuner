@@ -1,0 +1,142 @@
+{
+  "@@locale": "ja",
+  "tunerTitle": "チューナー",
+  "settingsTitle": "設定",
+  "settingsInstrumentLabel": "楽器",
+  "settingsInstrumentNone": "なし",
+  "settingsNoteDisplayLabel": "音名",
+  "settingsAlwaysShowFlatsToggle": "♭  常にフラットで表示",
+  "settingsAlwaysShowFlatsHint": "例：A♯ではなくB♭",
+  "settingsShowScientificOctaveToggle": "オクターブ番号を表示",
+  "settingsShowScientificOctaveHint": "例：A♭ではなくA♭4",
+  "settingsOctaveNumberLabel": "オクターブ番号",
+  "settingsA4CalibLabel": "基準音 A4",
+  "settingsA4CalibStandard": "440 Hzに戻す",
+  "harpTypeLapHarp": "ラップハープ",
+  "harpTypeLapHarpSubtitle": "15弦 · C4–C6",
+  "harpTypeLeverHarp": "レバーハープ",
+  "harpTypeLeverHarpSubtitle": "34弦 · A♭1–F6 · E♭メジャー",
+  "harpTypePedalHarp": "ペダルハープ",
+  "harpTypePedalHarpSubtitle": "47弦 · 7C♭–0G♭ · フラット位置",
+  "settingsDarkModeToggle": "ダークモード",
+  "settingsThemeLabel": "テーマ",
+  "settingsLanguageLabel": "言語",
+  "selectYourInstrument": "楽器を選んでください",
+  "tunerStartBtn": "チューニング開始",
+  "tunerStopBtn": "停止",
+  "gaugeListeningMsg": "音を聴いています…",
+  "gaugeTapToBeginMsg": "「チューニング開始」をタップしてください",
+  "gaugeStaleSemantics": "表示が古くなっています — 音を鳴らしてください",
+  "modeAuto": "自動",
+  "modeReference": "基準音",
+  "pitchLightFlatLabel": "低い",
+  "pitchLightInTuneLabel": "合っています",
+  "pitchLightSharpLabel": "高い",
+  "errorMicDeniedTitle": "マイクへのアクセスがオフです。",
+  "errorMicDeniedMsg": "「設定を開く」をタップしてマイクをオンにし、戻って「チューニング開始」をタップしてください。",
+  "errorMicDeniedBtn": "設定を開く",
+  "errorMicBusyTitle": "別のアプリか通話がマイクを使用中です。",
+  "errorMicBusyMsg": "通話を終えるかアプリを閉じてから、「再試行」をタップしてください。",
+  "errorMicStartFailedTitle": "マイクを開始できませんでした。",
+  "errorMicStartFailedMsg": "マイクを使う他のアプリを閉じて「再試行」をタップしてください。続く場合はHarpieを再起動してください。",
+  "errorMicRetryBtn": "再試行",
+  "harpTypeLeverHarpSubtitleFmt": "{count}弦 · {bottomNote}–{topNote} · E♭メジャー",
+  "@harpTypeLeverHarpSubtitleFmt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "bottomNote": {
+        "type": "String"
+      },
+      "topNote": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLeverStringCountLabel": "弦の数",
+  "settingsLeverLowestLabel": "最低弦",
+  "settingsLeverHighestLabel": "最高弦",
+  "settingsLeverRangeLabel": "音域",
+  "settingsLeverStringCountValue": "{count}弦",
+  "@settingsLeverStringCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsShowReminderToggle": "チューニングのリマインダー",
+  "settingsShowReminderToggleHint": "ペダル／レバーをすべてフラットにするよう知らせます",
+  "reminderPedalSnack": "チューニング前にペダルをすべてフラットにしてください",
+  "reminderLeverSnack": "チューニング前にレバーをすべて下ろしてください",
+  "reminderDismissBtn": "OK",
+  "volumeOffSnack": "音量がオフです。弦の音を聴くには音量を上げてください。",
+  "settingsDisplayLabelInstrument": "ハープ",
+  "settingsDisplayLabelA4": "A4",
+  "settingsDisplayLabelStrings": "弦",
+  "settingsDisplayHarpLever": "レバー",
+  "settingsDisplayHarpPedal": "ペダル",
+  "settingsFeedbackRow": "フィードバックを送る",
+  "settingsFeedbackRowHint": "Harpieの改善にご協力ください",
+  "settingsShareUsageStats": "匿名の利用統計を共有",
+  "settingsShareUsageStatsHint": "アカウント不要、広告なし。Harpieの改善に役立ちます。",
+  "usageStatsNoticeTitle": "Harpieの改善にご協力ください",
+  "usageStatsNoticeMsg": "利用統計を共有すると、よく使われる機能やチューニングでつまずく場面がわかり、すべての演奏者のためにHarpieを改善できます。音声は一切送信せず、アカウントも広告IDも使いません。設定からいつでもオフにできます。",
+  "usageStatsNoticeKeepBtn": "同意する",
+  "usageStatsNoticeSettingsBtn": "設定へ移動",
+  "feedbackTitle": "フィードバックを送る",
+  "feedbackHint": "良い点は？うまくいかない点は？",
+  "feedbackSendBtn": "送信",
+  "feedbackCancelBtn": "キャンセル",
+  "feedbackThanks": "ありがとうございます。すべてのメッセージに目を通しています。",
+  "feedbackError": "送信できませんでした。もう一度お試しください。",
+  "feedbackTroubleTitle": "チューニングでお困りですか？",
+  "feedbackTroubleBtn": "お知らせください",
+  "feedbackRatingQuestion": "Harpieの使い心地はいかがですか？",
+  "feedbackRatingLoveIt": "とても良い",
+  "feedbackRatingFine": "まあまあ",
+  "feedbackRatingNeedsWork": "改善が必要",
+  "feedbackRatingFrustrating": "使いにくい",
+  "settingsDeviceLayoutToggle": "デバイス表示",
+  "settingsDeviceLayoutHint": "ハンディチューナー風の見た目",
+  "layoutOfferTitle": "新しい表示を試しますか？",
+  "layoutOfferMsg": "Harpieがハンディチューナーのような見た目になりました。針のメーター、チューニングランプ、大きなスタートキーを備えています。弦をタップすると音が聴けます。テーマと設定はそのままです。",
+  "layoutOfferTryBtn": "試す",
+  "layoutOfferNotNowBtn": "今はしない",
+  "layoutLaterTitle": "いつでも試せます",
+  "layoutLaterMsg": "新しい表示は、設定 › {section} › {setting} からいつでも切り替えられます。",
+  "@layoutLaterMsg": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutLaterOkBtn": "OK",
+  "deviceIdleMsg": "マイクキーを押して開始",
+  "deviceAnnLever": "レバー {count}",
+  "@deviceAnnLever": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceAnnPedal": "ペダル",
+  "deviceAnnChromatic": "クロマチック",
+  "deviceAnnA4": "{hz} Hz",
+  "@deviceAnnA4": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceScaleUnit": "セント",
+  "deviceBrand": "HARPIE",
+  "stringTapHint": "この弦を鳴らす"
+}

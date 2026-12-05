@@ -191,6 +191,36 @@ void main() {
     });
   });
 
+  // ── Japanese ─────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Japanese (ja)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('ja'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('settings title', () => expect(l10n.settingsTitle, '設定'));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
+  // ── Korean ─────────────────────────────────────────────────────────────────
+
+  group('AppLocalizations — Korean (ko)', () {
+    late AppLocalizations l10n;
+    setUpAll(() async { l10n = await _l10n('ko'); });
+    test('all keys are non-empty', () => _allKeys(l10n));
+    test('settings title', () => expect(l10n.settingsTitle, '설정'));
+    test('parametric: harpTypeLeverHarpSubtitleFmt contains count', () {
+      expect(l10n.harpTypeLeverHarpSubtitleFmt(34, 'G2', 'E♭7'), contains('34'));
+    });
+    test('parametric: settingsLeverStringCountValue contains count', () {
+      expect(l10n.settingsLeverStringCountValue(34), contains('34'));
+    });
+  });
+
   // ── Chinese Simplified ────────────────────────────────────────────────────────
 
   group('AppLocalizations — Chinese Simplified (zh)', () {
@@ -229,11 +259,11 @@ void main() {
       expect(AppLocalizations.delegate.isSupported(const Locale('zh', 'TW')), isTrue);
     });
     test('isSupported returns false for unsupported locale', () {
-      expect(AppLocalizations.delegate.isSupported(const Locale('ja')), isFalse);
+      expect(AppLocalizations.delegate.isSupported(const Locale('ru')), isFalse);
     });
     test('unsupported locale load throws FlutterError', () {
       expect(
-        () => AppLocalizations.delegate.load(const Locale('ja')),
+        () => AppLocalizations.delegate.load(const Locale('ru')),
         throwsA(isA<FlutterError>()),
       );
     });

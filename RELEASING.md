@@ -23,7 +23,7 @@ Usually in two steps:
 2. **Release:** in Claude Code (cloud or local), run **`/release`**. It sees
    that the version is already bumped and keeps it (it bumps only when the
    version in `pubspec.yaml` was already released), writes the store "What's
-   New" in all 10 languages, runs the checks and opens a release PR. After you
+   New" in all 12 languages, runs the checks and opens a release PR. After you
    merge the PR it asks which TestFlight build you tested, asks once more,
    then starts the workflow.
 
@@ -31,7 +31,7 @@ By hand:
 
 1. Bump `VERSION` and `pubspec.yaml` (`1.5.1+35`) unless that version isn't
    released yet, and add a `CHANGELOG.md` entry.
-2. Write `store/release_notes/<build>/{en,de,fr,it,es,nl,pl,sr,zh,zh_TW}.txt`. Each one is
+2. Write `store/release_notes/<build>/{en,de,fr,it,es,nl,pl,sr,ja,ko,zh,zh_TW}.txt`. Each one is
    at most 500 characters, with no ♭ ♮ ♯ (write `Ab1`) and no emoji. Check
    them with:
    ```bash
