@@ -1,1 +1,1 @@
-Harpie parle désormais polonais, serbe, japonais et coréen : choisissez la langue dans Paramètres > Langue. Le russe n'est plus proposé ; si vous l'utilisiez, Harpie s'affiche maintenant en anglais.
+Harpie parle désormais polonais, serbe, japonais et coréen : choisissez la langue dans Paramètres > Langue.
