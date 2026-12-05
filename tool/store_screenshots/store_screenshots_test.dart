@@ -5,7 +5,7 @@
 //   --dart-define=FONT_DIR=...     Outfit + Noto Sans TC/SC TTFs
 //   --dart-define=ICON_FONT=...    Flutter's MaterialIcons-Regular.otf
 //   --dart-define=OUT_DIR=...      where raw PNGs are written
-//   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, pl, zh, zh_TW)
+//   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, pl, sr, zh, zh_TW)
 //   --dart-define=DEVICES=...      optional comma list of device ids (default: all)
 
 // ignore_for_file: invalid_use_of_visible_for_testing_member
