@@ -1,0 +1,1 @@
+Harpie now speaks Polish, Serbian, Japanese and Korean: pick one in Settings > Language.
