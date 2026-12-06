@@ -1,0 +1,1 @@
+Kleine Verbesserungen im Hintergrund. Mit „Anonyme Nutzungsstatistik teilen“ zählt Harpie jetzt, wie oft jeder Modus (Auto und Referenz) genutzt wird, auch wenn eine Sitzung beim Verlassen der App endet. So wissen wir, wo wir das Stimmen verbessern können. Nie deine Aufnahmen, sonst ändert sich nichts.

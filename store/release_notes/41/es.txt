@@ -1,0 +1,1 @@
+Pequeñas mejoras internas. Con «Compartir estadísticas anónimas» activado, Harpie ahora cuenta cuánto se usa cada modo (Auto y Referencia), también en las sesiones que terminan al salir de la app, para saber dónde mejorar la afinación. Nunca tu audio, y nada más cambia.

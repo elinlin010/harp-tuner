@@ -1,0 +1,1 @@
+Piccoli miglioramenti dietro le quinte. Con «Condividi statistiche anonime» attivo, Harpie ora conta quanto viene usata ciascuna modalità (Auto e Riferimento), anche nelle sessioni che terminano quando esci dall’app, così sappiamo dove migliorare l’accordatura. Mai il tuo audio, e non cambia nient’altro.

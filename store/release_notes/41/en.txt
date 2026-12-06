@@ -1,0 +1,1 @@
+Small improvements behind the scenes. With Share anonymous usage stats on, Harpie now counts how much each mode (Auto and Reference) is used, including sessions that end when you leave the app, so we know where to make tuning better. Never your audio, and nothing else changes.

@@ -1,0 +1,1 @@
+Drobne usprawnienia w tle. Gdy opcja „Udostępniaj anonimowe statystyki” jest włączona, Harpie liczy teraz, jak często używany jest każdy tryb (Auto i Wzorzec), także w sesjach kończących się po wyjściu z aplikacji, abyśmy wiedzieli, gdzie ulepszyć strojenie. Nigdy Twój dźwięk, poza tym nic się nie zmienia.

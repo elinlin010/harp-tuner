@@ -2,6 +2,11 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.5+41] - 2026-12-06
+
+### Changed
+- Usage stats (only with **Share anonymous usage stats** on): each tuning session now reports every mode it used (Auto and Reference) with its own time and outcome, plus how often the mode was switched, instead of one "mixed" mode. Leaving the app while tuning now ends the session, so those sessions are counted too; coming back still listening starts a new one. Nothing visible changes in the app.
+
 ## [1.5.4+40] - 2026-12-05
 
 ### Added

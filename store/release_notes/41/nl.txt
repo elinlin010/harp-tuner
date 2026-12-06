@@ -1,0 +1,1 @@
+Kleine verbeteringen achter de schermen. Met "Anonieme gebruiksstatistieken delen" aan telt Harpie nu hoeveel elke modus (Auto en Referentie) wordt gebruikt, ook sessies die eindigen als je de app verlaat, zodat we weten waar we het stemmen kunnen verbeteren. Nooit je audio, verder verandert er niets.

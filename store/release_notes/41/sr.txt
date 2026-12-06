@@ -1,0 +1,1 @@
+Mala poboljšanja u pozadini. Kada je uključeno „Deli anonimnu statistiku”, Harpie sada broji koliko se koristi svaki režim (Auto i Referenca), uključujući sesije koje se završe kada napustite aplikaciju, da bismo znali gde da poboljšamo štimovanje. Nikada vaš zvuk, i ništa drugo se ne menja.
