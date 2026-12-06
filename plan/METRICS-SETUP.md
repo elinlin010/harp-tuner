@@ -21,7 +21,7 @@ Firestore in-app feedback        ─┘
   the sale price before that.
 - **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
   Wednesday leaves time for Apple's and Play's daily reports to arrive.
-- **Daily ~10:17 UTC:** a Claude scheduled task ("Harpie daily growth
+- **Daily 00:00 Taiwan time (16:00 UTC):** a Claude scheduled task ("Harpie daily growth
   report") reads the private repo and uploads `data/daily.json` to the
   dashboard. On the first run after a new weekly report lands (normally
   Wednesday) it also replaces the weekly datasets and writes that week's
