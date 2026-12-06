@@ -35,6 +35,8 @@
 //                        counts once in each), outcome within that mode
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users
+//   data/versions_daily.json  day × platform × app version: active users (Firebase
+//                        Analytics, written by --daily)
 //   data/reviews.json    every store review seen (accumulated daily; Play's API
 //                        only serves the last 7 days)
 //   weeks/<week>/feedback.json  that week's reviews + in-app feedback, for the report
@@ -913,6 +915,8 @@ if (DAILY) {
     'store_sessions', 'crashes', 'anrs', 'revenue_net_usd', 'paid_units', 'refund_units', 'avg_customer_price_usd',
     'new_users', 'active_users', 'app_sessions', 'tuning_sessions', 'tuning_users', 'reference_tones', 'activated_users'];
   const old = readJson(path.join(DATA, 'daily.json'), []);
+  // Active users per app version and day (Firebase Analytics); replaced for the days this run covers.
+  let versionRows = null;
   const rows = new Map();
   const rowOf = (day, p) => {
     const key = `${day}|${p}`;
@@ -1083,7 +1087,17 @@ if (DAILY) {
       }
       put(d, p, f);
     }
+    // Which app versions people used, per day and store.
+    const byVersion = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }, { name: 'appVersion' }], metrics: [{ name: 'activeUsers' }], limit: 10000 });
+    versionRows = byVersion.filter((r) => PLATFORM[r.platform] && gaDay(r.date) >= FROM && gaDay(r.date) <= TO)
+      .map((r) => ({ day: gaDay(r.date), platform: PLATFORM[r.platform], version: r.appVersion, active_users: r.activeUsers }));
   });
+
+  if (versionRows) {
+    const oldVersions = readJson(path.join(DATA, 'versions_daily.json'), []);
+    writeJson(path.join(DATA, 'versions_daily.json'), [...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows]
+      .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
+  }
 
   const fresh = [...rows.values()];
   const next = [...old.filter((r) => r.day < FROM || r.day > TO), ...fresh].sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform));

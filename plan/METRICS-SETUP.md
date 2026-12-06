@@ -6,14 +6,15 @@ one-time setup each piece needs.
 ```
 Firebase Analytics (app events)  ─┐
 App Store Connect API             ├─► .github/workflows/metrics.yml ─► private repo   ─► scheduled task ─► dashboard
-Google Play (bulk reports, API)   │    (tool/metrics/fetch.mjs)        harpie-metrics     (Claude, weekly)   (claude.ai)
+Google Play (bulk reports, API)   │    (tool/metrics/fetch.mjs)        harpie-metrics     (Claude, daily)    (claude.ai)
 Firestore in-app feedback        ─┘
 ```
 
 - **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
   API only keeps 7 days of them) and the per-day numbers (`data/daily.json`:
   one row per day and platform: downloads, page views, impressions, revenue,
-  Firebase users and tuning sessions). The last 14 days are re-collected each
+  Firebase users and tuning sessions; active users per app version go to
+  `data/versions_daily.json`). The last 14 days are re-collected each
   run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
   input `daily_from`) backfills older days, once, from the first data day.
   The dashboard's Day / Week / Month switch reads it. Android revenue by day
@@ -21,8 +22,11 @@ Firestore in-app feedback        ─┘
   the sale price before that.
 - **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
   Wednesday leaves time for Apple's and Play's daily reports to arrive.
-- **Wednesday ~10:17 UTC:** a Claude scheduled task reads the private repo,
-  writes the findings and feedback themes, and updates the dashboard.
+- **Daily 00:00 Taiwan time (16:00 UTC):** a Claude scheduled task ("Harpie daily growth
+  report") reads the private repo and uploads `data/daily.json` and
+  `data/versions_daily.json` to the dashboard. On the first run after a new weekly report lands (normally
+  Wednesday) it also replaces the weekly datasets and writes that week's
+  findings and feedback themes, so the weekly charts change once a week.
 
 **Why a private repo:** this repo is public, and so are its Actions logs and
 artifacts. Download counts and users' feedback must not land here. The
