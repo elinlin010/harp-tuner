@@ -2,6 +2,14 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.4+40] - 2026-12-05
+
+### Added
+- Polish, Serbian, Japanese and Korean: Settings › Language now offers Polski, Srpski, 日本語 and 한국어. The Google Play listing is available in these languages too.
+
+### Removed
+- Russian. Anyone who had picked Русский now sees Harpie in English. The store listings no longer include Russian.
+
 ## [1.5.3+38] - 2026-12-03
 
 ### Added
