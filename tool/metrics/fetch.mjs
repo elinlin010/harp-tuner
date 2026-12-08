@@ -37,6 +37,12 @@
 //   data/versions.json   week × platform × app version: active users
 //   data/versions_daily.json  day × platform × app version: active users (Firebase
 //                        Analytics, written by --daily)
+//   data/crashes_daily.json  day × platform: Crashlytics crash-free users and sessions, crashes,
+//                        non-fatal errors and ANRs (written by --daily; Crashlytics keeps 90 days)
+//   data/crash_versions_daily.json  day × platform × app version: Crashlytics crashes, crashed
+//                        users and users (written by --daily)
+//   data/crash_issues.json  the top Crashlytics issues of the last 7 and 28 days, per platform,
+//                        replaced by every --daily run
 //   data/reviews.json    every store review seen (accumulated daily; Play's API
 //                        only serves the last 7 days)
 //   weeks/<week>/feedback.json  that week's reviews + in-app feedback, for the report
@@ -64,6 +70,11 @@ const CFG = {
   playBucket: (env.PLAY_REPORTS_BUCKET || '').replace(/^gs:\/\//, '').replace(/\/.*$/, ''),
   fbKey: env.FIREBASE_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) : null,
   fbProject: env.FIREBASE_PROJECT || 'harpie-app',
+  // Firebase app IDs (Crashlytics reports are per app).
+  crashlyticsApps: {
+    ios: env.FIREBASE_IOS_APP_ID || '1:125023640622:ios:cbf16ef5e60895fa8613bf',
+    android: env.FIREBASE_ANDROID_APP_ID || '1:125023640622:android:4771572fe6ca74e28613bf',
+  },
   ga4Property: env.GA4_PROPERTY_ID || '',
 };
 
@@ -624,6 +635,36 @@ async function playMetrics(status) {
   return out;
 }
 
+// ---- Firebase Crashlytics (Crashlytics API v1alpha, the one the Firebase CLI and MCP use) ------
+// Needs the role "Firebase Crashlytics Viewer" on the Firebase service account. Reports cover at
+// most the last 90 days.
+const CRASH_DIMENSION_KEYS = ['version', 'issue', 'operatingSystem', 'device'];
+async function crashReport(appId, report, { from, to, errorTypes = [], granularity, pageSize = 25 }) {
+  const project = appId.split(':')[1];
+  const q = new URLSearchParams();
+  q.set('filter.interval.start_time', `${from}T00:00:00Z`);
+  q.set('filter.interval.end_time', `${addDays(to, 1)}T00:00:00Z`);
+  for (const t of errorTypes) q.append('filter.issue.error_types', t);
+  if (granularity) q.set('granularity', granularity);
+  q.set('page_size', String(pageSize));
+  return google(CFG.fbKey, 'https://www.googleapis.com/auth/cloud-platform',
+    `https://firebasecrashlytics.googleapis.com/v1alpha/projects/${project}/apps/${appId}/reports/${report}?${q}`);
+}
+// One interval's metrics as plain numbers.
+function crashMetrics(m = {}) {
+  const pct = (v) => (v == null ? null : round(Number(v), 3));
+  return {
+    events: num(m.eventsCount) ?? 0,
+    impacted_users: num(m.impactedUsersCount) ?? 0,
+    impacted_sessions: num(m.impactedSessionsCount ?? m.sessionsCount) ?? 0,
+    users: num(m.totalUsersCount),
+    sessions: num(m.totalSessionsCount),
+    crash_free_users_pct: pct(m.crashFreeUsersPercentage),
+    crash_free_sessions_pct: pct(m.crashFreeSessionsPercentage),
+  };
+}
+const intervalDay = (m) => String(m.startTime || '').slice(0, 10);
+
 // ---- Reviews (both stores), accumulated across runs ----------------------------------------
 async function appStoreReviews() {
   const items = [];
@@ -1092,6 +1133,103 @@ if (DAILY) {
     versionRows = byVersion.filter((r) => PLATFORM[r.platform] && gaDay(r.date) >= FROM && gaDay(r.date) <= TO)
       .map((r) => ({ day: gaDay(r.date), platform: PLATFORM[r.platform], version: r.appVersion, active_users: r.activeUsers }));
   });
+
+  // Firebase Crashlytics: crash-free users and sessions, crashes, non-fatal errors and ANRs per day,
+  // crashes per app version and day, and the top issues. Crashlytics serves the last 90 days only.
+  let crashRows = null, crashVersionRows = null, crashIssueRows = null;
+  const crashIssuesOk = new Set();
+  await step('crashlytics', async (notes) => {
+    const from = FROM < addDays(today, -89) ? addDays(today, -89) : FROM;
+    if (from > TO) { notes.push('Crashlytics keeps 90 days: nothing in this range.'); return; }
+    if (from !== FROM) notes.push(`Crashlytics keeps 90 days: crash numbers start ${from}.`);
+    const DAYG = 'TIME_GRANULARITY_DAY';
+    const cRows = [], cVersions = [], cIssues = [];
+    let versionsFailed = false;
+    for (const [p, appId] of Object.entries(CFG.crashlyticsApps)) {
+      const perDay = new Map();
+      const rowFor = (d) => {
+        if (!perDay.has(d)) perDay.set(d, { day: d, platform: p, users: null, sessions: null, crash_free_users_pct: null, crash_free_sessions_pct: null,
+          crashes: 0, crashed_users: 0, nonfatals: 0, nonfatal_users: 0, anrs: p === 'android' ? 0 : null, anr_users: p === 'android' ? 0 : null });
+        return perDay.get(d);
+      };
+      const summary = async (errorTypes) => {
+        const res = await crashReport(appId, 'appSummary', { from, to: TO, errorTypes, granularity: DAYG });
+        return (res.groups || []).flatMap((g) => g.metrics || []);
+      };
+      const fatal = await summary(['FATAL']);
+      if (!fatal.length) notes.push(`${p} appSummary: no daily intervals in the answer.`);
+      for (const m of fatal) {
+        const d = intervalDay(m); if (d < from || d > TO) continue;
+        const c = crashMetrics(m);
+        Object.assign(rowFor(d), { users: c.users, sessions: c.sessions, crashes: c.events, crashed_users: c.impacted_users,
+          crash_free_users_pct: c.crash_free_users_pct ?? (c.users ? round((1 - c.impacted_users / c.users) * 100, 3) : null),
+          crash_free_sessions_pct: c.crash_free_sessions_pct ?? (c.sessions ? round((1 - c.impacted_sessions / c.sessions) * 100, 3) : null) });
+      }
+      for (const m of await summary(['NON_FATAL'])) {
+        const d = intervalDay(m); if (d < from || d > TO) continue;
+        const c = crashMetrics(m); Object.assign(rowFor(d), { nonfatals: c.events, nonfatal_users: c.impacted_users });
+      }
+      if (p === 'android') for (const m of await summary(['ANR'])) {
+        const d = intervalDay(m); if (d < from || d > TO) continue;
+        const c = crashMetrics(m); Object.assign(rowFor(d), { anrs: c.events, anr_users: c.impacted_users });
+      }
+      cRows.push(...perDay.values());
+
+      // Crashes per app version and day.
+      try {
+        const res = await crashReport(appId, 'topVersions', { from, to: TO, errorTypes: ['FATAL'], granularity: DAYG, pageSize: 50 });
+        for (const g of res.groups || []) {
+          const v = g.version?.displayVersion || g.version?.displayName || '(unknown)';
+          for (const m of g.metrics || []) {
+            const d = intervalDay(m); if (d < from || d > TO) continue;
+            const c = crashMetrics(m);
+            if (!c.events && !c.users) continue;
+            cVersions.push({ day: d, platform: p, version: v, crashes: c.events, crashed_users: c.impacted_users, users: c.users });
+          }
+        }
+      } catch (e) { versionsFailed = true; notes.push(`${p} topVersions: ${String(e.message).slice(0, 300)}`); }
+
+      // Top issues (crashes, non-fatal errors, ANRs) of the last 7 and 28 days up to TO.
+      try {
+        const byId = new Map();
+        for (const [days, key] of [[28, '28d'], [7, '7d']]) {
+          const res = await crashReport(appId, 'topIssues', { from: addDays(TO, -(days - 1)), to: TO, pageSize: 25 });
+          for (const g of res.groups || []) {
+            const is = g.issue || {};
+            const id = is.id || String(is.name || '').split('/').pop();
+            if (!id) continue;
+            const m = crashMetrics((g.metrics || [])[0]);
+            const row = byId.get(id) || { platform: p, issue_id: id, error_type: is.errorType || null, title: is.title || '', subtitle: is.subtitle || '',
+              state: is.state || null, first_seen_version: is.firstSeenVersion || null, last_seen_version: is.lastSeenVersion || null,
+              first_seen: (is.firstSeenTime || '').slice(0, 10) || null, last_seen: (is.lastSeenTime || '').slice(0, 10) || null,
+              signals: (is.signals || []).map((s) => s.signal || s).filter((s) => typeof s === 'string').join(' ') || null,
+              events_28d: 0, users_28d: 0, events_7d: 0, users_7d: 0, uri: /^https:\/\//.test(is.uri || '') ? is.uri : null };
+            row[`events_${key}`] = m.events; row[`users_${key}`] = m.impacted_users;
+            byId.set(id, row);
+          }
+        }
+        cIssues.push(...[...byId.values()].map((r) => ({ to: TO, ...r })));
+        crashIssuesOk.add(p);
+      } catch (e) { notes.push(`${p} topIssues: ${String(e.message).slice(0, 300)}`); }
+    }
+    // Only a run where every platform answered replaces earlier rows.
+    [crashRows, crashVersionRows, crashIssueRows] = [cRows, versionsFailed ? null : cVersions, cIssues];
+  });
+
+  if (crashRows) {
+    const keep = (list) => list.filter((r) => r.day < FROM || r.day > TO);
+    writeJson(path.join(DATA, 'crashes_daily.json'), [...keep(readJson(path.join(DATA, 'crashes_daily.json'), [])), ...crashRows]
+      .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform)));
+    if (crashVersionRows) writeJson(path.join(DATA, 'crash_versions_daily.json'), [...keep(readJson(path.join(DATA, 'crash_versions_daily.json'), [])), ...crashVersionRows]
+      .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.crashes - a.crashes));
+    // Top issues are a snapshot of the latest window, kept only by a run that reaches yesterday; a
+    // platform whose call failed keeps its earlier rows.
+    if (TO === addDays(today, -1) && crashIssuesOk.size) {
+      const oldIssues = readJson(path.join(DATA, 'crash_issues.json'), []).filter((r) => !crashIssuesOk.has(r.platform));
+      writeJson(path.join(DATA, 'crash_issues.json'), [...oldIssues, ...crashIssueRows]
+        .sort((a, b) => a.platform.localeCompare(b.platform) || b.users_7d - a.users_7d || b.users_28d - a.users_28d));
+    }
+  }
 
   if (versionRows) {
     const oldVersions = readJson(path.join(DATA, 'versions_daily.json'), []);
