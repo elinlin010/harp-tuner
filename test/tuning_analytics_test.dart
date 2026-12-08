@@ -487,6 +487,21 @@ void main() {
       expect(c.read(tunerProvider).shareUsageStats, isFalse);
       await AnalyticsService.instance.setEnabled(true);
     });
+
+    // Crashlytics 9e1114b2: the Firestore writer handed on add()'s
+    // Future<DocumentReference> under the Future<void> type. A failed write
+    // then hit a catchError handler that returned no DocumentReference, so
+    // Dart threw an uncaught ArgumentError and the app crashed.
+    test('a failing write typed wider than Future<void> never crashes',
+        () async {
+      AnalyticsService.instance.optOutWriterForTest =
+          (_) => Future<Object>.error(StateError('PERMISSION_DENIED'));
+      final c = await launch();
+      await c.read(tunerProvider.notifier).toggleShareUsageStats();
+      await recorded();
+      expect(c.read(tunerProvider).shareUsageStats, isFalse);
+      await AnalyticsService.instance.setEnabled(true);
+    });
   });
 
   testWidgets('notice: Go to Settings opens the switch; turning it off there '
