@@ -20,11 +20,17 @@ enum UsageStatsOffSource {
 /// swap in a recorder (see [AnalyticsService.optOutWriterForTest]).
 typedef OptOutWriter = Future<void> Function(Map<String, Object> record);
 
-Future<void> _firestoreOptOutWriter(Map<String, Object> record) =>
-    FirebaseFirestore.instance.collection('usage_stats_off').add({
-      ...record,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+// `async` + `await`, not `=>`: `add` returns a Future<DocumentReference>, and
+// an arrow would hand that future on under the Future<void> type. A failed
+// write (e.g. PERMISSION_DENIED) would then reach recordOptOut's catchError,
+// whose void handler is not a valid DocumentReference, so Dart throws an
+// ArgumentError from the zone and the app crashes.
+Future<void> _firestoreOptOutWriter(Map<String, Object> record) async {
+  await FirebaseFirestore.instance.collection('usage_stats_off').add({
+    ...record,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+}
 
 /// Where analytics calls go. The real one is Firebase Analytics; tests swap in
 /// a recorder (see [AnalyticsService.sinkForTest]).
@@ -136,17 +142,19 @@ class AnalyticsService {
         : Platform.isAndroid
             ? 'android'
             : 'other';
-    try {
-      unawaited(_optOutWriter({
-        'source': source.wireName,
-        'platform': platform,
-        'appVersion': appVersion,
-      }).catchError((Object e) {
+    // Awaited in a try, not .catchError: catchError's handler must return a
+    // value of the future's runtime type, which a void handler can't.
+    unawaited(() async {
+      try {
+        await _optOutWriter({
+          'source': source.wireName,
+          'platform': platform,
+          'appVersion': appVersion,
+        });
+      } catch (e) {
         debugPrint('AnalyticsService: opt-out record failed: $e');
-      }));
-    } catch (e) {
-      debugPrint('AnalyticsService: opt-out record failed: $e');
-    }
+      }
+    }());
   }
 
   Future<void> log(String name, [Map<String, Object> params = const {}]) async {
