@@ -10,7 +10,7 @@ Google Play (bulk reports, API)   │    (tool/metrics/fetch.mjs)        harpie-
 Firestore in-app feedback        ─┘
 ```
 
-- **Daily 05:23 UTC:** the workflow saves new store reviews (Google Play's
+- **Daily, started by the report:** the workflow saves new store reviews (Google Play's
   API only keeps 7 days of them) and the per-day numbers (`data/daily.json`:
   one row per day and platform: downloads, page views, impressions, revenue,
   Firebase users and tuning sessions; active users per app version go to
@@ -20,13 +20,21 @@ Firestore in-app feedback        ─┘
   The dashboard's Day / Week / Month switch reads it. Android revenue by day
   uses the payout lines once the month's earnings report is out, and 85% of
   the sale price before that.
-- **Wednesday 05:23 UTC:** the full report for the previous Monday–Sunday.
+- **Weekly, Wednesday (UTC):** the full report for the previous Monday–Sunday.
   Wednesday leaves time for Apple's and Play's daily reports to arrive.
 - **Daily 00:00 Taiwan time (16:00 UTC):** a Claude scheduled task ("Harpie daily growth
-  report") reads the private repo and uploads `data/daily.json` and
-  `data/versions_daily.json` to the dashboard. On the first run after a new weekly report lands (normally
-  Wednesday) it also replaces the weekly datasets and writes that week's
-  findings and feedback themes, so the weekly charts change once a week.
+  report") first starts this workflow (Actions API `workflow_dispatch`:
+  `reviews_only=true` most days; the full report with an explicit `week` on
+  its Wednesday-UTC run, i.e. Thursday 00:00 Taiwan time, or on any later run
+  if that week's report is still missing), waits for the run to finish (1–3
+  minutes), then reads the private repo and uploads `data/daily.json` and
+  `data/versions_daily.json` to the dashboard. On the first run after a new
+  weekly report lands it also replaces the weekly datasets and writes that
+  week's findings and feedback themes, so the weekly charts change once a week.
+- **Fallback, daily 05:23 UTC:** the workflow's own schedule (GitHub starts it
+  hours late, ~14:30 UTC) collects only reviews and per-day numbers, so
+  nothing is lost if the scheduled task misses a day. It never writes the
+  weekly report; the next scheduled task run catches up a missed week.
 
 **Why a private repo:** this repo is public, and so are its Actions logs and
 artifacts. Download counts and users' feedback must not land here. The
