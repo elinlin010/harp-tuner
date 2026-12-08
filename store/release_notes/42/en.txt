@@ -1,0 +1,1 @@
+Bug fix: turning off Share anonymous usage stats could close Harpie. It now just turns off.

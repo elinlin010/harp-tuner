@@ -1,0 +1,1 @@
+Fehlerbehebung: Das Ausschalten von „Anonyme Nutzungsstatistik teilen“ konnte Harpie schließen. Jetzt wird es einfach ausgeschaltet.

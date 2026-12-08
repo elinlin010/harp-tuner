@@ -1,0 +1,1 @@
+Corrección: desactivar «Compartir estadísticas anónimas» podía cerrar Harpie. Ahora simplemente se desactiva.

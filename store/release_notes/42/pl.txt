@@ -1,0 +1,1 @@
+Poprawka: wyłączenie opcji „Udostępniaj anonimowe statystyki” mogło zamknąć Harpie. Teraz po prostu się wyłącza.

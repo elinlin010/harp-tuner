@@ -1,0 +1,1 @@
+Ispravka: isključivanje opcije „Deli anonimnu statistiku” moglo je da zatvori Harpie. Sada se jednostavno isključi.

@@ -2,6 +2,11 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.6+42] - 2026-12-08
+
+### Fixed
+- Turning off **Share anonymous usage stats** could close the app when its opt-out record couldn't be saved. The record's error is now handled, so the switch just turns off.
+
 ## [1.5.5+41] - 2026-12-06
 
 ### Changed

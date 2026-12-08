@@ -1,0 +1,1 @@
+Correzione: disattivare «Condividi statistiche anonime» poteva chiudere Harpie. Ora si disattiva e basta.

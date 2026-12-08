@@ -1,0 +1,1 @@
+Bugfix: het uitzetten van "Anonieme gebruiksstatistieken delen" kon Harpie afsluiten. Nu gaat het gewoon uit.
