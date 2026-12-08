@@ -14,7 +14,10 @@ Firestore in-app feedback        ─┘
   API only keeps 7 days of them) and the per-day numbers (`data/daily.json`:
   one row per day and platform: downloads, page views, impressions, revenue,
   Firebase users and tuning sessions; active users per app version go to
-  `data/versions_daily.json`). The last 14 days are re-collected each
+  `data/versions_daily.json`; Crashlytics crash-free users, crashes, non-fatal
+  errors and ANRs go to `data/crashes_daily.json`, crashes per app version to
+  `data/crash_versions_daily.json`, and the top issues of the last 7 and 28
+  days to `data/crash_issues.json`). The last 14 days are re-collected each
   run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
   input `daily_from`) backfills older days, once, from the first data day.
   The dashboard's Day / Week / Month switch reads it. Android revenue by day
@@ -102,7 +105,11 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
 3. Enable the **Google Analytics Data API** in the same project.
 4. Analytics → Admin → Property access management → add the service
    account's email as **Viewer**.
-5. Analytics → Admin → Custom definitions → create these **event-scoped
+5. Crashlytics: enable the **Firebase Crashlytics API** in the same project
+   and give the service account the role **Firebase Crashlytics Viewer**
+   (IAM → the account → Add another role). Crashlytics keeps 90 days, so a
+   `daily_from` backfill gets crash numbers only for those.
+6. Analytics → Admin → Custom definitions → create these **event-scoped
    custom dimensions** (the tuning-outcome chart needs them):
    `harp`, `mode`, `outcome` (event parameter = same name). Optional:
    user-scoped `harp`, `lever_strings`, `theme`, `layout`; event-scoped
