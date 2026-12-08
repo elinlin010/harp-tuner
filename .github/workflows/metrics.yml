@@ -4,17 +4,25 @@ name: Metrics
 # dashboard and saves them to the PRIVATE metrics repo. Setup:
 # plan/METRICS-SETUP.md.
 #
-# - Daily: store reviews (Google Play's API keeps just 7 days of them) and the
-#   per-day numbers (data/daily.json: the last 14 days are re-collected, since
-#   the stores publish late).
-# - Wednesdays (and manual runs): the full report for last Monday–Sunday.
-#   Wednesday gives Apple's and Play's daily reports time to land.
+# The "Harpie daily growth report" Claude scheduled task (00:00 Taiwan time,
+# 16:00 UTC) starts this workflow itself, waits for it, then refreshes the
+# dashboard, so the report always reads fresh numbers. It asks for:
+# - every day: store reviews (Google Play's API keeps just 7 days of them) and
+#   the per-day numbers (data/daily.json: the last 14 days are re-collected,
+#   since the stores publish late) — input reviews_only;
+# - once a week, on its Wednesday (UTC) run: the full report for last
+#   Monday–Sunday, with an explicit `week`. Wednesday gives Apple's and Play's
+#   daily reports time to land.
+# The schedule below is only a fallback for reviews and per-day numbers (GitHub
+# starts it hours late); it never writes the weekly report, so that work
+# happens once.
 #
 # This repo is public, so its Actions logs are too: tool/metrics/fetch.mjs
 # never prints a number, a review or a feedback message.
 
 on:
   schedule:
+    # Fallback only: reviews + per-day numbers. See the note above.
     - cron: '23 5 * * *'
   workflow_dispatch:
     inputs:
@@ -91,7 +99,6 @@ jobs:
           set -euo pipefail
           mode=--reviews-only
           if [ "$EVENT" = workflow_dispatch ] && [ "$REVIEWS_ONLY" != true ]; then mode=; fi
-          if [ "$EVENT" = schedule ] && [ "$(date -u +%u)" = 3 ]; then mode=; fi
           week_arg=()
           if [ -n "${WEEK:-}" ]; then week_arg=(--week "$WEEK"); fi
           node tool/metrics/fetch.mjs --out metrics-data $mode "${week_arg[@]}"
