@@ -1218,8 +1218,10 @@ if (DAILY) {
 
   if (crashRows) {
     const keep = (list) => list.filter((r) => r.day < FROM || r.day > TO);
+    // A day before the first build with Crashlytics comes back with no users and no events: not a day of data.
+    const hasData = (r) => r.users != null || r.crashes || r.nonfatals || r.anrs;
     writeJson(path.join(DATA, 'crashes_daily.json'), [...keep(readJson(path.join(DATA, 'crashes_daily.json'), [])), ...crashRows]
-      .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform)));
+      .filter(hasData).sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform)));
     if (crashVersionRows) writeJson(path.join(DATA, 'crash_versions_daily.json'), [...keep(readJson(path.join(DATA, 'crash_versions_daily.json'), [])), ...crashVersionRows]
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.crashes - a.crashes));
     // Top issues are a snapshot of the latest window, kept only by a run that reaches yesterday; a
