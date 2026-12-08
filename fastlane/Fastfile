@@ -45,6 +45,13 @@ PLAY_LISTING_LANGUAGES = {
   'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT',
   'es' => 'es-ES', 'nl' => 'nl-NL', 'pl' => 'pl-PL', 'sr' => 'sr', 'ja' => 'ja-JP', 'ko' => 'ko-KR', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
 }.freeze
+# App Store language for each app locale in store/listing/ that the App Store
+# listing should have. The release adds a missing one (deliver creates the
+# localization from the text it is given). Serbian has no App Store language.
+APP_STORE_LISTING_LANGUAGES = {
+  'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it', 'es' => 'es-ES', 'nl' => 'nl-NL',
+  'pl' => 'pl', 'ja' => 'ja', 'ko' => 'ko', 'zh' => 'zh-Hans', 'zh_TW' => 'zh-Hant'
+}.freeze
 ANDROID_SHOT_DEVICES = %w[android_phone].freeze
 IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
 
@@ -297,6 +304,10 @@ platform :ios do
     ios = Spaceship::ConnectAPI::Platform::IOS
     versions = [app.get_live_app_store_version(platform: ios), app.get_edit_app_store_version(platform: ios)].compact
     listed = versions.flat_map { |v| v.get_app_store_version_localizations.map(&:locale) }.uniq
+    # Like Google Play, add the listing languages the App Store doesn't have yet.
+    added = APP_STORE_LISTING_LANGUAGES.select { |app_locale, _| listing_for(app_locale) }.values - listed
+    UI.message("App Store listing languages to add: #{added.sort.join(', ')}") unless added.empty?
+    listed += added
     notes = release_notes_for(build, listed, 'App Store')
     # The same name and description as Google Play (store/listing/), for the
     # languages the App Store listing has (deliver skips an unchanged name).
