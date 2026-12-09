@@ -2,6 +2,11 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.8+44] - 2026-12-09
+
+### Changed
+- Same as 1.5.7: App Store listing in Polish, Japanese, Korean, Spanish and Dutch. 1.5.7 went live with 1.5.6's build and without the new languages, because 1.5.6 was still in review when it was submitted. No app changes.
+
 ## [1.5.7+43] - 2026-12-08
 
 ### Changed
