@@ -55,6 +55,17 @@ void main() {
       expect(analytics.isEnabled, isTrue);
     });
 
+    test('turning stats off records no opt-out', () async {
+      final optOuts = <Map<String, Object>>[];
+      analytics.optOutWriterForTest = (r) async => optOuts.add(r);
+      analytics.testDeviceDetectorForTest = () async => true;
+      await analytics.excludeTestDevice();
+
+      await analytics.recordOptOut(UsageStatsOffSource.settings);
+      expect(optOuts, isEmpty);
+      analytics.optOutWriterForTest = null;
+    });
+
     test('a setEnabled during the check waits for its answer', () async {
       analytics.testDeviceDetectorForTest =
           () => Future.delayed(const Duration(milliseconds: 10), () => true);

@@ -196,6 +196,9 @@ class AnalyticsService {
   /// offline and retries; this never waits on the network and never throws.
   Future<void> recordOptOut(UsageStatsOffSource source) async {
     if (_sink == null) return; // no Firebase in this build
+    // Play's pre-launch crawler taps through the settings, so its devices
+    // would add opt-outs nobody made.
+    if (_isTestDevice) return;
     var appVersion = 'unknown';
     try {
       final info = await PackageInfo.fromPlatform();
