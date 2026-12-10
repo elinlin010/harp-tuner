@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,6 +57,26 @@ class _FirebaseSink implements AnalyticsSink {
       _fa.setAnalyticsCollectionEnabled(enabled);
 }
 
+/// Asks the native side whether this device is one of Google's test devices
+/// (Play pre-launch report, Firebase Test Lab). Tests swap in their own
+/// answer (see [AnalyticsService.testDeviceDetectorForTest]).
+typedef TestDeviceDetector = Future<bool> Function();
+
+const _testLabChannel = MethodChannel('com.harptuner/test_lab');
+
+// Android only: `MainActivity.kt` reads the `firebase.test.lab` system
+// setting, which Google sets on its test devices. Anything else (iOS, no
+// handler, an error) counts as a real device.
+Future<bool> _platformTestDeviceDetector() async {
+  if (!Platform.isAndroid) return false;
+  try {
+    return await _testLabChannel.invokeMethod<bool>('isTestLab') ?? false;
+  } catch (e) {
+    debugPrint('AnalyticsService: test device check failed: $e');
+    return false;
+  }
+}
+
 /// Anonymous usage analytics (Firebase Analytics, GA4 under the hood).
 ///
 /// What it is for: the weekly growth dashboard (see `plan/METRICS-SETUP.md`)
@@ -71,6 +92,13 @@ class _FirebaseSink implements AnalyticsSink {
 /// and offers a way to the switch; turning it off sends one opt-out record
 /// ([recordOptOut]).
 ///
+/// Google's test devices never count: every build uploaded to Play's
+/// internal testing track is opened by the pre-launch report's devices, which
+/// would otherwise show up as users of an unreleased version. On those
+/// devices collection stays off whatever the setting says (`MainActivity.kt`
+/// turns it off natively before the first frame, [attachFirebase] keeps it
+/// off). Crash reporting is unaffected.
+///
 /// Degrades like [FeedbackService]: until [attachFirebase] runs (Firebase
 /// configured and initialised), every call is a no-op. Never throws.
 class AnalyticsService {
@@ -80,15 +108,33 @@ class AnalyticsService {
   AnalyticsSink? _sink;
   bool _enabled = true;
   OptOutWriter _optOutWriter = _firestoreOptOutWriter;
+  TestDeviceDetector _testDeviceDetector = _platformTestDeviceDetector;
+  // Completes once [excludeTestDevice] knows; until then it's unknown and
+  // [setEnabled] waits for it, so it can't turn collection back on.
+  Future<void>? _testDeviceCheck;
+  bool _isTestDevice = false;
 
   bool get isAvailable => _sink != null;
+
+  /// The user's "Share anonymous usage stats" choice.
   bool get isEnabled => _enabled;
+
+  /// True on Google's test devices, where nothing is collected.
+  bool get isTestDevice => _isTestDevice;
+
+  bool get _collecting => _enabled && !_isTestDevice;
 
   @visibleForTesting
   set sinkForTest(AnalyticsSink? sink) {
     _sink = sink;
     _enabled = true;
+    _isTestDevice = false;
+    _testDeviceCheck = null;
   }
+
+  @visibleForTesting
+  set testDeviceDetectorForTest(TestDeviceDetector? detector) =>
+      _testDeviceDetector = detector ?? _platformTestDeviceDetector;
 
   @visibleForTesting
   set optOutWriterForTest(OptOutWriter? writer) =>
@@ -99,6 +145,8 @@ class AnalyticsService {
     if (_sink != null) return;
     try {
       _sink = _FirebaseSink();
+      // Started first so a setEnabled() during the consent call waits for it.
+      unawaited(excludeTestDevice());
       // Usage analytics only: never ads. Mirrors the native defaults so the
       // two can't drift apart.
       await FirebaseAnalytics.instance.setConsent(
@@ -110,15 +158,31 @@ class AnalyticsService {
     } catch (e) {
       debugPrint('AnalyticsService: attach failed: $e');
     }
+    await excludeTestDevice();
   }
+
+  /// Turns collection off for good on Google's test devices. Called by
+  /// [attachFirebase]; public so tests can run it against a fake sink.
+  Future<void> excludeTestDevice() =>
+      _testDeviceCheck ??= () async {
+        _isTestDevice = await _testDeviceDetector();
+        final sink = _sink;
+        if (!_isTestDevice || sink == null) return;
+        try {
+          await sink.setCollectionEnabled(false);
+        } catch (e) {
+          debugPrint('AnalyticsService: test device opt-out failed: $e');
+        }
+      }();
 
   /// Applies the user's "Share anonymous usage stats" choice.
   Future<void> setEnabled(bool enabled) async {
     _enabled = enabled;
+    await _testDeviceCheck;
     final sink = _sink;
     if (sink == null) return;
     try {
-      await sink.setCollectionEnabled(enabled);
+      await sink.setCollectionEnabled(_collecting);
     } catch (e) {
       debugPrint('AnalyticsService: setEnabled failed: $e');
     }
@@ -132,6 +196,9 @@ class AnalyticsService {
   /// offline and retries; this never waits on the network and never throws.
   Future<void> recordOptOut(UsageStatsOffSource source) async {
     if (_sink == null) return; // no Firebase in this build
+    // Play's pre-launch crawler taps through the settings, so its devices
+    // would add opt-outs nobody made.
+    if (_isTestDevice) return;
     var appVersion = 'unknown';
     try {
       final info = await PackageInfo.fromPlatform();
@@ -159,7 +226,7 @@ class AnalyticsService {
 
   Future<void> log(String name, [Map<String, Object> params = const {}]) async {
     final sink = _sink;
-    if (sink == null || !_enabled) return;
+    if (sink == null || !_collecting) return;
     try {
       await sink.logEvent(name, params);
     } catch (e) {
@@ -186,7 +253,7 @@ class AnalyticsService {
 
   Future<void> setUserProperty(String name, String? value) async {
     final sink = _sink;
-    if (sink == null || !_enabled) return;
+    if (sink == null || !_collecting) return;
     try {
       await sink.setUserProperty(name, value);
     } catch (e) {

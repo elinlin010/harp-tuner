@@ -68,3 +68,15 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // MainActivity turns Analytics off on Google's test devices, so it calls
+    // the SDK directly. The firebase_analytics plugin only adds it as an
+    // implementation dependency of its own module; take the same BoM version
+    // from firebase_core so the two can't drift apart.
+    val firebaseSdkVersion = rootProject.findProject(":firebase_core")
+        ?.findProperty("FirebaseSDKVersion")
+        ?: error("firebase_core's FirebaseSDKVersion not found")
+    implementation(platform("com.google.firebase:firebase-bom:$firebaseSdkVersion"))
+    implementation("com.google.firebase:firebase-analytics")
+}

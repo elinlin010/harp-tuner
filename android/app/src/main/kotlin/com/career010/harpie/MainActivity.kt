@@ -2,11 +2,29 @@ package com.career010.harpie
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.Bundle
+import android.provider.Settings
+import com.google.firebase.analytics.FirebaseAnalytics
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    // Google's test devices (Play's pre-launch report opens every build
+    // uploaded to a testing track; Firebase Test Lab) set this system setting.
+    private fun isTestLab(): Boolean =
+        Settings.System.getString(contentResolver, "firebase.test.lab") == "true"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Before the first frame, so their sessions never reach Analytics as
+        // users of an unreleased version. lib/services/analytics_service.dart
+        // keeps it off on these devices whatever the user setting says.
+        if (isTestLab()) {
+            FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(false)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -22,6 +40,15 @@ class MainActivity : FlutterActivity() {
                         val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                         result.success(if (max > 0) current.toDouble() / max else 1.0)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // Lets the Dart side keep Analytics off on Google's test devices.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.harptuner/test_lab")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isTestLab" -> result.success(isTestLab())
                     else -> result.notImplemented()
                 }
             }
