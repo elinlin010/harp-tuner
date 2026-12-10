@@ -108,7 +108,7 @@ paste keys, certificates or passwords into the chat.
 
 8. **Screenshots.** Re-render them and keep only real changes:
    ```bash
-   tool/store_screenshots/generate.sh en zh_TW
+   tool/store_screenshots/generate.sh en fr zh_TW
    ```
    ```bash
    python3 tool/store_screenshots/compare.py

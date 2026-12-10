@@ -67,7 +67,7 @@ repo (today en and zh_TW; other languages keep what the store has). To refresh
 them, re-render and keep only real changes:
 
 ```bash
-tool/store_screenshots/generate.sh en zh_TW
+tool/store_screenshots/generate.sh en fr zh_TW
 ```
 ```bash
 python3 tool/store_screenshots/compare.py
