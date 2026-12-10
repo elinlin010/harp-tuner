@@ -97,6 +97,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get modeReference => 'Referens';
 
   @override
+  String get referenceTapHint =>
+      'Tryck på en sträng för att höra den och stämma efter den';
+
+  @override
   String get pitchLightFlatLabel => 'För låg';
 
   @override
@@ -271,7 +275,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu se ut som en handhållen stämapparat, med visarskärm, stämlampor och en stor Start-knapp. Tryck på en sträng för att höra den. Ditt tema och dina inställningar är oförändrade.';
+      'Harpie kan nu se ut som en handhållen stämapparat, med visarskärm, stämlampor och två stora knappar. Ditt tema och dina inställningar är oförändrade.';
 
   @override
   String get layoutOfferTryBtn => 'Testa';
@@ -294,6 +298,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deviceIdleMsg => 'Tryck på mikrofonknappen för att börja';
 
   @override
+  String get deviceAnnAuto => 'AUTO';
+
+  @override
+  String get deviceAnnRef => 'REF';
+
+  @override
   String deviceAnnLever(int count) {
     return 'SPAK $count';
   }
@@ -306,6 +316,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
     return '$hz Hz';
   }
 
@@ -316,5 +331,5 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get stringTapHint => 'spela den här strängen';
+  String get deviceReferenceKey => 'Referenstoner';
 }

@@ -96,6 +96,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get modeReference => 'Referenční';
 
   @override
+  String get referenceTapHint =>
+      'Klepnutím na strunu ji uslyšíte a nalaďte se podle ní';
+
+  @override
   String get pitchLightFlatLabel => 'Nízko';
 
   @override
@@ -269,7 +273,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get layoutOfferMsg =>
-      'Harpie teď může vypadat jako ruční ladička, s ručičkovým displejem, kontrolkami ladění a jedním velkým tlačítkem Start. Klepnutím na strunu ji uslyšíte. Motiv a nastavení zůstanou beze změny.';
+      'Harpie teď může vypadat jako ruční ladička, s ručičkovým displejem, kontrolkami ladění a dvěma velkými tlačítky. Motiv a nastavení zůstanou beze změny.';
 
   @override
   String get layoutOfferTryBtn => 'Vyzkoušet';
@@ -292,6 +296,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deviceIdleMsg => 'Stiskněte tlačítko mikrofonu';
 
   @override
+  String get deviceAnnAuto => 'AUTO';
+
+  @override
+  String get deviceAnnRef => 'REF';
+
+  @override
   String deviceAnnLever(int count) {
     return 'PÁČKY $count';
   }
@@ -304,6 +314,11 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String deviceAnnA4(int hz) {
+    return 'A4 $hz';
+  }
+
+  @override
+  String deviceHz(String hz) {
     return '$hz Hz';
   }
 
@@ -314,5 +329,5 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deviceBrand => 'HARPIE';
 
   @override
-  String get stringTapHint => 'zahrát tuto strunu';
+  String get deviceReferenceKey => 'Referenční tóny';
 }

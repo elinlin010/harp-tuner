@@ -2,6 +2,14 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [1.5.9+45] - 2026-12-10
+
+### Added
+- Czech and Swedish, in the app (Settings > Language) and on the Google Play and App Store listings.
+
+### Changed
+- Releases now set App Store keywords per language and give new App Store languages the English support URL.
+
 ## [1.5.8+44] - 2026-12-09
 
 ### Changed

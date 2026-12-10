@@ -5,7 +5,7 @@
 //   --dart-define=FONT_DIR=...     Outfit + Noto Sans TC/SC TTFs
 //   --dart-define=ICON_FONT=...    Flutter's MaterialIcons-Regular.otf
 //   --dart-define=OUT_DIR=...      where raw PNGs are written
-//   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW)
+//   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, ru, zh, zh_TW)
 //   --dart-define=DEVICES=...      optional comma list of device ids (default: all)
 
 // ignore_for_file: invalid_use_of_visible_for_testing_member
@@ -25,7 +25,6 @@ import 'package:harp_tuner/data/harp_presets.dart';
 import 'package:harp_tuner/l10n/app_localizations.dart';
 import 'package:harp_tuner/models/harp_string_model.dart';
 import 'package:harp_tuner/models/harp_type.dart';
-import 'package:harp_tuner/providers/layout_provider.dart';
 import 'package:harp_tuner/providers/locale_provider.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
@@ -807,10 +806,6 @@ void main() {
         SharedPreferences.setMockInitialValues({
           'theme_id': scene.theme.id,
           'app_locale': _localeArg,
-          // The harness isn't under test/, so test/flutter_test_config.dart
-          // doesn't switch the one-time device layout offer off: mark it seen,
-          // or its dialog covers every scene and blocks the settings tap.
-          LayoutNotifier.kOfferSeenKey: true,
         });
 
         final boundary = GlobalKey();
@@ -865,12 +860,10 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 600));
           // Scroll so the sheet opens on a row boundary with the whole theme
-          // picker (swatches and names) in view: on the highest of these rows
-          // where it fits — the Tuning Reminder row, the Note section, or one
-          // of the Note rows below it (the Google Play phone is too short for
-          // Note → A4 → Theme since the Theme section gained the device
-          // layout switch). Scrolling to an arbitrary offset would cut a row
-          // in half at the top.
+          // picker (swatches and names) in view: on the Tuning Reminder row
+          // where it fits, else on the Note section (the Google Play phone
+          // is too short for Reminder → Note → A4 → Theme). Scrolling to an
+          // arbitrary offset would cut a row in half at the top.
           final l10n = AppLocalizations.of(
             tester.element(find.byType(TunerScreen)),
           )!;
@@ -887,9 +880,6 @@ void main() {
           for (final label in [
             l10n.settingsShowReminderToggle,
             l10n.settingsNoteDisplayLabel,
-            l10n.settingsAlwaysShowFlatsToggle,
-            l10n.settingsShowScientificOctaveToggle,
-            l10n.settingsA4CalibLabel,
           ]) {
             await tester.runAsync(
               () => Scrollable.ensureVisible(tester.element(find.text(label))),
