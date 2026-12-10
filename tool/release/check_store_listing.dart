@@ -8,7 +8,8 @@
 //   title.txt              both stores (Play title, App Store name)   ≤ 30
 //   description.txt        both stores (Play full description)        ≤ 4000
 //   short_description.txt  Google Play only                           ≤ 80
-// Every file must exist and be non-empty, with no ♭ ♮ ♯ (App Store Connect
+//   keywords.txt           App Store only, optional, comma-separated   ≤ 100
+// Every file but keywords.txt must exist and be non-empty, with no ♭ ♮ ♯ (App Store Connect
 // will not save them) and no emoji. Exits non-zero and lists every problem.
 import 'dart:io';
 
@@ -20,6 +21,9 @@ const fields = {
   'description.txt': 4000,
 };
 
+// Optional: a locale without it keeps the keywords set in App Store Connect.
+const optionalFields = {'keywords.txt': 100};
+
 void main() {
   final root = Directory('store/listing');
   final problems = <String>[];
@@ -30,11 +34,11 @@ void main() {
   }
 
   for (final locale in appLocales) {
-    for (final MapEntry(key: name, value: max) in fields.entries) {
+    for (final MapEntry(key: name, value: max) in {...fields, ...optionalFields}.entries) {
       final where = '$locale/$name';
       final file = File('${root.path}/$where');
       if (!file.existsSync()) {
-        problems.add('$where: missing');
+        if (!optionalFields.containsKey(name)) problems.add('$where: missing');
         continue;
       }
       final text = file.readAsStringSync().trim();
@@ -59,8 +63,8 @@ void main() {
     }
     for (final file in entry.listSync().whereType<File>()) {
       final fileName = file.uri.pathSegments.last;
-      if (!fields.containsKey(fileName)) {
-        problems.add('$name/$fileName: not a listing field (expected ${fields.keys.join(', ')})');
+      if (!fields.containsKey(fileName) && !optionalFields.containsKey(fileName)) {
+        problems.add('$name/$fileName: not a listing field (expected ${[...fields.keys, ...optionalFields.keys].join(', ')})');
       }
     }
   }
