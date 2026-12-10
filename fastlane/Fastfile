@@ -45,6 +45,13 @@ PLAY_LISTING_LANGUAGES = {
   'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT',
   'es' => 'es-ES', 'nl' => 'nl-NL', 'pl' => 'pl-PL', 'sr' => 'sr', 'ja' => 'ja-JP', 'ko' => 'ko-KR', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
 }.freeze
+# App Store language for each app locale in store/listing/ that the App Store
+# listing should have. The release adds a missing one (deliver creates the
+# localization from the text it is given). Serbian has no App Store language.
+APP_STORE_LISTING_LANGUAGES = {
+  'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it', 'es' => 'es-ES', 'nl' => 'nl-NL',
+  'pl' => 'pl', 'ja' => 'ja', 'ko' => 'ko', 'zh' => 'zh-Hans', 'zh_TW' => 'zh-Hant'
+}.freeze
 ANDROID_SHOT_DEVICES = %w[android_phone].freeze
 IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
 
@@ -75,11 +82,15 @@ def listing_for(app_locale)
   dir = File.join(LISTING_DIR, app_locale)
   return nil unless Dir.exist?(dir)
 
-  %w[title short_description description].to_h do |field|
+  listing = %w[title short_description description].to_h do |field|
     path = File.join(dir, "#{field}.txt")
     UI.user_error!("Missing #{path}") unless File.exist?(path)
     [field, File.read(path, encoding: 'UTF-8').strip]
   end
+  # App Store only and optional: without it, App Store Connect's keywords stay.
+  keywords = File.join(dir, 'keywords.txt')
+  listing['keywords'] = File.read(keywords, encoding: 'UTF-8').strip if File.exist?(keywords)
+  listing
 end
 
 # { listing language => note } for the languages the store listing already
@@ -296,12 +307,28 @@ platform :ios do
     # submitted (a language added in App Store Connect exists only there).
     ios = Spaceship::ConnectAPI::Platform::IOS
     versions = [app.get_live_app_store_version(platform: ios), app.get_edit_app_store_version(platform: ios)].compact
-    listed = versions.flat_map { |v| v.get_app_store_version_localizations.map(&:locale) }.uniq
+    localizations = versions.flat_map(&:get_app_store_version_localizations)
+    listed = localizations.map(&:locale).uniq
+    # Like Google Play, add the listing languages the App Store doesn't have yet.
+    added = APP_STORE_LISTING_LANGUAGES.select { |app_locale, _| listing_for(app_locale) }.values - listed
+    UI.message("App Store listing languages to add: #{added.sort.join(', ')}") unless added.empty?
+    listed += added
     notes = release_notes_for(build, listed, 'App Store')
     # The same name and description as Google Play (store/listing/), for the
     # languages the App Store listing has (deliver skips an unchanged name).
     listings = listed.to_h { |locale| [locale, listing_for(app_locale_for(locale))] }.compact
     UI.message("App Store listing text for: #{listings.keys.sort.join(', ')}") unless listings.empty?
+    keywords = listings.select { |_, l| l['keywords'] }.transform_values { |l| l['keywords'] }
+    UI.message("App Store keywords for: #{keywords.keys.sort.join(', ')}") unless keywords.empty?
+
+    # App Store Connect requires a support URL in every language before it
+    # accepts a submission. A language without one (such as one this release
+    # adds) gets the English one.
+    with_url = localizations.reject { |l| l.support_url.to_s.empty? }
+    support_url = (with_url.find { |l| l.locale == 'en-US' } || with_url.first)&.support_url
+    without_url = listed - with_url.map(&:locale)
+    support_urls = support_url ? without_url.to_h { |locale| [locale, support_url] } : {}
+    UI.message("App Store support URL for: #{support_urls.keys.sort.join(', ')}") unless support_urls.empty?
 
     # deliver reads <screenshots_path>/<locale>/*.png, tells the display size
     # from the pixel size, and orders each size by file name.
@@ -347,6 +374,8 @@ platform :ios do
       release_notes: notes,
       name: listings.empty? ? nil : listings.transform_values { |l| l['title'] },
       description: listings.empty? ? nil : listings.transform_values { |l| l['description'] },
+      keywords: keywords.empty? ? nil : keywords,
+      support_url: support_urls.empty? ? nil : support_urls,
       submit_for_review: true,
       automatic_release: true, # goes live as soon as Apple approves it
       phased_release: false,   # all users at once
