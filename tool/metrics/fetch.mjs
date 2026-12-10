@@ -34,8 +34,10 @@
 //                        used each mode (auto / reference; a session using both
 //                        counts once in each), outcome within that mode
 //   data/retention.json  cohort week × platform × weeks later
-//   data/versions.json   week × platform × app version: active users
-//   data/versions_daily.json  day × platform × app version: active users (Firebase
+//   data/versions.json   week × platform × app version: active users; `testing` = the
+//                        version is newer than the newest v<version> tag, so not in the
+//                        stores yet (its users are testers and Play's pre-launch devices)
+//   data/versions_daily.json  day × platform × app version: active users and `testing` (Firebase
 //                        Analytics, written by --daily)
 //   data/crashes_daily.json  day × platform: Crashlytics crash-free users and sessions, crashes,
 //                        non-fatal errors and ANRs (written by --daily; Crashlytics keeps 90 days)
@@ -55,6 +57,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // ---- Config -------------------------------------------------------------------
 const env = process.env;
@@ -112,6 +116,25 @@ const readJson = (p, dflt) => { try { return JSON.parse(fs.readFileSync(p, 'utf8
 const writeJson = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v, null, 1) + '\n'); };
 const num = (v) => { if (v == null || v === '') return null; const n = Number(String(v).replace(/[,%]/g, '')); return Number.isFinite(n) ? n : null; };
 const sum = (rows, f) => rows.reduce((a, r) => a + (num(f(r)) || 0), 0);
+// App versions: 1.10.0 after 1.9.2. Anything but digits and dots is not a store version.
+const isStoreVersion = (v) => /^\d+(\.\d+)*$/.test(String(v ?? ''));
+const versionCmp = (a, b) => {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+};
+// The newest released version: the highest v<version> tag of this repo (the Release workflow
+// tags a version once the stores took it). Null when git can't tell; rows then get no `testing`.
+const NEWEST_RELEASE = (() => {
+  try {
+    const out = execFileSync('git', ['ls-remote', '--tags', '--refs', 'origin', 'v*'],
+      { cwd: path.dirname(fileURLToPath(import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 });
+    return out.split('\n').map((l) => l.split('refs/tags/v')[1]?.trim()).filter(isStoreVersion).sort(versionCmp).at(-1) ?? null;
+  } catch { return null; }
+})();
+// Marks app versions that aren't in the stores yet, so the dashboard doesn't read their users as customers.
+const markTesting = (rows) => (NEWEST_RELEASE ? rows.map((r) => ({ ...r,
+  testing: isStoreVersion(r.version) && versionCmp(String(r.version), NEWEST_RELEASE) > 0 })) : rows);
 const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
 class HttpError extends Error {}
@@ -1235,7 +1258,8 @@ if (DAILY) {
 
   if (versionRows) {
     const oldVersions = readJson(path.join(DATA, 'versions_daily.json'), []);
-    writeJson(path.join(DATA, 'versions_daily.json'), [...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows]
+    // Every row is marked again, so a version released since then stops reading as testing.
+    writeJson(path.join(DATA, 'versions_daily.json'), markTesting([...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows])
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
 
@@ -1331,7 +1355,7 @@ if (ga) {
   merge('tuning_modes.json', ga.tuningModes, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   const cohorts = new Set(ga.retention.map((r) => r.cohort_week));
   merge('retention.json', ga.retention, (r) => cohorts.has(r.cohort_week) || r.is_sample, recentWeeks(26));
-  merge('versions.json', ga.versions, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
+  merge('versions.json', markTesting(ga.versions), (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
   merge('languages.json', ga.languages, (r) => thisWeek(r) || r.is_sample, recentWeeks(12));
 }
 
