@@ -23,7 +23,7 @@ Usually in two steps:
 2. **Release:** in Claude Code (cloud or local), run **`/release`**. It sees
    that the version is already bumped and keeps it (it bumps only when the
    version in `pubspec.yaml` was already released), writes the store "What's
-   New" in all 12 languages, runs the checks and opens a release PR. After you
+   New" in all 14 languages, runs the checks and opens a release PR. After you
    merge the PR it asks which TestFlight build you tested, asks once more,
    then starts the workflow.
 

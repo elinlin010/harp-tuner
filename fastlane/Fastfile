@@ -43,14 +43,14 @@ LISTING_DIR = File.join(REPO_ROOT, 'store', 'listing')
 # Play listing language for each app locale in store/listing/.
 PLAY_LISTING_LANGUAGES = {
   'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it-IT',
-  'es' => 'es-ES', 'nl' => 'nl-NL', 'pl' => 'pl-PL', 'sr' => 'sr', 'ja' => 'ja-JP', 'ko' => 'ko-KR', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
+  'es' => 'es-ES', 'nl' => 'nl-NL', 'pl' => 'pl-PL', 'cs' => 'cs-CZ', 'sv' => 'sv-SE', 'sr' => 'sr', 'ja' => 'ja-JP', 'ko' => 'ko-KR', 'zh' => 'zh-CN', 'zh_TW' => 'zh-TW'
 }.freeze
 # App Store language for each app locale in store/listing/ that the App Store
 # listing should have. The release adds a missing one (deliver creates the
 # localization from the text it is given). Serbian has no App Store language.
 APP_STORE_LISTING_LANGUAGES = {
   'en' => 'en-US', 'de' => 'de-DE', 'fr' => 'fr-FR', 'it' => 'it', 'es' => 'es-ES', 'nl' => 'nl-NL',
-  'pl' => 'pl', 'ja' => 'ja', 'ko' => 'ko', 'zh' => 'zh-Hans', 'zh_TW' => 'zh-Hant'
+  'pl' => 'pl', 'cs' => 'cs', 'sv' => 'sv', 'ja' => 'ja', 'ko' => 'ko', 'zh' => 'zh-Hans', 'zh_TW' => 'zh-Hant'
 }.freeze
 ANDROID_SHOT_DEVICES = %w[android_phone].freeze
 IOS_SHOT_DEVICES = %w[ios_iphone_6.9 ios_iphone_6.5 ios_ipad_13].freeze
