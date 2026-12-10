@@ -10,7 +10,7 @@ All images are opaque RGB PNGs at the exact pixel sizes the stores accept.
 | `ios_ipad_13/` | App Store Connect → iPad 13" display | 2064 × 2752 |
 | `android_phone/` | Play Console → Phone screenshots | 1080 × 1920 |
 
-Each folder has one subfolder per locale (`en`, `zh_TW`), with six scenes in
+Each folder has one subfolder per locale (`en`, `fr`, `zh_TW`), with six scenes in
 upload order:
 
 1. `01_maple_in_tune`: Maple, lever harp, A♭ in tune
@@ -24,8 +24,8 @@ upload order:
 
 ```bash
 pip install pillow                        # once
-tool/store_screenshots/generate.sh        # en + zh_TW, all devices
-tool/store_screenshots/generate.sh de fr it zh   # other app locales
+tool/store_screenshots/generate.sh        # en + fr + zh_TW, all devices
+tool/store_screenshots/generate.sh de it zh      # other app locales
 DEVICES=android_phone tool/store_screenshots/generate.sh en
 ```
 

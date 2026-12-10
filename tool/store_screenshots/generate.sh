@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generates App Store / Google Play screenshots of the tuner.
 #
-#   tool/store_screenshots/generate.sh                # en + zh_TW, all devices
+#   tool/store_screenshots/generate.sh                # en + fr + zh_TW, all devices
 #   tool/store_screenshots/generate.sh en de fr       # chosen locales
 #   DEVICES=android_phone tool/store_screenshots/generate.sh en
 #
@@ -20,7 +20,7 @@ RAW_DIR="$ROOT/build/store_screenshots/raw"
 OUT_DIR="$ROOT/store/screenshots"
 
 LOCALES=("$@")
-[ ${#LOCALES[@]} -eq 0 ] && LOCALES=(en zh_TW)
+[ ${#LOCALES[@]} -eq 0 ] && LOCALES=(en fr zh_TW)
 
 python3 -c "import PIL" 2>/dev/null || { echo "Needs Pillow: pip install pillow" >&2; exit 1; }
 
