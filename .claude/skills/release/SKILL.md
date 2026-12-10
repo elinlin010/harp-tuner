@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release Harpie to Google Play and the App Store. Bumps the version only when it hasn't been bumped since the last release, writes the store "What's New" in all 12 languages, re-renders the store screenshots and keeps the ones that changed, runs the checks, opens the release PR, then starts the Release workflow, which publishes to Google Play and submits the tested TestFlight build to the App Store. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
+description: Release Harpie to Google Play and the App Store. Bumps the version only when it hasn't been bumped since the last release, writes the store "What's New" in all 14 languages, re-renders the store screenshots and keeps the ones that changed, runs the checks, opens the release PR, then starts the Release workflow, which publishes to Google Play and submits the tested TestFlight build to the App Store. Use when the user asks to release, publish, ship to the stores, push a version to production, or retry a failed store upload.
 ---
 
 # Release Harpie to the stores
