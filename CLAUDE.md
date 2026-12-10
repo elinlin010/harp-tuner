@@ -63,7 +63,7 @@ lib/
     notice_dialog.dart         # NoticeDialog: the shared shell of the one-time notices
     layout_offer.dart          # One-time "Try the new layout?" offer + "Try it anytime" follow-up
     device_tuner.dart          # DeviceTuner: the device layout (Harpie as a handheld tuner)
-  l10n/                        # ARB files + generated app_localizations*.dart (12 locales)
+  l10n/                        # ARB files + generated app_localizations*.dart (14 locales)
   utils/music_utils.dart       # frequencyToNoteInfo(), cents math
 ```
 
@@ -81,7 +81,7 @@ lib/
 - Pedal harp: 47 strings, C♭1–G♭7, all pedals flat — `HarpPresets.pedalHarp`.
 - Lap harp was removed. `HarpType` has only `leverHarp` and `pedalHarp`.
 
-**Localisation:** 12 locales (en, de, fr, it, es, nl, pl, sr, ja, ko, zh, zh_TW; Serbian is Latin script, picked as `sr_Latn` so Flutter's own strings are Latin too — `app_sr_Latn.arb` only sets the locale and falls back to `app_sr.arb`). ARB template is `app_en.arb`. Regenerate with `flutter gen-l10n` (configured in `l10n.yaml`). Parametric keys use `{placeholder}` syntax with typed placeholders in the `@key` metadata block.
+**Localisation:** 14 locales (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW; Serbian is Latin script, picked as `sr_Latn` so Flutter's own strings are Latin too — `app_sr_Latn.arb` only sets the locale and falls back to `app_sr.arb`). ARB template is `app_en.arb`. Regenerate with `flutter gen-l10n` (configured in `l10n.yaml`). Parametric keys use `{placeholder}` syntax with typed placeholders in the `@key` metadata block.
 
 **Settings sheet patterns:**
 - Row layout for label + control: use `Expanded` on the label (left-aligned) and wrap controls in a `Row(mainAxisSize: MainAxisSize.min)` (right-aligned).
@@ -140,7 +140,7 @@ In QA mode, flag any code that doesn't match `DESIGN.md`.
 
 ## Development Principles
 
-**i18n is non-negotiable.** Every user-visible string must live in the ARB files — never hardcode text in widgets. When adding any feature that shows text: write the ARB key first in all 12 locales (en, de, fr, it, es, nl, pl, sr, ja, ko, zh, zh_TW), then use `l10n.yourKey` in the widget. Parametric keys (e.g. `{count} strings`) need typed placeholder metadata in the `@key` block.
+**i18n is non-negotiable.** Every user-visible string must live in the ARB files — never hardcode text in widgets. When adding any feature that shows text: write the ARB key first in all 14 locales (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW), then use `l10n.yourKey` in the widget. Parametric keys (e.g. `{count} strings`) need typed placeholder metadata in the `@key` block.
 
 **Test across locales before shipping.** German and Italian translations tend to be longer than English. A layout that fits "A4 Reference" may not fit "Riferimento A4". Design settings rows to handle long labels gracefully: `Expanded` on the label with `overflow: TextOverflow.ellipsis, maxLines: 1`, and group controls on the right with `mainAxisSize: MainAxisSize.min`.
 
@@ -195,7 +195,7 @@ A lever layout is a contiguous window of `HarpPresets.leverPool` (40 strings, A�
 
 ## ARB Placeholder Changes
 
-When adding a new `{placeholder}` to an existing ARB key: update all 12 locale files (app_en.arb, app_de.arb, app_fr.arb, app_it.arb, app_es.arb, app_nl.arb, app_pl.arb, app_sr.arb, app_ja.arb, app_ko.arb, app_zh.arb, app_zh_TW.arb) before running `flutter gen-l10n`. Missing even one locale causes inconsistent generated Dart method signatures.
+When adding a new `{placeholder}` to an existing ARB key: update all 14 locale files (app_en.arb, app_de.arb, app_fr.arb, app_it.arb, app_es.arb, app_nl.arb, app_pl.arb, app_cs.arb, app_sv.arb, app_sr.arb, app_ja.arb, app_ko.arb, app_zh.arb, app_zh_TW.arb) before running `flutter gen-l10n`. Missing even one locale causes inconsistent generated Dart method signatures.
 
 ## ref.listen Side Effects
 
@@ -278,7 +278,7 @@ Use the project skill **`/release`** (`.claude/skills/release/SKILL.md`) to publ
 
 - `.github/workflows/release.yml` (Actions → Release → Run workflow on `main` or a `release/*` branch, or a pushed `v<version>` tag) publishes the `pubspec.yaml` version. Play: production track, all users (`release_status: completed`; the Actions variable `PLAY_ROLLOUT`, e.g. `0.2`, makes it staged). App Store: submits the version's build already in TestFlight (Xcode Cloud uploads every `main` build with its own build number; input `ios_build` picks one, default newest), automatic release on approval, no phased release. Only a version with no build in App Store Connect is built and uploaded by the workflow. It tags `v<version>` and creates the GitHub Release only after every selected store succeeded. Input `platforms` (both/android/ios) re-runs one store.
 - Uploads are fastlane lanes in `fastlane/Fastfile` (`android release`, `ios release`; gems pinned in `Gemfile.lock`). iOS signs in CI with the manual "Apple Distribution" cert + "Harpie App Store" profile from secrets.
-- Store "What's New" lives in `store/release_notes/<build>/<locale>.txt` (en, de, fr, it, es, nl, pl, sr, ja, ko, zh, zh_TW), one text for both stores. `dart tool/release/check_release_notes.dart` enforces ≤500 chars (Play), no ♭♮♯ and no emoji; the workflow runs it. Notes go only to listing languages that already exist (en → en-US/en-GB, zh_TW → zh-TW/zh-Hant, zh → zh-CN/zh-Hans). The old `android/fastlane/metadata/android/en-US/changelogs/` files are history only.
-- **Store listing text** lives in `store/listing/<locale>/` (`title.txt` ≤30 = Play title + App Store name, `description.txt` ≤4000 = both stores' description, `short_description.txt` ≤80 = Play only), one text for both stores, uploaded by every release (`listing_for` in `fastlane/Fastfile`). Unlike notes, it **adds** missing Play listing languages (en-US, de-DE, fr-FR, it-IT, es-ES, nl-NL, pl-PL, sr, ja-JP, ko-KR, zh-CN, zh-TW); the App Store also gets them added (`APP_STORE_LISTING_LANGUAGES`: en-US, de-DE, fr-FR, it, es-ES, nl-NL, pl, ja, ko, zh-Hans, zh-Hant; Apple has no Serbian). Optional `keywords.txt` (≤100, comma-separated) sets App Store keywords for that language; without it ASC's keywords stay. A language without a support URL gets the English one (ASC refuses a submission without it). App Store subtitle and promotional text stay in App Store Connect. `dart tool/release/check_store_listing.dart` checks lengths, ♭♮♯ and emoji; the workflow runs it. Edit the listing in these files, not in the store consoles, or the next release overwrites the change.
+- Store "What's New" lives in `store/release_notes/<build>/<locale>.txt` (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW), one text for both stores. `dart tool/release/check_release_notes.dart` enforces ≤500 chars (Play), no ♭♮♯ and no emoji; the workflow runs it. Notes go only to listing languages that already exist (en → en-US/en-GB, zh_TW → zh-TW/zh-Hant, zh → zh-CN/zh-Hans). The old `android/fastlane/metadata/android/en-US/changelogs/` files are history only.
+- **Store listing text** lives in `store/listing/<locale>/` (`title.txt` ≤30 = Play title + App Store name, `description.txt` ≤4000 = both stores' description, `short_description.txt` ≤80 = Play only), one text for both stores, uploaded by every release (`listing_for` in `fastlane/Fastfile`). Unlike notes, it **adds** missing Play listing languages (en-US, de-DE, fr-FR, it-IT, es-ES, nl-NL, pl-PL, cs-CZ, sv-SE, sr, ja-JP, ko-KR, zh-CN, zh-TW); the App Store also gets them added (`APP_STORE_LISTING_LANGUAGES`: en-US, de-DE, fr-FR, it, es-ES, nl-NL, pl, cs, sv, ja, ko, zh-Hans, zh-Hant; Apple has no Serbian). Optional `keywords.txt` (≤100, comma-separated) sets App Store keywords for that language; without it ASC's keywords stay. A language without a support URL gets the English one (ASC refuses a submission without it). App Store subtitle and promotional text stay in App Store Connect. `dart tool/release/check_store_listing.dart` checks lengths, ♭♮♯ and emoji; the workflow runs it. Edit the listing in these files, not in the store consoles, or the next release overwrites the change.
 - Version bumps happen in their own bump PR (to test on TestFlight first) or in the release PR (`chore(release): v<version>`), never in feature PRs. `/release` bumps only when the `pubspec.yaml` version was already released.
 - **Screenshots:** the release PR re-renders `store/screenshots/` (`tool/store_screenshots/generate.sh en zh_TW`, then `tool/store_screenshots/compare.py`, which reverts noise-only diffs: same-toolchain renders are pixel-identical, tolerance 0.01% of pixels). When `store/screenshots/` changed since the last `v*` tag, the workflow replaces Play's phone screenshots and every App Store size, for listing languages with a full set; input `screenshots` = `always`/`never` overrides.

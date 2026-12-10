@@ -1977,6 +1977,8 @@ const _languages = [
   MapEntry(Locale('es'), 'Español'),
   MapEntry(Locale('nl'), 'Nederlands'),
   MapEntry(Locale('pl'), 'Polski'),
+  MapEntry(Locale('cs'), 'Čeština'),
+  MapEntry(Locale('sv'), 'Svenska'),
   MapEntry(Locale('ja'), '日本語'),
   MapEntry(Locale('ko'), '한국어'),
   // Latin script: plain Locale('sr') would load Flutter's Cyrillic Material strings.
