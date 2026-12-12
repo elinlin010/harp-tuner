@@ -651,25 +651,7 @@ abstract class AppLocalizations {
   /// **'Press the mic key to start'**
   String get deviceIdleMsg;
 
-  /// Device screen indicator: lever harp with this many strings. Short caps.
-  ///
-  /// In en, this message translates to:
-  /// **'LEVER {count}'**
-  String deviceAnnLever(int count);
-
-  /// Device screen indicator: pedal harp. Short caps.
-  ///
-  /// In en, this message translates to:
-  /// **'PEDAL'**
-  String get deviceAnnPedal;
-
-  /// Device screen indicator: no instrument, any note. Short caps.
-  ///
-  /// In en, this message translates to:
-  /// **'CHROMATIC'**
-  String get deviceAnnChromatic;
-
-  /// Device screen indicator: the A4 reference pitch as a frequency only, with no "A4" (it read like a note name).
+  /// Device layout, value on the A4 key: the A4 reference pitch as a frequency only, with no "A4" (it read like a note name).
   ///
   /// In en, this message translates to:
   /// **'{hz} Hz'**

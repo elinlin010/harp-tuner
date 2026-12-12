@@ -293,17 +293,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'HENDEL $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDAAL';
-
-  @override
-  String get deviceAnnChromatic => 'CHROMATISCH';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

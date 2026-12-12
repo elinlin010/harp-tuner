@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "OK",
   "deviceIdleMsg": "マイクキーを押して開始",
-  "deviceAnnLever": "レバー {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "ペダル",
-  "deviceAnnChromatic": "クロマチック",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

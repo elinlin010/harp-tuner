@@ -292,17 +292,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deviceIdleMsg => 'Stiskněte tlačítko mikrofonu';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'PÁČKY $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDÁLY';
-
-  @override
-  String get deviceAnnChromatic => 'CHROMATICKÁ';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

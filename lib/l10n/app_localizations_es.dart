@@ -293,17 +293,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deviceIdleMsg => 'Pulsa la tecla del micrófono para empezar';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'PALANCAS $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDALES';
-
-  @override
-  String get deviceAnnChromatic => 'CROMÁTICO';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

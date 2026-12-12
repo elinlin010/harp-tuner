@@ -293,17 +293,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get deviceIdleMsg => 'Pritisnite taster mikrofona da počnete';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'POLUG. $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDALNA';
-
-  @override
-  String get deviceAnnChromatic => 'HROMATSKI';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

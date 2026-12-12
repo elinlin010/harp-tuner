@@ -16,6 +16,7 @@ import 'package:harp_tuner/theme/device_finish.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/widgets/device_tuner.dart';
 import 'package:harp_tuner/widgets/note_text.dart';
+import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -119,7 +120,12 @@ Widget _screen({
   );
 }
 
-Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
+Widget _device(
+  TunerThemeData theme, {
+  double? cents,
+  HarpType? harp,
+  ValueChanged<SettingsSection>? onSettingsSection,
+}) {
   final strings = harp == null
       ? const <Never>[]
       : HarpPresets.stringsFor(harp);
@@ -138,6 +144,7 @@ Widget _device(TunerThemeData theme, {double? cents, HarpType? harp}) {
         a4Hz: 440,
         strings: strings,
         activeString: null,
+        onSettingsSection: onSettingsSection,
         theme: theme,
       ),
     ),
@@ -305,7 +312,7 @@ void main() {
       await tester.pumpWidget(_device(TunerThemes.linen, cents: 2));
       await _settle(tester);
       expect(find.byType(StringVisualizer), findsNothing);
-      expect(find.text('CHROMATIC'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
     });
 
     testWidgets('lever harp: rail, labelled Stop key and settings key',
@@ -314,16 +321,34 @@ void main() {
           _device(TunerThemes.maple, cents: 2, harp: HarpType.leverHarp));
       await _settle(tester);
       expect(find.byType(StringVisualizer), findsOneWidget);
-      expect(find.text('LEVER 34'), findsOneWidget);
+      // Instrument and A4 are keys that print their value, like the
+      // classic layout's cards.
+      expect(find.text('HARP'), findsOneWidget);
+      expect(find.text('Lever · 34'), findsOneWidget);
       // The calibration reads as a frequency, not "A4 440" (a note name),
       // and the screen has no detected-Hz readout.
+      expect(find.text('A4'), findsOneWidget);
       expect(find.text('440 Hz'), findsOneWidget);
-      expect(find.textContaining('A4'), findsNothing);
+      expect(find.textContaining('A4 '), findsNothing);
+      expect(find.textContaining('Hz'), findsOneWidget);
+      expect(find.bySemanticsLabel('HARP, Lever · 34'), findsOneWidget);
+      expect(find.bySemanticsLabel('A4, 440 Hz'), findsOneWidget);
       expect(find.text('Stop'), findsOneWidget);
       expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
       // No mode annunciators and no reference key: there are no modes.
       expect(find.text('AUTO'), findsNothing);
       expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+    });
+
+    testWidgets('instrument and A4 keys open settings at their section',
+        (tester) async {
+      final opened = <SettingsSection>[];
+      await tester.pumpWidget(_device(TunerThemes.walnut,
+          harp: HarpType.pedalHarp, onSettingsSection: opened.add));
+      await _settle(tester);
+      await tester.tap(find.text('Pedal'));
+      await tester.tap(find.text('440 Hz'));
+      expect(opened, [SettingsSection.instrument, SettingsSection.a4]);
     });
 
     testWidgets('the idle halo animates, but not under reduced motion',
@@ -375,6 +400,43 @@ void main() {
       expect(tuner.listenToggles, 2);
       expect(find.text('Start Tuning'), findsOneWidget);
     });
+
+    // The tuning reminder floats up from the bottom while listening and
+    // stays until dismissed: it must not cover any key.
+    for (final size in const [
+      Size(360, 640), // 16:9 Android
+      Size(393, 852), // iPhone
+      Size(412, 915), // tall Android
+      Size(1024, 1366), // iPad
+    ]) {
+      testWidgets('the tuning reminder leaves every key clear at $size',
+          (tester) async {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final tuner = _StubTuner();
+        await tester.pumpWidget(_screen(
+            prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+        await _settle(tester);
+        await tester.tap(find.text('Start Tuning'));
+        await _settle(tester);
+
+        final card = tester.getRect(find
+            .descendant(
+                of: find.byType(SnackBar), matching: find.byType(Material))
+            .first);
+        for (final key in [
+          'Stop',
+          'HARP, Lever · 34',
+          'A4, 440 Hz',
+          'Settings',
+        ]) {
+          final rect = tester.getRect(find.bySemanticsLabel(key));
+          expect(rect.bottom, lessThanOrEqualTo(card.top),
+              reason: '$key at $size');
+        }
+      });
+    }
 
     testWidgets('tapping a string plays it, with no mode to switch',
         (tester) async {

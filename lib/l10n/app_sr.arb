@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "Razumem",
   "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
-  "deviceAnnLever": "POLUG. {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "PEDALNA",
-  "deviceAnnChromatic": "HROMATSKI",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

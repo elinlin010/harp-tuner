@@ -294,17 +294,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deviceIdleMsg => 'Appuyez sur la touche micro pour commencer';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'CELTIQUE $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PÉDALES';
-
-  @override
-  String get deviceAnnChromatic => 'CHROMATIQUE';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

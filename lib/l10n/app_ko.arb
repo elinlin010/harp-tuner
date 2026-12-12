@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "확인",
   "deviceIdleMsg": "마이크 키를 눌러 시작하세요",
-  "deviceAnnLever": "레버 {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "페달",
-  "deviceAnnChromatic": "크로매틱",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

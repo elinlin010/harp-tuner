@@ -294,17 +294,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deviceIdleMsg => 'Tryck på mikrofonknappen för att börja';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'SPAK $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDAL';
-
-  @override
-  String get deviceAnnChromatic => 'KROMATISK';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }
