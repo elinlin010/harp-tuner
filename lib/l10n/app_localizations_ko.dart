@@ -287,17 +287,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deviceIdleMsg => '마이크 키를 눌러 시작하세요';
 
   @override
-  String deviceAnnLever(int count) {
-    return '레버 $count';
-  }
-
-  @override
-  String get deviceAnnPedal => '페달';
-
-  @override
-  String get deviceAnnChromatic => '크로매틱';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

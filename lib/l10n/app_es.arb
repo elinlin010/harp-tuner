@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "Entendido",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
-  "deviceAnnLever": "PALANCAS {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "PEDALES",
-  "deviceAnnChromatic": "CROMÁTICO",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

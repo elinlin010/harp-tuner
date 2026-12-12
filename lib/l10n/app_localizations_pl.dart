@@ -292,17 +292,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get deviceIdleMsg => 'Naciśnij przycisk mikrofonu, aby zacząć';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'HACZYK. $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDAŁOWA';
-
-  @override
-  String get deviceAnnChromatic => 'CHROMATYCZNY';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

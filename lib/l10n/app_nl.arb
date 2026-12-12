@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "Begrepen",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
-  "deviceAnnLever": "HENDEL {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "PEDAAL",
-  "deviceAnnChromatic": "CHROMATISCH",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

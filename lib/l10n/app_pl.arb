@@ -118,16 +118,6 @@
   },
   "layoutLaterOkBtn": "Rozumiem",
   "deviceIdleMsg": "Naciśnij przycisk mikrofonu, aby zacząć",
-  "deviceAnnLever": "HACZYK. {count}",
-  "@deviceAnnLever": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deviceAnnPedal": "PEDAŁOWA",
-  "deviceAnnChromatic": "CHROMATYCZNY",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

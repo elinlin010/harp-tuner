@@ -287,17 +287,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deviceIdleMsg => 'マイクキーを押して開始';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'レバー $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'ペダル';
-
-  @override
-  String get deviceAnnChromatic => 'クロマチック';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

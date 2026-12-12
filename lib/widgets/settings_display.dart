@@ -10,6 +10,19 @@ import 'wood_surface.dart';
 
 enum SettingsSection { instrument, a4, stringCount, usageStats }
 
+/// The instrument as the settings cards and the device layout's instrument
+/// key show it: "Lever · 34", "Pedal" or "None".
+String instrumentDisplayValue(
+  AppLocalizations l10n,
+  HarpType? harp,
+  int leverStringCount,
+) => switch (harp) {
+  HarpType.leverHarp =>
+    '${l10n.settingsDisplayHarpLever} · $leverStringCount',
+  HarpType.pedalHarp => l10n.settingsDisplayHarpPedal,
+  null => l10n.settingsInstrumentNone,
+};
+
 class SettingsDisplay extends ConsumerWidget {
   final ValueChanged<SettingsSection> onTap;
 
@@ -21,19 +34,8 @@ class SettingsDisplay extends ConsumerWidget {
     final tuner = ref.watch(tunerProvider);
     final theme = ref.watch(tunerThemeProvider);
 
-    final String instrumentValue;
-    switch (tuner.selectedHarp) {
-      case HarpType.leverHarp:
-        instrumentValue =
-            '${l10n.settingsDisplayHarpLever} · ${tuner.leverStringCount}';
-        break;
-      case HarpType.pedalHarp:
-        instrumentValue = l10n.settingsDisplayHarpPedal;
-        break;
-      case null:
-        instrumentValue = l10n.settingsInstrumentNone;
-        break;
-    }
+    final instrumentValue =
+        instrumentDisplayValue(l10n, tuner.selectedHarp, tuner.leverStringCount);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),

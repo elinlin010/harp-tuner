@@ -704,7 +704,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
 extension on _TunerScreenState {
   // The device layout: the whole tuner as one handheld case. Settings open
-  // from the settings key or the screen's instrument / A4 annunciators.
+  // from the settings key, or at their section from the instrument / A4 keys.
   Widget _buildDevice(
     TunerState tuner,
     TunerThemeData theme,

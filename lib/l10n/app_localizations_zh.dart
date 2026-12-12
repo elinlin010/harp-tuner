@@ -286,17 +286,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceIdleMsg => '按麦克风键开始';
 
   @override
-  String deviceAnnLever(int count) {
-    return '拨键 $count';
-  }
-
-  @override
-  String get deviceAnnPedal => '踏板';
-
-  @override
-  String get deviceAnnChromatic => '半音阶';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }
@@ -591,17 +580,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deviceIdleMsg => '按麥克風鍵開始';
-
-  @override
-  String deviceAnnLever(int count) {
-    return '撥鍵 $count';
-  }
-
-  @override
-  String get deviceAnnPedal => '踏板';
-
-  @override
-  String get deviceAnnChromatic => '半音階';
 
   @override
   String deviceAnnA4(int hz) {

@@ -293,17 +293,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deviceIdleMsg => 'Premi il tasto microfono per iniziare';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'CELTICA $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDALI';
-
-  @override
-  String get deviceAnnChromatic => 'CROMATICO';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

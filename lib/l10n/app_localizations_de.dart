@@ -293,17 +293,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deviceIdleMsg => 'Drück die Mikrofontaste zum Starten';
 
   @override
-  String deviceAnnLever(int count) {
-    return 'HAKEN $count';
-  }
-
-  @override
-  String get deviceAnnPedal => 'PEDAL';
-
-  @override
-  String get deviceAnnChromatic => 'CHROMATISCH';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }

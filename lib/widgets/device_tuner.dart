@@ -14,9 +14,11 @@ import 'wood_surface.dart';
 
 // ── Device layout ─────────────────────────────────────────────────────────────
 //  Harpie drawn as a handheld tuner (design mockup v2/v2.5): one moulded case
-//  holding a backlit screen (instrument and A4 annunciators, note, needle
-//  scale), a strip of ♭ / ✓ / ♯ lights, the string rail in a recess, a wide
-//  Start / Stop key beside a settings key, and a speaker grille.
+//  holding a backlit screen (note, needle scale), a strip of ♭ / ✓ / ♯
+//  lights, the string rail in a recess, a full-width Start / Stop key, and a
+//  row of keys below it: instrument, A4 and settings. The instrument and A4
+//  keys print their current value, so the settings read at a glance from
+//  something that plainly presses.
 //
 //  It has no auto / reference modes: it always tunes to the nearest string,
 //  and tapping a string plays that string's tone.
@@ -90,17 +92,11 @@ class DeviceTuner extends StatelessWidget {
     final isSharp = lit && c > _inTuneCents;
     final isInTune = lit && c.abs() <= _inTuneCents;
 
-    final harpLabel = switch (harp) {
-      HarpType.leverHarp => l10n.deviceAnnLever(leverStringCount),
-      HarpType.pedalHarp => l10n.deviceAnnPedal,
-      null => l10n.deviceAnnChromatic,
-    };
-
-    // The annunciators name the current settings, so they have to read at a
-    // glance: 24 bold in a framed window (like the classic layout's cards),
-    // which also says they can be tapped.
-    final ann = theme.sans(24, weight: FontWeight.w700, color: f.ink)
-        .copyWith(letterSpacing: 0.8, height: 1.0);
+    // Caption and value of the instrument and A4 keys (the same words as
+    // the classic layout's cards).
+    final keyCaption = theme.sans(11, weight: FontWeight.w700)
+        .copyWith(letterSpacing: 1.2);
+    final keyValue = theme.sans(19, weight: FontWeight.w700);
 
     final board = SizedBox(
       width: kDeviceWidth,
@@ -140,46 +136,11 @@ class DeviceTuner extends StatelessWidget {
             ),
           ),
 
-          // Annunciators: instrument (left) and A4 (right). Each opens
-          // settings at its section.
-          Positioned(
-            left: 46,
-            width: 180,
-            top: 70,
-            height: 52,
-            child: _Annunciator(
-              label: harpLabel,
-              semanticsLabel: l10n.settingsInstrumentLabel,
-              style: ann,
-              frame: f.ink,
-              alignment: Alignment.centerLeft,
-              onTap: onSettingsSection == null
-                  ? null
-                  : () => onSettingsSection!(SettingsSection.instrument),
-            ),
-          ),
-          Positioned(
-            right: 46,
-            width: 112,
-            top: 70,
-            height: 52,
-            child: _Annunciator(
-              label: l10n.deviceAnnA4(a4Hz),
-              semanticsLabel: l10n.settingsA4CalibLabel,
-              style: ann,
-              frame: f.ink,
-              alignment: Alignment.centerRight,
-              onTap: onSettingsSection == null
-                  ? null
-                  : () => onSettingsSection!(SettingsSection.a4),
-            ),
-          ),
-
           // Note (no Hz readout: the note, needle and lights say it all).
           Positioned(
             left: 30,
             width: 330,
-            top: 132,
+            top: 108,
             height: 112,
             child: Semantics(
               label: isStale ? l10n.gaugeStaleSemantics : null,
@@ -284,13 +245,13 @@ class DeviceTuner extends StatelessWidget {
                 : CustomPaint(painter: _GrillePainter(f)),
           ),
 
-          // Keys: Start / Stop (wide, labelled, beckoning while idle) and
-          // settings, side by side above the grille, clear of the floating
+          // Keys: Start / Stop (full width, labelled, beckoning while idle),
+          // then instrument, A4 and settings. All clear of the floating
           // snackbars that rise from the bottom of the screen.
           Positioned(
             left: 30,
             top: 586,
-            width: 244,
+            width: 330,
             height: 84,
             child: _Beckon(
               active: !isListening && !reduceMotion,
@@ -309,10 +270,47 @@ class DeviceTuner extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 288,
-            top: 586,
-            width: 72,
-            height: 84,
+            left: 30,
+            top: 682,
+            width: 150,
+            height: 66,
+            child: _DeviceKey(
+              pressed: false,
+              label: l10n.settingsDisplayLabelInstrument,
+              value: instrumentDisplayValue(l10n, harp, leverStringCount),
+              labelStyle: keyCaption,
+              valueStyle: keyValue,
+              finish: f,
+              duration: quick,
+              onTap: onSettingsSection == null
+                  ? null
+                  : () => onSettingsSection!(SettingsSection.instrument),
+            ),
+          ),
+          Positioned(
+            left: 190,
+            top: 682,
+            width: 98,
+            height: 66,
+            child: _DeviceKey(
+              pressed: false,
+              label: l10n.settingsDisplayLabelA4,
+              // A frequency, never "A4 440", which reads like a note.
+              value: l10n.deviceAnnA4(a4Hz),
+              labelStyle: keyCaption,
+              valueStyle: keyValue,
+              finish: f,
+              duration: quick,
+              onTap: onSettingsSection == null
+                  ? null
+                  : () => onSettingsSection!(SettingsSection.a4),
+            ),
+          ),
+          Positioned(
+            left: 298,
+            top: 682,
+            width: 62,
+            height: 66,
             child: _DeviceKey(
               pressed: false,
               icon: Icons.settings_rounded,
@@ -321,15 +319,6 @@ class DeviceTuner extends StatelessWidget {
               duration: quick,
               onTap: onSettings,
             ),
-          ),
-
-          // Speaker grille.
-          Positioned(
-            left: 30,
-            top: 692,
-            width: 330,
-            height: 54,
-            child: CustomPaint(painter: _GrillePainter(f)),
           ),
 
           // Brand.
@@ -362,55 +351,6 @@ class DeviceTuner extends StatelessWidget {
 }
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
-
-class _Annunciator extends StatelessWidget {
-  final String label;
-  final String semanticsLabel;
-  final TextStyle style;
-  final Color frame;
-  final Alignment alignment;
-  final VoidCallback? onTap;
-
-  const _Annunciator({
-    required this.label,
-    required this.semanticsLabel,
-    required this.style,
-    required this.frame,
-    this.alignment = Alignment.center,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      label: '$semanticsLabel: $label',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Align(
-          alignment: alignment,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(
-                    color: frame.withValues(alpha: 0.55), width: 1.5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                child: Text(label, maxLines: 1, style: style),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _NoteReadout extends StatelessWidget {
   final String noteName;
@@ -549,24 +489,30 @@ class _Recess extends StatelessWidget {
 
 /// A hardware key. [lit] draws its icon (and [showLabel]'s label) in the
 /// finish's lit colour even when up, so the main key reads as the one to press.
+/// With a [value] (and no icon) the key prints [label] as a small caption
+/// over the value: a setting's key that shows what it is set to.
 class _DeviceKey extends StatelessWidget {
   final bool pressed;
-  final IconData icon;
+  final IconData? icon;
   final String label;
+  final String? value;
   final bool showLabel;
   final bool lit;
   final TextStyle? labelStyle;
+  final TextStyle? valueStyle;
   final DeviceFinish finish;
   final Duration duration;
   final VoidCallback? onTap;
 
   const _DeviceKey({
     required this.pressed,
-    required this.icon,
+    this.icon,
     required this.label,
+    this.value,
     this.showLabel = false,
     this.lit = false,
     this.labelStyle,
+    this.valueStyle,
     required this.finish,
     required this.duration,
     this.onTap,
@@ -581,9 +527,53 @@ class _DeviceKey extends StatelessWidget {
     final shadows =
         on && glow != null ? [Shadow(color: glow, blurRadius: 6)] : null;
     final iconWidget = Icon(icon, size: 34, color: fg, shadows: shadows);
+    final Widget face;
+    if (value != null) {
+      face = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              style: (labelStyle ?? const TextStyle())
+                  .copyWith(color: fg.withValues(alpha: 0.7)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value!,
+              maxLines: 1,
+              style: (valueStyle ?? const TextStyle()).copyWith(color: fg),
+            ),
+          ],
+        ),
+      );
+    } else if (showLabel) {
+      face = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          iconWidget,
+          const SizedBox(width: 10),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: (labelStyle ?? const TextStyle())
+                    .copyWith(color: fg, shadows: shadows),
+              ),
+            ),
+          ),
+        ],
+      );
+    } else {
+      face = iconWidget;
+    }
     return Semantics(
       button: true,
-      label: label,
+      label: value == null ? label : '$label, $value',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -625,28 +615,7 @@ class _DeviceKey extends StatelessWidget {
                   ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: showLabel
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            iconWidget,
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  style: (labelStyle ?? const TextStyle())
-                                      .copyWith(color: fg, shadows: shadows),
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : iconWidget,
-                ),
+                child: Center(child: face),
               ),
             ),
           ],
