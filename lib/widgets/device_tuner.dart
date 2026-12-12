@@ -31,7 +31,7 @@ const double kDeviceHeight = 800;
 
 // Needle scale geometry (board coordinates).
 const double _cx = 195;
-const double _cy = 526;
+const double _cy = 496;
 const double _r = 240;
 const double _degPerCent = 0.68;
 const double _inTuneCents = 15; // same threshold as the classic gauge
@@ -94,9 +94,10 @@ class DeviceTuner extends StatelessWidget {
 
     // Caption and value of the instrument and A4 keys (the same words as
     // the classic layout's cards).
-    final keyCaption = theme.sans(11, weight: FontWeight.w700)
-        .copyWith(letterSpacing: 1.2);
-    final keyValue = theme.sans(19, weight: FontWeight.w700);
+    final keyCaption = theme.sans(10, weight: FontWeight.w700)
+        .copyWith(letterSpacing: 1.2, height: 1.1);
+    final keyValue =
+        theme.sans(18, weight: FontWeight.w700).copyWith(height: 1.1);
 
     final board = SizedBox(
       width: kDeviceWidth,
@@ -140,7 +141,7 @@ class DeviceTuner extends StatelessWidget {
           Positioned(
             left: 30,
             width: 330,
-            top: 108,
+            top: 84,
             height: 112,
             child: Semantics(
               label: isStale ? l10n.gaugeStaleSemantics : null,
@@ -175,19 +176,19 @@ class DeviceTuner extends StatelessWidget {
           // ♭ / ✓ / ♯ lights.
           Positioned(
             left: 104,
-            top: 397,
+            top: 367,
             width: 20,
             child: ExcludeSemantics(child: _SilkGlyph('♭', f.silk)),
           ),
           Positioned(
             left: 266,
-            top: 397,
+            top: 367,
             width: 20,
             child: ExcludeSemantics(child: _SilkGlyph('♯', f.silk)),
           ),
           Positioned(
             left: 129,
-            top: 395,
+            top: 365,
             width: 132,
             height: 28,
             child: Semantics(
@@ -225,7 +226,7 @@ class DeviceTuner extends StatelessWidget {
           // String rail in its recess, or a second grille with no instrument.
           Positioned(
             left: 30,
-            top: 446,
+            top: 406,
             width: 330,
             height: 126,
             child: hasHarp
@@ -250,9 +251,9 @@ class DeviceTuner extends StatelessWidget {
           // snackbars that rise from the bottom of the screen.
           Positioned(
             left: 30,
-            top: 586,
+            top: 542,
             width: 330,
-            height: 84,
+            height: 70,
             child: _Beckon(
               active: !isListening && !reduceMotion,
               finish: f,
@@ -271,9 +272,9 @@ class DeviceTuner extends StatelessWidget {
           ),
           Positioned(
             left: 30,
-            top: 682,
+            top: 620,
             width: 150,
-            height: 66,
+            height: 48,
             child: _DeviceKey(
               pressed: false,
               label: l10n.settingsDisplayLabelInstrument,
@@ -289,9 +290,9 @@ class DeviceTuner extends StatelessWidget {
           ),
           Positioned(
             left: 190,
-            top: 682,
+            top: 620,
             width: 98,
-            height: 66,
+            height: 48,
             child: _DeviceKey(
               pressed: false,
               label: l10n.settingsDisplayLabelA4,
@@ -308,9 +309,9 @@ class DeviceTuner extends StatelessWidget {
           ),
           Positioned(
             left: 298,
-            top: 682,
+            top: 620,
             width: 62,
-            height: 66,
+            height: 48,
             child: _DeviceKey(
               pressed: false,
               icon: Icons.settings_rounded,
@@ -319,6 +320,15 @@ class DeviceTuner extends StatelessWidget {
               duration: quick,
               onTap: onSettings,
             ),
+          ),
+
+          // Speaker grille, under where the floating snackbars rise.
+          Positioned(
+            left: 30,
+            top: 690,
+            width: 330,
+            height: 58,
+            child: CustomPaint(painter: _GrillePainter(f)),
           ),
 
           // Brand.
@@ -540,7 +550,7 @@ class _DeviceKey extends StatelessWidget {
               style: (labelStyle ?? const TextStyle())
                   .copyWith(color: fg.withValues(alpha: 0.7)),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(
               value!,
               maxLines: 1,
@@ -738,10 +748,10 @@ Path deviceScreenPath() => Path()
   ..cubicTo(30, 78, 44, 68, 70, 65)
   ..quadraticBezierTo(195, 44, 320, 65)
   ..cubicTo(346, 68, 360, 78, 360, 102)
-  ..lineTo(360, 366)
-  ..quadraticBezierTo(360, 374, 352, 374)
-  ..lineTo(38, 374)
-  ..quadraticBezierTo(30, 374, 30, 366)
+  ..lineTo(360, 336)
+  ..quadraticBezierTo(360, 344, 352, 344)
+  ..lineTo(38, 344)
+  ..quadraticBezierTo(30, 344, 30, 336)
   ..close();
 
 Offset _pt(double cents, double r) {

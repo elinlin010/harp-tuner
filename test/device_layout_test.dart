@@ -401,6 +401,43 @@ void main() {
       expect(find.text('Start Tuning'), findsOneWidget);
     });
 
+    // The tuning reminder floats up from the bottom while listening and
+    // stays until dismissed: it must not cover any key.
+    for (final size in const [
+      Size(360, 640), // 16:9 Android
+      Size(393, 852), // iPhone
+      Size(412, 915), // tall Android
+      Size(1024, 1366), // iPad
+    ]) {
+      testWidgets('the tuning reminder leaves every key clear at $size',
+          (tester) async {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final tuner = _StubTuner();
+        await tester.pumpWidget(_screen(
+            prefs: {LayoutNotifier.kDeviceLayoutKey: true}, tuner: tuner));
+        await _settle(tester);
+        await tester.tap(find.text('Start Tuning'));
+        await _settle(tester);
+
+        final card = tester.getRect(find
+            .descendant(
+                of: find.byType(SnackBar), matching: find.byType(Material))
+            .first);
+        for (final key in [
+          'Stop',
+          'HARP, Lever · 34',
+          'A4, 440 Hz',
+          'Settings',
+        ]) {
+          final rect = tester.getRect(find.bySemanticsLabel(key));
+          expect(rect.bottom, lessThanOrEqualTo(card.top),
+              reason: '$key at $size');
+        }
+      });
+    }
+
     testWidgets('tapping a string plays it, with no mode to switch',
         (tester) async {
       final tuner = _StubTuner();
