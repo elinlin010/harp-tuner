@@ -30,6 +30,10 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
     var session : AVCaptureSession?
     var audioSession: AVAudioSession?
     var oldAudioSessionCategory: AVAudioSession.Category?
+    // Harpie patch: restore the whole session setup on stop, not only the
+    // category (the original left .measurement mode behind).
+    var oldAudioSessionMode: AVAudioSession.Mode?
+    var oldAudioSessionOptions: AVAudioSession.CategoryOptions = []
     // Harpie patch: AVCaptureSession start/stop run here, in order, off the
     // main thread (Apple: startRunning() blocks; don't call it on main).
     private let sessionQueue = DispatchQueue(label: "aaron.code.com/mic_stream.session")
@@ -69,11 +73,18 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
         // discarded, then stop the session on its queue.
         self.eventSink = nil
         stopSession()
-        // Restore the category after the session has stopped (same queue),
-        // as the original did synchronously.
+        // Restore the category after the session has stopped (queued behind
+        // the stop), as the original did synchronously. Back on main, and
+        // only if no new capture started meanwhile: restoring .playback
+        // under a running capture would cut its input.
         if let category = oldAudioSessionCategory, let audioSession = self.audioSession {
+            let mode = oldAudioSessionMode ?? .default
+            let options = oldAudioSessionOptions
             sessionQueue.async {
-                try? audioSession.setCategory(category)
+                DispatchQueue.main.async {
+                    guard self.session == nil else { return }
+                    try? audioSession.setCategory(category, mode: mode, options: options)
+                }
             }
         }
         return nil
@@ -153,9 +164,26 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
                 try audioCaptureDevice.lockForConfiguration()
                 locked = true
 
-                oldAudioSessionCategory = audioSession.category
+                // Remember the app's own setup (audioplayers' .playback), not
+                // ours from a previous start whose restore hasn't run yet.
+                if audioSession.category != .playAndRecord {
+                    oldAudioSessionCategory = audioSession.category
+                    oldAudioSessionMode = audioSession.mode
+                    oldAudioSessionOptions = audioSession.categoryOptions
+                }
 
-                try audioSession.setCategory(AVAudioSession.Category.record,mode: .measurement)
+                // Harpie patch: .playAndRecord, not .record. The record
+                // category silences all playback, so a string's reference
+                // tone played while the tuner listens made no sound on iOS.
+                // .defaultToSpeaker: playAndRecord otherwise routes output to
+                // the quiet earpiece. .allowBluetoothA2DP: tones still reach
+                // Bluetooth headphones, while the built-in mic keeps
+                // listening (no HFP, which would switch to the headset mic).
+                // .measurement keeps the input free of voice processing.
+                try audioSession.setCategory(
+                    .playAndRecord,
+                    mode: .measurement,
+                    options: [.defaultToSpeaker, .allowBluetoothA2DP])
 
                 try audioSession.setPreferredSampleRate(Double(SAMPLE_RATE))
 

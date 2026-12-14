@@ -530,7 +530,9 @@ class TunerNotifier extends Notifier<TunerState> {
 
     if (Platform.isIOS) {
       // iOS: AVAudioSession handles mic + speaker concurrently — no routing
-      // conflict. Keep the mic running. Suppress BEFORE play starts so YIN
+      // conflict, as long as the mic's session is .playAndRecord (the
+      // vendored mic_stream; its upstream .record silenced every tone).
+      // Keep the mic running. Suppress BEFORE play starts so YIN
       // ignores the reference tone during and immediately after playback.
       //
       // The synthesised tone is 2 s long. For bass notes (F♭3 and below) the
