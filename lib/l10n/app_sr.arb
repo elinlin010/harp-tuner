@@ -98,10 +98,11 @@
   "feedbackRatingFine": "U redu je",
   "feedbackRatingNeedsWork": "Treba doraditi",
   "feedbackRatingFrustrating": "Frustrira me",
-  "settingsDeviceLayoutToggle": "Izgled uređaja",
-  "settingsDeviceLayoutHint": "Izgleda kao ručni štimer",
+  "settingsLayoutLabel": "Izgled",
+  "layoutNameClassic": "Klasičan",
+  "layoutNameDevice": "Štimer",
   "layoutOfferTitle": "Isprobati novi izgled?",
-  "layoutOfferMsg": "Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu.",
+  "layoutOfferMsg": "Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu. Uvek se možete vratiti u Podešavanjima.",
   "layoutOfferTryBtn": "Isprobaj",
   "layoutOfferNotNowBtn": "Ne sada",
   "layoutLaterTitle": "Isprobajte bilo kada",
@@ -117,6 +118,8 @@
     }
   },
   "layoutLaterOkBtn": "Razumem",
+  "layoutSwitchedSnack": "Ovo je novi izgled. Više vam se sviđa stari?",
+  "layoutSwitchBackBtn": "Vrati",
   "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

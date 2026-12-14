@@ -259,17 +259,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrating';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Device layout';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Looks like a handheld tuner';
+  String get layoutNameClassic => 'Classic';
+
+  @override
+  String get layoutNameDevice => 'Tuner';
 
   @override
   String get layoutOfferTitle => 'Try the new layout?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.';
+      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are. You can switch back anytime in Settings.';
 
   @override
   String get layoutOfferTryBtn => 'Try it';
@@ -287,6 +290,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Got it';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'This is the new layout. Prefer the old one?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Switch back';
 
   @override
   String get deviceIdleMsg => 'Press the mic key to start';

@@ -98,10 +98,11 @@
   "feedbackRatingFine": "Prima",
   "feedbackRatingNeedsWork": "Kan beter",
   "feedbackRatingFrustrating": "Frustrerend",
-  "settingsDeviceLayoutToggle": "Apparaatweergave",
-  "settingsDeviceLayoutHint": "Ziet eruit als een handstemapparaat",
+  "settingsLayoutLabel": "Weergave",
+  "layoutNameClassic": "Klassiek",
+  "layoutNameDevice": "Stemapparaat",
   "layoutOfferTitle": "Nieuwe weergave proberen?",
-  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.",
+  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn. Je kunt altijd terug via Instellingen.",
   "layoutOfferTryBtn": "Proberen",
   "layoutOfferNotNowBtn": "Niet nu",
   "layoutLaterTitle": "Probeer het wanneer je wilt",
@@ -117,6 +118,8 @@
     }
   },
   "layoutLaterOkBtn": "Begrepen",
+  "layoutSwitchedSnack": "Dit is de nieuwe weergave. Liever de oude?",
+  "layoutSwitchBackBtn": "Terug",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

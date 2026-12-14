@@ -259,17 +259,20 @@ class AppLocalizationsPl extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrujące';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Układ urządzenia';
+  String get settingsLayoutLabel => 'Układ';
 
   @override
-  String get settingsDeviceLayoutHint => 'Wygląda jak ręczny stroik';
+  String get layoutNameClassic => 'Klasyczny';
+
+  @override
+  String get layoutNameDevice => 'Stroik';
 
   @override
   String get layoutOfferTitle => 'Wypróbujesz nowy układ?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian.';
+      'Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.';
 
   @override
   String get layoutOfferTryBtn => 'Wypróbuj';
@@ -287,6 +290,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Rozumiem';
+
+  @override
+  String get layoutSwitchedSnack => 'To nowy układ. Wolisz poprzedni?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Przywróć';
 
   @override
   String get deviceIdleMsg => 'Naciśnij przycisk mikrofonu, aby zacząć';

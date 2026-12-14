@@ -260,17 +260,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrante';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Diseño de dispositivo';
+  String get settingsLayoutLabel => 'Diseño';
 
   @override
-  String get settingsDeviceLayoutHint => 'Parece un afinador de mano';
+  String get layoutNameClassic => 'Clásico';
+
+  @override
+  String get layoutNameDevice => 'Afinador';
 
   @override
   String get layoutOfferTitle => '¿Pruebas el nuevo diseño?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.';
+      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian. Puedes volver al anterior cuando quieras en Ajustes.';
 
   @override
   String get layoutOfferTryBtn => 'Probar';
@@ -288,6 +291,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Entendido';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'Este es el nuevo diseño. ¿Prefieres el anterior?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Volver';
 
   @override
   String get deviceIdleMsg => 'Pulsa la tecla del micrófono para empezar';

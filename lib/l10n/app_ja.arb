@@ -98,10 +98,11 @@
   "feedbackRatingFine": "まあまあ",
   "feedbackRatingNeedsWork": "改善が必要",
   "feedbackRatingFrustrating": "使いにくい",
-  "settingsDeviceLayoutToggle": "デバイス表示",
-  "settingsDeviceLayoutHint": "ハンディチューナー風の見た目",
+  "settingsLayoutLabel": "表示",
+  "layoutNameClassic": "クラシック",
+  "layoutNameDevice": "チューナー",
   "layoutOfferTitle": "新しい表示を試しますか？",
-  "layoutOfferMsg": "Harpieがハンディチューナーのような見た目になりました。針のメーター、チューニングランプ、大きなスタートキーを備えています。弦をタップすると音が聴けます。テーマと設定はそのままです。",
+  "layoutOfferMsg": "Harpieがハンディチューナーのような見た目になりました。針のメーター、チューニングランプ、大きなスタートキーを備えています。弦をタップすると音が聴けます。テーマと設定はそのままです。設定からいつでも元に戻せます。",
   "layoutOfferTryBtn": "試す",
   "layoutOfferNotNowBtn": "今はしない",
   "layoutLaterTitle": "いつでも試せます",
@@ -117,6 +118,8 @@
     }
   },
   "layoutLaterOkBtn": "OK",
+  "layoutSwitchedSnack": "新しい表示になりました。元の表示に戻しますか？",
+  "layoutSwitchBackBtn": "元に戻す",
   "deviceIdleMsg": "マイクキーを押して開始",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

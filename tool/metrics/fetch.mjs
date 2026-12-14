@@ -33,6 +33,12 @@
 //   data/tuning_modes.json  week × platform × harp × mode × outcome: sessions that
 //                        used each mode (auto / reference; a session using both
 //                        counts once in each), outcome within that mode
+//   data/layouts.json    week × platform: which tuner layout people use and switch to
+//                        (app 1.6.0+). kind `tuning_users` = users who tuned with the
+//                        layout (user property `layout`, set at every tuning start);
+//                        kind `switch` = layout_changed by layout picked × source
+//                        (offer | settings | switch_back); kind `offer` =
+//                        layout_offer_answered by choice (try | not_now | dismissed)
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users; `testing` = the
 //                        version is newer than the newest v<version> tag, so not in the
@@ -801,7 +807,7 @@ const range = [{ startDate: WEEK, endDate: WEEK_END }];
 const eventFilter = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
 
 async function analyticsMetrics(status) {
-  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], tuningModes: [], retention: [], versions: [], languages: [] };
+  const out = { kpi: { ios: {}, android: {} }, funnel: [], tuning: [], tuningModes: [], layouts: [], retention: [], versions: [], languages: [] };
   const P = (p) => PLATFORM[p];
 
   for (const r of await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }],
@@ -860,6 +866,29 @@ async function analyticsMetrics(status) {
     }
   } catch (e) {
     status.notes.push(`Tuning breakdown needs the custom dimensions harp, mode, outcome registered in GA4: ${e.message}`);
+  }
+
+  // Tuner layout (classic / device): where users end up and how they got
+  // there. Each query on its own, so one unregistered dimension doesn't
+  // hide the others.
+  const layoutQueries = [
+    ['tuning_users', 'tuning_start', [{ name: 'customUser:layout' }], (r) => ({ layout: r['customUser:layout'] })],
+    ['switch', 'layout_changed', [{ name: 'customEvent:layout' }, { name: 'customEvent:source' }],
+      (r) => ({ layout: r['customEvent:layout'], source: r['customEvent:source'] })],
+    ['offer', 'layout_offer_answered', [{ name: 'customEvent:choice' }], (r) => ({ choice: r['customEvent:choice'] })],
+  ];
+  for (const [kind, event, dims, fields] of layoutQueries) {
+    try {
+      const rows = await ga4({ dateRanges: range, dimensions: [{ name: 'platform' }, ...dims],
+        metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+        dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: event } } } });
+      for (const r of rows) {
+        if (!P(r.platform)) continue;
+        out.layouts.push({ week: WEEK, platform: P(r.platform), kind, ...fields(r), events: r.eventCount, users: r.totalUsers });
+      }
+    } catch (e) {
+      status.notes.push(`Layout ${kind} needs ${dims.map((d) => d.name).join(', ')} registered in GA4: ${e.message}`);
+    }
   }
 
   // Weekly retention for the last five weekly cohorts of new users.
@@ -1557,6 +1586,7 @@ if (ga) {
   merge('funnel.json', ga.funnel, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   merge('tuning.json', ga.tuning, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   merge('tuning_modes.json', ga.tuningModes, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
+  merge('layouts.json', ga.layouts, (r) => thisWeek(r) || r.is_sample, recentWeeks(26));
   const cohorts = new Set(ga.retention.map((r) => r.cohort_week));
   merge('retention.json', ga.retention, (r) => cohorts.has(r.cohort_week) || r.is_sample, recentWeeks(26));
   merge('versions.json', markTesting(ga.versions), (r) => thisWeek(r) || r.is_sample, recentWeeks(12));

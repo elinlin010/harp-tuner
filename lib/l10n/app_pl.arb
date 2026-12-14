@@ -98,10 +98,11 @@
   "feedbackRatingFine": "W porządku",
   "feedbackRatingNeedsWork": "Do poprawy",
   "feedbackRatingFrustrating": "Frustrujące",
-  "settingsDeviceLayoutToggle": "Układ urządzenia",
-  "settingsDeviceLayoutHint": "Wygląda jak ręczny stroik",
+  "settingsLayoutLabel": "Układ",
+  "layoutNameClassic": "Klasyczny",
+  "layoutNameDevice": "Stroik",
   "layoutOfferTitle": "Wypróbujesz nowy układ?",
-  "layoutOfferMsg": "Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian.",
+  "layoutOfferMsg": "Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.",
   "layoutOfferTryBtn": "Wypróbuj",
   "layoutOfferNotNowBtn": "Nie teraz",
   "layoutLaterTitle": "Wypróbuj w dowolnej chwili",
@@ -117,6 +118,8 @@
     }
   },
   "layoutLaterOkBtn": "Rozumiem",
+  "layoutSwitchedSnack": "To nowy układ. Wolisz poprzedni?",
+  "layoutSwitchBackBtn": "Przywróć",
   "deviceIdleMsg": "Naciśnij przycisk mikrofonu, aby zacząć",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

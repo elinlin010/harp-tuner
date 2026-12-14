@@ -260,17 +260,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrante';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Layout dispositivo';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Sembra un accordatore tascabile';
+  String get layoutNameClassic => 'Classico';
+
+  @override
+  String get layoutNameDevice => 'Accordatore';
 
   @override
   String get layoutOfferTitle => 'Provare il nuovo layout?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e un grande tasto di avvio. Tocca una corda per sentirla. Tema e impostazioni restano come sono.';
+      'Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e un grande tasto di avvio. Tocca una corda per sentirla. Tema e impostazioni restano come sono. Puoi tornare indietro in qualsiasi momento da Impostazioni.';
 
   @override
   String get layoutOfferTryBtn => 'Prova';
@@ -288,6 +291,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Ho capito';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'Questo è il nuovo layout. Preferisci quello di prima?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Torna indietro';
 
   @override
   String get deviceIdleMsg => 'Premi il tasto microfono per iniziare';

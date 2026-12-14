@@ -254,17 +254,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get feedbackRatingFrustrating => '使いにくい';
 
   @override
-  String get settingsDeviceLayoutToggle => 'デバイス表示';
+  String get settingsLayoutLabel => '表示';
 
   @override
-  String get settingsDeviceLayoutHint => 'ハンディチューナー風の見た目';
+  String get layoutNameClassic => 'クラシック';
+
+  @override
+  String get layoutNameDevice => 'チューナー';
 
   @override
   String get layoutOfferTitle => '新しい表示を試しますか？';
 
   @override
   String get layoutOfferMsg =>
-      'Harpieがハンディチューナーのような見た目になりました。針のメーター、チューニングランプ、大きなスタートキーを備えています。弦をタップすると音が聴けます。テーマと設定はそのままです。';
+      'Harpieがハンディチューナーのような見た目になりました。針のメーター、チューニングランプ、大きなスタートキーを備えています。弦をタップすると音が聴けます。テーマと設定はそのままです。設定からいつでも元に戻せます。';
 
   @override
   String get layoutOfferTryBtn => '試す';
@@ -282,6 +285,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'OK';
+
+  @override
+  String get layoutSwitchedSnack => '新しい表示になりました。元の表示に戻しますか？';
+
+  @override
+  String get layoutSwitchBackBtn => '元に戻す';
 
   @override
   String get deviceIdleMsg => 'マイクキーを押して開始';

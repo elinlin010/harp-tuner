@@ -98,10 +98,11 @@
   "feedbackRatingFine": "Está bien",
   "feedbackRatingNeedsWork": "Hay que mejorarlo",
   "feedbackRatingFrustrating": "Frustrante",
-  "settingsDeviceLayoutToggle": "Diseño de dispositivo",
-  "settingsDeviceLayoutHint": "Parece un afinador de mano",
+  "settingsLayoutLabel": "Diseño",
+  "layoutNameClassic": "Clásico",
+  "layoutNameDevice": "Afinador",
   "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
-  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.",
+  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian. Puedes volver al anterior cuando quieras en Ajustes.",
   "layoutOfferTryBtn": "Probar",
   "layoutOfferNotNowBtn": "Ahora no",
   "layoutLaterTitle": "Pruébalo cuando quieras",
@@ -117,6 +118,8 @@
     }
   },
   "layoutLaterOkBtn": "Entendido",
+  "layoutSwitchedSnack": "Este es el nuevo diseño. ¿Prefieres el anterior?",
+  "layoutSwitchBackBtn": "Volver",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

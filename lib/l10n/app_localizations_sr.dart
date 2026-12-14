@@ -260,17 +260,20 @@ class AppLocalizationsSr extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrira me';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Izgled uređaja';
+  String get settingsLayoutLabel => 'Izgled';
 
   @override
-  String get settingsDeviceLayoutHint => 'Izgleda kao ručni štimer';
+  String get layoutNameClassic => 'Klasičan';
+
+  @override
+  String get layoutNameDevice => 'Štimer';
 
   @override
   String get layoutOfferTitle => 'Isprobati novi izgled?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu.';
+      'Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu. Uvek se možete vratiti u Podešavanjima.';
 
   @override
   String get layoutOfferTryBtn => 'Isprobaj';
@@ -288,6 +291,13 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Razumem';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'Ovo je novi izgled. Više vam se sviđa stari?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Vrati';
 
   @override
   String get deviceIdleMsg => 'Pritisnite taster mikrofona da počnete';

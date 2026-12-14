@@ -22,6 +22,7 @@ import '../theme/theme_provider.dart';
 import '../widgets/device_tuner.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/layout_offer.dart';
+import '../widgets/layout_preview.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
@@ -104,8 +105,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   }
 
   // One-time offer of the device layout, for every install, new or updated.
-  // Marked seen as soon as it shows. "Try it" switches layout; "Not now"
-  // says where the switch is (Settings › Theme › Device layout).
+  // Marked seen as soon as it shows. "Try it" switches layout and offers a
+  // way straight back; "Not now" says where the picker is (Settings ›
+  // Layout).
   Future<void> _showLayoutOffer() async {
     _noticeOpen = true;
     final layout = ref.read(layoutProvider.notifier);
@@ -125,6 +127,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     if (accepted == true) {
       await layout.setLayout(TunerLayout.device,
           source: LayoutChangeSource.offer);
+      if (mounted) _showSwitchBackNote();
     } else if (mounted) {
       unawaited(analytics.log('layout_later_shown'));
       await showDeviceLayoutLater(context);
@@ -132,6 +135,57 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     }
     _noticeOpen = false;
     _showNextNotice();
+  }
+
+  // Right after "Try it": a note that the layout changed, with a button
+  // straight back to the classic one, for whoever doesn't like what they
+  // see. Settings › Layout does the same later.
+  void _showSwitchBackNote() {
+    final theme = ref.read(tunerThemeProvider);
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final contentColor = _snackContentColor(theme);
+    final actionColor = theme.brightness == Brightness.light
+        ? theme.bg.withValues(alpha: 0.75)
+        : theme.inTune;
+    messenger.showSnackBar(
+      _floatingSnackBar(
+        theme,
+        duration: const Duration(seconds: 8),
+        content: Row(
+          children: [
+            Expanded(
+              child: Text(l10n.layoutSwitchedSnack,
+                  style: theme.sans(16, color: contentColor)),
+            ),
+            const SizedBox(width: 16),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  messenger.hideCurrentSnackBar();
+                  ref.read(layoutProvider.notifier).setLayout(
+                      TunerLayout.classic,
+                      source: LayoutChangeSource.switchBack);
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      l10n.layoutSwitchBackBtn,
+                      style: theme.sans(18,
+                          weight: FontWeight.w700, color: actionColor),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -931,6 +985,25 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
           _hPad(Text(l10n.settingsTitle, style: theme.sans(22, weight: FontWeight.w600))),
           const SizedBox(height: 24),
 
+          // ── Layout ────────────────────────────────────────────────────────
+          // First thing in the sheet, as two pictures: whoever opens
+          // Settings from either layout sees the other one and can go back
+          // with one tap.
+          _hPad(_SectionHeader(label: l10n.settingsLayoutLabel, icon: Icons.space_dashboard_outlined, theme: theme)),
+          const SizedBox(height: 12),
+          _hPad(_LayoutPickerRow(
+            current: ref.watch(layoutProvider).layout,
+            onSelect: (layout) =>
+                ref.read(layoutProvider.notifier).setLayout(layout),
+            theme: theme,
+            animDuration: animDuration,
+          )),
+
+          const SizedBox(height: 20),
+          Divider(color: theme.surfaceRim, height: 1),
+          const SizedBox(height: 20),
+
+
           // ── Instrument ────────────────────────────────────────────────────
           _pulseWrap(
             SettingsSection.instrument,
@@ -1063,15 +1136,6 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
             value: theme.brightness == Brightness.dark,
             onToggle: () =>
                 ref.read(tunerThemeProvider.notifier).toggleDarkMode(),
-            theme: theme,
-            animDuration: animDuration,
-          )),
-          _hPad(_SheetSwitchRow(
-            label: l10n.settingsDeviceLayoutToggle,
-            subtitle: l10n.settingsDeviceLayoutHint,
-            value: ref.watch(layoutProvider).isDevice,
-            onToggle: () =>
-                ref.read(layoutProvider.notifier).toggleDeviceLayout(),
             theme: theme,
             animDuration: animDuration,
           )),
@@ -1887,6 +1951,139 @@ class _InstrumentRow extends StatelessWidget {
 }
 
 // ── Theme picker ──────────────────────────────────────────────────────────────
+
+/// The two layouts side by side, each as a still of its screen with its
+/// name under it; the current one is ringed and ticked, like a theme swatch.
+class _LayoutPickerRow extends StatelessWidget {
+  final TunerLayout current;
+  final ValueChanged<TunerLayout> onSelect;
+  final TunerThemeData theme;
+  final Duration animDuration;
+
+  const _LayoutPickerRow({
+    required this.current,
+    required this.onSelect,
+    required this.theme,
+    required this.animDuration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, layout) in TunerLayout.values.indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(
+            child: _LayoutTile(
+              layout: layout,
+              name: switch (layout) {
+                TunerLayout.classic => l10n.layoutNameClassic,
+                TunerLayout.device => l10n.layoutNameDevice,
+              },
+              selected: layout == current,
+              onTap: () => onSelect(layout),
+              theme: theme,
+              animDuration: animDuration,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LayoutTile extends StatelessWidget {
+  final TunerLayout layout;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+  final TunerThemeData theme;
+  final Duration animDuration;
+
+  const _LayoutTile({
+    required this.layout,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+    required this.theme,
+    required this.animDuration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = theme.inTune;
+    final rim = (theme.wood != null ? WoodMaterials.goldRim : theme.surfaceRim)
+        .withValues(alpha: 0.6);
+    return Semantics(
+      label: name,
+      selected: selected,
+      button: true,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: animDuration,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected ? accent : rim,
+                  width: selected ? 2.5 : 1.5,
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LayoutPreview(
+                  layout: layout,
+                  height: 150,
+                  withPage: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (selected) ...[
+                  Icon(Icons.check_rounded,
+                      size: 18,
+                      color: theme.wood?.swatchCheck ?? accent),
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.sans(15,
+                        weight: selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
+                            ? theme.textPrimary
+                            : theme.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ThemePickerRow extends StatelessWidget {
   final TunerThemeData currentTheme;

@@ -253,17 +253,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackRatingFrustrating => '很糟糕';
 
   @override
-  String get settingsDeviceLayoutToggle => '设备布局';
+  String get settingsLayoutLabel => '布局';
 
   @override
-  String get settingsDeviceLayoutHint => '外观像手持调音器';
+  String get layoutNameClassic => '经典';
+
+  @override
+  String get layoutNameDevice => '调音器';
 
   @override
   String get layoutOfferTitle => '试试新布局？';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。';
+      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。随时可以在设置里换回去。';
 
   @override
   String get layoutOfferTryBtn => '试试看';
@@ -281,6 +284,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => '知道了';
+
+  @override
+  String get layoutSwitchedSnack => '这是新布局。想用原来的？';
+
+  @override
+  String get layoutSwitchBackBtn => '换回去';
 
   @override
   String get deviceIdleMsg => '按麦克风键开始';
@@ -549,17 +558,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get feedbackRatingFrustrating => '很糟糕';
 
   @override
-  String get settingsDeviceLayoutToggle => '裝置版面';
+  String get settingsLayoutLabel => '版面';
 
   @override
-  String get settingsDeviceLayoutHint => '外觀像手持調音器';
+  String get layoutNameClassic => '經典';
+
+  @override
+  String get layoutNameDevice => '調音器';
 
   @override
   String get layoutOfferTitle => '試試新版面？';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和一個大的開始鍵。點一下琴弦就能聽到它的音。你的主題和設定維持不變。';
+      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和一個大的開始鍵。點一下琴弦就能聽到它的音。你的主題和設定維持不變。隨時可以在設定裡換回去。';
 
   @override
   String get layoutOfferTryBtn => '試試看';
@@ -577,6 +589,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get layoutLaterOkBtn => '知道了';
+
+  @override
+  String get layoutSwitchedSnack => '這是新版面。想用原本的？';
+
+  @override
+  String get layoutSwitchBackBtn => '換回去';
 
   @override
   String get deviceIdleMsg => '按麥克風鍵開始';

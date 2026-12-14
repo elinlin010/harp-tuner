@@ -259,17 +259,20 @@ class AppLocalizationsCs extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrující';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Vzhled přístroje';
+  String get settingsLayoutLabel => 'Vzhled';
 
   @override
-  String get settingsDeviceLayoutHint => 'Vypadá jako ruční ladička';
+  String get layoutNameClassic => 'Klasický';
+
+  @override
+  String get layoutNameDevice => 'Ladička';
 
   @override
   String get layoutOfferTitle => 'Vyzkoušet nový vzhled?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie teď může vypadat jako ruční ladička, s ručičkovým displejem, kontrolkami ladění a jedním velkým tlačítkem Start. Klepnutím na strunu ji uslyšíte. Motiv a nastavení zůstanou beze změny.';
+      'Harpie teď může vypadat jako ruční ladička, s ručičkovým displejem, kontrolkami ladění a jedním velkým tlačítkem Start. Klepnutím na strunu ji uslyšíte. Motiv a nastavení zůstanou beze změny. Zpět se můžete kdykoli vrátit v Nastavení.';
 
   @override
   String get layoutOfferTryBtn => 'Vyzkoušet';
@@ -287,6 +290,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Rozumím';
+
+  @override
+  String get layoutSwitchedSnack => 'Toto je nový vzhled. Raději ten původní?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Vrátit zpět';
 
   @override
   String get deviceIdleMsg => 'Stiskněte tlačítko mikrofonu';

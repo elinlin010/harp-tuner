@@ -260,17 +260,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrierend';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Geräte-Layout';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Sieht aus wie ein Handstimmgerät';
+  String get layoutNameClassic => 'Klassisch';
+
+  @override
+  String get layoutNameDevice => 'Stimmgerät';
 
   @override
   String get layoutOfferTitle => 'Neues Layout ausprobieren?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind.';
+      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind. Du kannst jederzeit in den Einstellungen zurückwechseln.';
 
   @override
   String get layoutOfferTryBtn => 'Ausprobieren';
@@ -288,6 +291,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Verstanden';
+
+  @override
+  String get layoutSwitchedSnack => 'Das ist das neue Layout. Lieber das alte?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Zurück';
 
   @override
   String get deviceIdleMsg => 'Drück die Mikrofontaste zum Starten';

@@ -591,17 +591,23 @@ abstract class AppLocalizations {
   /// **'Frustrating'**
   String get feedbackRatingFrustrating;
 
-  /// Settings switch (Theme section): draw the tuner as a handheld hardware tuner instead of the classic gauge.
+  /// Settings section header for the layout picker (classic screen vs the device layout drawn as a hardware tuner). First section of the sheet.
   ///
   /// In en, this message translates to:
-  /// **'Device layout'**
-  String get settingsDeviceLayoutToggle;
+  /// **'Layout'**
+  String get settingsLayoutLabel;
 
-  /// Subtitle under the device layout switch.
+  /// Name under the picture of the classic layout (gauge card, settings cards, the original look) in the Settings layout picker. One short word.
   ///
   /// In en, this message translates to:
-  /// **'Looks like a handheld tuner'**
-  String get settingsDeviceLayoutHint;
+  /// **'Classic'**
+  String get layoutNameClassic;
+
+  /// Name under the picture of the device layout (Harpie drawn as a hardware tuner: case, needle screen, keys) in the Settings layout picker. One short word.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuner'**
+  String get layoutNameDevice;
 
   /// Title of the one-time dialog offering the new device layout.
   ///
@@ -612,7 +618,7 @@ abstract class AppLocalizations {
   /// Body of the device layout offer: what the new layout looks like; nothing else changes.
   ///
   /// In en, this message translates to:
-  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.'**
+  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are. You can switch back anytime in Settings.'**
   String get layoutOfferMsg;
 
   /// Main button of the layout offer: switch to the device layout now.
@@ -633,7 +639,7 @@ abstract class AppLocalizations {
   /// **'Try it anytime'**
   String get layoutLaterTitle;
 
-  /// Where to find the device layout switch later. section = the Theme section header, setting = the device layout switch label, both as shown in Settings.
+  /// Where to find the device layout later. section = the Layout section header (settingsLayoutLabel), setting = the device layout's name in the picker (layoutNameDevice), both as shown in Settings.
   ///
   /// In en, this message translates to:
   /// **'You can switch to the new layout anytime in Settings › {section} › {setting}.'**
@@ -644,6 +650,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get layoutLaterOkBtn;
+
+  /// Note at the bottom of the screen right after the user tried the new layout from the one-time offer.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the new layout. Prefer the old one?'**
+  String get layoutSwitchedSnack;
+
+  /// Button on that note: go back to the classic layout. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back'**
+  String get layoutSwitchBackBtn;
 
   /// Device layout screen text before tuning starts; the mic key is the big left key.
   ///

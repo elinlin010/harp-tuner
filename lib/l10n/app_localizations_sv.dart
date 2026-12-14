@@ -261,17 +261,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrerande';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Apparatlayout';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Ser ut som en handhållen stämapparat';
+  String get layoutNameClassic => 'Klassisk';
+
+  @override
+  String get layoutNameDevice => 'Stämapparat';
 
   @override
   String get layoutOfferTitle => 'Testa den nya layouten?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu se ut som en handhållen stämapparat, med visarskärm, stämlampor och en stor Start-knapp. Tryck på en sträng för att höra den. Ditt tema och dina inställningar är oförändrade.';
+      'Harpie kan nu se ut som en handhållen stämapparat, med visarskärm, stämlampor och en stor Start-knapp. Tryck på en sträng för att höra den. Ditt tema och dina inställningar är oförändrade. Du kan byta tillbaka när som helst i Inställningar.';
 
   @override
   String get layoutOfferTryBtn => 'Testa';
@@ -289,6 +292,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Uppfattat';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'Det här är den nya layouten. Hellre den gamla?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Byt tillbaka';
 
   @override
   String get deviceIdleMsg => 'Tryck på mikrofonknappen för att börja';

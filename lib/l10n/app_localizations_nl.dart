@@ -260,17 +260,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrerend';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Apparaatweergave';
+  String get settingsLayoutLabel => 'Weergave';
 
   @override
-  String get settingsDeviceLayoutHint => 'Ziet eruit als een handstemapparaat';
+  String get layoutNameClassic => 'Klassiek';
+
+  @override
+  String get layoutNameDevice => 'Stemapparaat';
 
   @override
   String get layoutOfferTitle => 'Nieuwe weergave proberen?';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.';
+      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn. Je kunt altijd terug via Instellingen.';
 
   @override
   String get layoutOfferTryBtn => 'Proberen';
@@ -288,6 +291,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get layoutLaterOkBtn => 'Begrepen';
+
+  @override
+  String get layoutSwitchedSnack =>
+      'Dit is de nieuwe weergave. Liever de oude?';
+
+  @override
+  String get layoutSwitchBackBtn => 'Terug';
 
   @override
   String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
