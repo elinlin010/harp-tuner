@@ -48,8 +48,8 @@
 //   data/devices_daily.json  day × platform × device type (phone / tablet / desktop = Mac / other):
 //                        App Store downloads (sales report), page views, sessions, deletions and
 //                        crashes (iOS analytics); Firebase users, tuning sessions, in-tune sessions;
-//                        Crashlytics crash-free users per form factor (written by --daily; Firebase
-//                        rows leave out versions still in testing)
+//                        Crashlytics crashes and users who crashed per form factor (written by --daily;
+//                        Firebase rows leave out versions still in testing)
 //   data/device_models.json  the last 28 days' device models: Firebase users and tuning sessions,
 //                        Crashlytics crashes; replaced by every --daily run that reaches yesterday
 //   data/retention_devices.json  cohort week × platform × device type × weeks later (Firebase,
@@ -1016,7 +1016,7 @@ if (DAILY) {
   // The same per day, split by device type (phone / tablet / desktop / other): data/devices_daily.json.
   const DEVICE_FIELDS = ['store_downloads', 'downloads_source', 'page_views', 'impressions', 'deletions', 'store_sessions', 'store_crashes',
     'active_users', 'new_users', 'app_sessions', 'engagement_min', 'tuning_users', 'tuning_sessions', 'in_tune_sessions', 'activated_users',
-    'crash_users', 'crashed_users', 'crash_free_users_pct'];
+    'crashlytics_crashes', 'crashed_users'];
   const oldDevices = readJson(path.join(DATA, 'devices_daily.json'), []);
   const deviceRows = new Map();
   const putDevice = (day, p, device, fields) => {
@@ -1025,7 +1025,9 @@ if (DAILY) {
     if (!deviceRows.has(key)) {
       const base = { day, platform: p, device };
       for (const f of DEVICE_FIELDS) base[f] = null;
-      deviceRows.set(key, Object.assign(base, oldDevices.find((r) => r.day === day && r.platform === p && r.device === device) || {}));
+      const was = oldDevices.find((r) => r.day === day && r.platform === p && r.device === device) || {};
+      for (const f of DEVICE_FIELDS) if (was[f] !== undefined) base[f] = was[f];
+      deviceRows.set(key, base);
     }
     const r = deviceRows.get(key);
     for (const [k, v] of Object.entries(fields)) if (v !== undefined) r[k] = v;
@@ -1351,15 +1353,18 @@ if (DAILY) {
     // Device models of the last 28 days, only from a run that reaches yesterday.
     if (TO === addDays(today, -1)) {
       const mdr = [{ startDate: MODEL_FROM, endDate: TO }];
-      const mdims = [{ name: 'platform' }, { name: 'deviceCategory' }, { name: 'mobileDeviceBranding' }, { name: 'mobileDeviceMarketingName' }];
-      const key = (r) => `${PLATFORM[r.platform]}|${cat(r)}|${r.mobileDeviceBranding}|${r.mobileDeviceMarketingName}`;
+      // iOS leaves the marketing name unset: then the model (e.g. "iPad Air (5th generation)") is used.
+      const mdims = [{ name: 'platform' }, { name: 'deviceCategory' }, { name: 'mobileDeviceBranding' }, { name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' }];
+      const modelOf = (r) => [r.mobileDeviceMarketingName, r.mobileDeviceModel].find((v) => v && v !== '(not set)') || '(not set)';
+      const key = (r) => `${PLATFORM[r.platform]}|${cat(r)}|${r.mobileDeviceBranding}|${modelOf(r)}`;
       const byModel = new Map();
       for (const r of await ga4({ dateRanges: mdr, dimensions: mdims, metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }],
         dimensionFilter: released || undefined, limit: 1000 })) {
         if (!PLATFORM[r.platform]) continue;
-        byModel.set(key(r), { from: MODEL_FROM, to: TO, source: 'firebase', platform: PLATFORM[r.platform], device: cat(r) || 'other',
-          brand: r.mobileDeviceBranding, model: r.mobileDeviceMarketingName, active_users: r.activeUsers, new_users: r.newUsers,
-          tuning_sessions: 0, in_tune_sessions: 0 });
+        const m = byModel.get(key(r)) || { from: MODEL_FROM, to: TO, source: 'firebase', platform: PLATFORM[r.platform], device: cat(r) || 'other',
+          brand: r.mobileDeviceBranding, model: modelOf(r), active_users: 0, new_users: 0, tuning_sessions: 0, in_tune_sessions: 0 };
+        m.active_users += r.activeUsers; m.new_users += r.newUsers;
+        byModel.set(key(r), m);
       }
       try {
         for (const r of await ga4({ dateRanges: mdr, dimensions: [...mdims, { name: 'customEvent:outcome' }], metrics: [{ name: 'eventCount' }],
@@ -1387,7 +1392,8 @@ if (DAILY) {
       }
     }
 
-    // Weekly retention per device type: the last eight weekly cohorts of new users.
+    // Weekly retention per device type: the last eight weekly cohorts of new users. No version
+    // filter here: GA4 applies it to every week's row, so the cohort's size would change by week.
     try {
       const lastMonday = addDays(TO, -((parseDay(TO).getUTCDay() + 6) % 7) - 7);
       const ret = [];
@@ -1397,30 +1403,33 @@ if (DAILY) {
         const rows = await ga4({
           dimensions: [{ name: 'cohort' }, { name: 'cohortNthWeek' }, { name: 'deviceCategory' }],
           metrics: [{ name: 'cohortActiveUsers' }, { name: 'cohortTotalUsers' }],
-          dimensionFilter: all({ filter: { fieldName: 'platform', stringFilter: { value: ga } } }, released),
+          dimensionFilter: { filter: { fieldName: 'platform', stringFilter: { value: ga } } },
           cohortSpec: { cohorts, cohortsRange: { granularity: 'WEEKLY', startOffset: 0, endOffset: 4 } },
         });
+        // The cohort's size is its week-0 users, the same for every week after.
+        const size = new Map(rows.filter((r) => Number(r.cohortNthWeek) === 0).map((r) => [`${r.cohort}|${cat(r)}`, r.cohortActiveUsers]));
         for (const r of rows) {
           const n = Number(r.cohortNthWeek);
           if (addDays(r.cohort, 7 * n + 6) > TO) continue; // week not over yet
+          const cohortUsers = size.get(`${r.cohort}|${cat(r)}`) ?? r.cohortTotalUsers;
           ret.push({ cohort_week: r.cohort, platform: p, device: cat(r) || 'other', week_n: n, users: r.cohortActiveUsers,
-            cohort_users: r.cohortTotalUsers, retained: r.cohortTotalUsers ? round(r.cohortActiveUsers / r.cohortTotalUsers) : null });
+            cohort_users: cohortUsers, retained: cohortUsers ? round(Math.min(1, r.cohortActiveUsers / cohortUsers)) : null });
         }
       }
       retentionDeviceRows = ret;
     } catch (e) { notes.push(`Retention by device: ${String(e.message).slice(0, 200)}`); }
 
-    // Crash-free users per form factor and day (Crashlytics keeps 90 days).
+    // Crashes and users who crashed per form factor and day (Crashlytics keeps 90 days).
     const cFrom = FROM < addDays(today, -89) ? addDays(today, -89) : FROM;
     if (cFrom <= TO) for (const [p, appId] of Object.entries(CFG.crashlyticsApps)) for (const [ff, t] of [['PHONE', 'phone'], ['TABLET', 'tablet']]) {
       try {
         const res = await crashReport(appId, 'appSummary', { from: cFrom, to: TO, errorTypes: ['FATAL'], formFactors: [ff], granularity: 'TIME_GRANULARITY_DAY' });
         for (const m of (res.groups || []).flatMap((g) => g.metrics || [])) {
           const d = intervalDay(m); if (d < cFrom || d > TO) continue;
+          // With a device filter Crashlytics counts only the users who crashed, so there is no
+          // crash-free share here: compare crashed users with the day's Firebase active users.
           const c = crashMetrics(m);
-          if (c.users == null && !c.events) continue;
-          putDevice(d, p, t, { crash_users: c.users, crashed_users: c.impacted_users,
-            crash_free_users_pct: c.crash_free_users_pct ?? (c.users ? round((1 - c.impacted_users / c.users) * 100, 3) : null) });
+          putDevice(d, p, t, { crashlytics_crashes: c.events, crashed_users: c.impacted_users });
         }
       } catch (e) { notes.push(`${p} ${ff} crash-free users: ${String(e.message).slice(0, 200)}`); }
     }
@@ -1450,7 +1459,8 @@ if (DAILY) {
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
 
-  writeJson(path.join(DATA, 'devices_daily.json'), [...oldDevices.filter((r) => !deviceRows.has(`${r.day}|${r.platform}|${r.device}`)), ...deviceRows.values()]
+  const onlyDeviceFields = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['day', 'platform', 'device', ...DEVICE_FIELDS].includes(k)));
+  writeJson(path.join(DATA, 'devices_daily.json'), [...oldDevices.filter((r) => !deviceRows.has(`${r.day}|${r.platform}|${r.device}`)).map(onlyDeviceFields), ...deviceRows.values()]
     .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || a.device.localeCompare(b.device)));
   if (modelRows) writeJson(path.join(DATA, 'device_models.json'), modelRows
     .sort((a, b) => a.source.localeCompare(b.source) || a.platform.localeCompare(b.platform) || (b.active_users ?? b.crashed_users) - (a.active_users ?? a.crashed_users)));
