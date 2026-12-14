@@ -45,6 +45,15 @@
 //                        users and users (written by --daily)
 //   data/crash_issues.json  the top Crashlytics issues of the last 7 and 28 days, per platform,
 //                        replaced by every --daily run
+//   data/devices_daily.json  day × platform × device type (phone / tablet / desktop = Mac / other):
+//                        App Store downloads (sales report), page views, sessions, deletions and
+//                        crashes (iOS analytics); Firebase users, tuning sessions, in-tune sessions;
+//                        Crashlytics crashes and users who crashed per form factor (written by --daily;
+//                        Firebase rows leave out versions still in testing)
+//   data/device_models.json  the last 28 days' device models: Firebase users and tuning sessions,
+//                        Crashlytics crashes; replaced by every --daily run that reaches yesterday
+//   data/retention_devices.json  cohort week × platform × device type × weeks later (Firebase,
+//                        last eight weekly cohorts, replaced by every --daily run)
 //   data/reviews.json    every store review seen (accumulated daily; Play's API
 //                        only serves the last 7 days)
 //   weeks/<week>/feedback.json  that week's reviews + in-app feedback, for the report
@@ -136,6 +145,16 @@ const NEWEST_RELEASE = (() => {
 const markTesting = (rows) => (NEWEST_RELEASE ? rows.map((r) => ({ ...r,
   testing: isStoreVersion(r.version) && versionCmp(String(r.version), NEWEST_RELEASE) > 0 })) : rows);
 const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+// Device type from a store's or Firebase's device name: App Store "iPhone" / "iPad" / "Desktop"
+// (Mac), Firebase deviceCategory "mobile" / "tablet" / "desktop", Crashlytics form factor.
+function deviceType(v) {
+  const s = String(v ?? '').toLowerCase();
+  if (!s || s === '(not set)') return null;
+  if (/ipad|tablet/.test(s)) return 'tablet';
+  if (/iphone|ipod|mobile|phone/.test(s)) return 'phone';
+  if (/desktop|mac/.test(s)) return 'desktop';
+  return 'other';
+}
 
 class HttpError extends Error {}
 async function http(url, opts = {}, kind = 'json') {
@@ -662,12 +681,13 @@ async function playMetrics(status) {
 // Needs the role "Firebase Crashlytics Viewer" on the Firebase service account. Reports cover at
 // most the last 90 days.
 const CRASH_DIMENSION_KEYS = ['version', 'issue', 'operatingSystem', 'device'];
-async function crashReport(appId, report, { from, to, errorTypes = [], granularity, pageSize = 25 }) {
+async function crashReport(appId, report, { from, to, errorTypes = [], formFactors = [], granularity, pageSize = 25 }) {
   const project = appId.split(':')[1];
   const q = new URLSearchParams();
   q.set('filter.interval.start_time', `${from}T00:00:00Z`);
   q.set('filter.interval.end_time', `${addDays(to, 1)}T00:00:00Z`);
   for (const t of errorTypes) q.append('filter.issue.error_types', t);
+  for (const f of formFactors) q.append('filter.device.form_factors', f);
   if (granularity) q.set('granularity', granularity);
   q.set('page_size', String(pageSize));
   return google(CFG.fbKey, 'https://www.googleapis.com/auth/cloud-platform',
@@ -993,6 +1013,31 @@ if (DAILY) {
     return rows.get(key);
   };
   const put = (day, p, fields) => { const r = rowOf(day, p); for (const [k, v] of Object.entries(fields)) if (v !== undefined) r[k] = v; };
+  // The same per day, split by device type (phone / tablet / desktop / other): data/devices_daily.json.
+  const DEVICE_FIELDS = ['store_downloads', 'downloads_source', 'page_views', 'impressions', 'deletions', 'store_sessions', 'store_crashes',
+    'active_users', 'new_users', 'app_sessions', 'engagement_min', 'tuning_users', 'tuning_sessions', 'in_tune_sessions', 'activated_users',
+    'crashlytics_crashes', 'crashed_users'];
+  const oldDevices = readJson(path.join(DATA, 'devices_daily.json'), []);
+  const deviceRows = new Map();
+  const putDevice = (day, p, device, fields) => {
+    if (!device) return;
+    const key = `${day}|${p}|${device}`;
+    if (!deviceRows.has(key)) {
+      const base = { day, platform: p, device };
+      for (const f of DEVICE_FIELDS) base[f] = null;
+      const was = oldDevices.find((r) => r.day === day && r.platform === p && r.device === device) || {};
+      for (const f of DEVICE_FIELDS) if (was[f] !== undefined) base[f] = was[f];
+      deviceRows.set(key, base);
+    }
+    const r = deviceRows.get(key);
+    for (const [k, v] of Object.entries(fields)) if (v !== undefined) r[k] = v;
+  };
+  // Rows grouped by the device type of one column.
+  const byDevice = (list, ...names) => {
+    const m = new Map();
+    for (const r of list) { const t = deviceType(col(r, ...names)) || 'other'; if (!m.has(t)) m.set(t, []); m.get(t).push(r); }
+    return m;
+  };
   const dstatus = { generatedAt: new Date().toISOString(), from: FROM, to: TO, sources: {} };
   async function step(name, fn) {
     const st = { ok: false, notes: [] };
@@ -1040,6 +1085,9 @@ if (DAILY) {
       for (const r of bought) { const v = await fxToUsd(num(col(r, 'Customer Price')), col(r, 'Customer Currency'), d); if (v != null) { paid += v * units(r); n += units(r); } }
       f.avg_customer_price_usd = n ? round(paid / n, 2) : null;
       put(d, 'ios', f);
+      // First downloads by device (the sales report's Device: iPhone, iPad, Desktop = Mac, …).
+      for (const t of ['phone', 'tablet']) putDevice(d, 'ios', t, { store_downloads: 0, downloads_source: 'sales' });
+      for (const [t, list2] of byDevice(first, 'Device')) putDevice(d, 'ios', t, { store_downloads: sum(list2, units), downloads_source: 'sales' });
     }
   });
 
@@ -1079,6 +1127,19 @@ if (DAILY) {
       const cur = rowOf(d, 'ios');
       if (cur.store_downloads == null && agg.store_downloads != null) Object.assign(f, { store_downloads: agg.store_downloads, redownloads: agg.redownloads, downloads_source: 'analytics', listing_conversions: agg.store_downloads });
       put(d, 'ios', f);
+      // The same by device (every App Store analytics report has a Device column).
+      const split = new Map();
+      for (const [key, list] of Object.entries(grp)) for (const [t, l] of byDevice(list, 'Device')) {
+        if (!split.has(t)) split.set(t, {});
+        split.get(t)[key] = l;
+      }
+      for (const [t, g] of split) {
+        const a = ascAggregate(g, 1).kpi;
+        const fd = { impressions: a.impressions, page_views: a.page_views, deletions: a.deletions, store_sessions: a.store_sessions, store_crashes: a.crashes };
+        // Downloads from analytics (sampled) only for a day without the sales report.
+        if (cur.downloads_source !== 'sales' && a.store_downloads != null) Object.assign(fd, { store_downloads: a.store_downloads, downloads_source: 'analytics' });
+        putDevice(d, 'ios', t, fd);
+      }
     }
   });
 
@@ -1239,6 +1300,141 @@ if (DAILY) {
     [crashRows, crashVersionRows, crashIssueRows] = [cRows, versionsFailed ? null : cVersions, cIssues];
   });
 
+  // Phones vs tablets (and Macs): Firebase Analytics users, tuning sessions and in-tune results per
+  // device type and day; Crashlytics crash-free users per form factor and day; the device models of
+  // the last 28 days (data/device_models.json); weekly retention per device type
+  // (data/retention_devices.json). Versions not in the stores yet (testers, Play's pre-launch test
+  // devices, which include tablets) are left out.
+  let modelRows = null, retentionDeviceRows = null;
+  await step('devices', async (notes) => {
+    const gaDay = (v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+    const MODEL_FROM = addDays(TO, -27);
+    const wideFrom = FROM < MODEL_FROM ? FROM : MODEL_FROM;
+    const testingVersions = NEWEST_RELEASE ? [...new Set((await ga4({ dateRanges: [{ startDate: wideFrom, endDate: TO }],
+      dimensions: [{ name: 'appVersion' }], metrics: [{ name: 'activeUsers' }], limit: 1000 }))
+      .map((r) => r.appVersion).filter((v) => isStoreVersion(v) && versionCmp(v, NEWEST_RELEASE) > 0))] : [];
+    if (!NEWEST_RELEASE) notes.push('No v<version> tag found: versions in testing are counted too.');
+    const released = testingVersions.length
+      ? { notExpression: { filter: { fieldName: 'appVersion', inListFilter: { values: testingVersions } } } } : null;
+    const all = (...exprs) => { const l = exprs.filter(Boolean); return l.length > 1 ? { andGroup: { expressions: l } } : l[0]; };
+    const onlyEvents = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+    const dr = [{ startDate: FROM, endDate: TO }];
+    const cat = (r) => deviceType(r.deviceCategory);
+
+    const users = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }, { name: 'deviceCategory' }],
+      metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }, { name: 'sessions' }, { name: 'userEngagementDuration' }],
+      dimensionFilter: released || undefined, limit: 10000 });
+    const events = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }, { name: 'deviceCategory' }, { name: 'eventName' }],
+      metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+      dimensionFilter: all(onlyEvents(['tuning_start', 'tuning_end', 'first_in_tune']), released), limit: 10000 });
+    let outcomes = null;
+    try {
+      outcomes = await ga4({ dateRanges: dr, dimensions: [{ name: 'date' }, { name: 'platform' }, { name: 'deviceCategory' }, { name: 'customEvent:outcome' }],
+        metrics: [{ name: 'eventCount' }], dimensionFilter: all(onlyEvents(['tuning_end']), released), limit: 10000 });
+    } catch (e) { notes.push(`In-tune sessions need the custom dimension outcome: ${String(e.message).slice(0, 120)}`); }
+    const first = users.map((r) => gaDay(r.date)).sort()[0];
+    if (first) {
+      const types = (p) => new Set(['phone', 'tablet', ...users.filter((r) => PLATFORM[r.platform] === p).map(cat).filter(Boolean)]);
+      for (const d of days) if (d >= first) for (const p of ['ios', 'android']) for (const t of types(p)) {
+        const at = (r) => gaDay(r.date) === d && PLATFORM[r.platform] === p && cat(r) === t;
+        const u = users.filter(at), ev = (name) => events.filter((r) => at(r) && r.eventName === name);
+        const engagement = sum(u, (r) => r.userEngagementDuration);
+        const active = sum(u, (r) => r.activeUsers);
+        putDevice(d, p, t, {
+          active_users: active, new_users: sum(u, (r) => r.newUsers), app_sessions: sum(u, (r) => r.sessions),
+          engagement_min: active ? round(engagement / 60 / active, 2) : null,
+          tuning_users: sum(ev('tuning_start'), (r) => r.totalUsers), tuning_sessions: sum(ev('tuning_end'), (r) => r.eventCount),
+          activated_users: sum(ev('first_in_tune'), (r) => r.totalUsers),
+          in_tune_sessions: outcomes ? sum(outcomes.filter((r) => at(r) && r['customEvent:outcome'] === 'in_tune'), (r) => r.eventCount) : null,
+        });
+      }
+    } else notes.push('Firebase Analytics has no users in this range.');
+
+    // Device models of the last 28 days, only from a run that reaches yesterday.
+    if (TO === addDays(today, -1)) {
+      const mdr = [{ startDate: MODEL_FROM, endDate: TO }];
+      // iOS leaves the marketing name unset: then the model (e.g. "iPad Air (5th generation)") is used.
+      const mdims = [{ name: 'platform' }, { name: 'deviceCategory' }, { name: 'mobileDeviceBranding' }, { name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' }];
+      const modelOf = (r) => [r.mobileDeviceMarketingName, r.mobileDeviceModel].find((v) => v && v !== '(not set)') || '(not set)';
+      const key = (r) => `${PLATFORM[r.platform]}|${cat(r)}|${r.mobileDeviceBranding}|${modelOf(r)}`;
+      const byModel = new Map();
+      for (const r of await ga4({ dateRanges: mdr, dimensions: mdims, metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }],
+        dimensionFilter: released || undefined, limit: 1000 })) {
+        if (!PLATFORM[r.platform]) continue;
+        const m = byModel.get(key(r)) || { from: MODEL_FROM, to: TO, source: 'firebase', platform: PLATFORM[r.platform], device: cat(r) || 'other',
+          brand: r.mobileDeviceBranding, model: modelOf(r), active_users: 0, new_users: 0, tuning_sessions: 0, in_tune_sessions: 0 };
+        m.active_users += r.activeUsers; m.new_users += r.newUsers;
+        byModel.set(key(r), m);
+      }
+      try {
+        for (const r of await ga4({ dateRanges: mdr, dimensions: [...mdims, { name: 'customEvent:outcome' }], metrics: [{ name: 'eventCount' }],
+          dimensionFilter: all(onlyEvents(['tuning_end']), released), limit: 1000 })) {
+          const m = byModel.get(key(r)); if (!m) continue;
+          m.tuning_sessions += r.eventCount;
+          if (r['customEvent:outcome'] === 'in_tune') m.in_tune_sessions += r.eventCount;
+        }
+      } catch (e) { notes.push(`Model tuning sessions: ${String(e.message).slice(0, 120)}`); }
+      modelRows = [...byModel.values()];
+      // Crashes per device model (Crashlytics), same 28 days.
+      for (const [p, appId] of Object.entries(CFG.crashlyticsApps)) {
+        try {
+          const res = await crashReport(appId, p === 'ios' ? 'topAppleDevices' : 'topAndroidDevices', { from: MODEL_FROM, to: TO, errorTypes: ['FATAL'], pageSize: 50 });
+          for (const g of res.groups || []) {
+            const dv = g.device || {};
+            const m = crashMetrics((g.metrics || [])[0]);
+            if (!m.events) continue;
+            const name = dv.marketingName || dv.displayName || dv.model || '(unknown)';
+            modelRows.push({ from: MODEL_FROM, to: TO, source: 'crashlytics', platform: p,
+              device: deviceType(dv.formFactor) || deviceType(name) || 'other', brand: dv.manufacturer || null, model: name,
+              crashes: m.events, crashed_users: m.impacted_users });
+          }
+        } catch (e) { notes.push(`${p} crashes by device model: ${String(e.message).slice(0, 200)}`); }
+      }
+    }
+
+    // Weekly retention per device type: the last eight weekly cohorts of new users. No version
+    // filter here: GA4 applies it to every week's row, so the cohort's size would change by week.
+    try {
+      const lastMonday = addDays(TO, -((parseDay(TO).getUTCDay() + 6) % 7) - 7);
+      const ret = [];
+      for (const [ga, p] of Object.entries(PLATFORM)) {
+        const cohorts = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => addDays(lastMonday, -7 * n)).map((w) => ({
+          name: w, dimension: 'firstSessionDate', dateRange: { startDate: w, endDate: addDays(w, 6) } }));
+        const rows = await ga4({
+          dimensions: [{ name: 'cohort' }, { name: 'cohortNthWeek' }, { name: 'deviceCategory' }],
+          metrics: [{ name: 'cohortActiveUsers' }, { name: 'cohortTotalUsers' }],
+          dimensionFilter: { filter: { fieldName: 'platform', stringFilter: { value: ga } } },
+          cohortSpec: { cohorts, cohortsRange: { granularity: 'WEEKLY', startOffset: 0, endOffset: 4 } },
+        });
+        // The cohort's size is its week-0 users, the same for every week after.
+        const size = new Map(rows.filter((r) => Number(r.cohortNthWeek) === 0).map((r) => [`${r.cohort}|${cat(r)}`, r.cohortActiveUsers]));
+        for (const r of rows) {
+          const n = Number(r.cohortNthWeek);
+          if (addDays(r.cohort, 7 * n + 6) > TO) continue; // week not over yet
+          const cohortUsers = size.get(`${r.cohort}|${cat(r)}`) ?? r.cohortTotalUsers;
+          ret.push({ cohort_week: r.cohort, platform: p, device: cat(r) || 'other', week_n: n, users: r.cohortActiveUsers,
+            cohort_users: cohortUsers, retained: cohortUsers ? round(Math.min(1, r.cohortActiveUsers / cohortUsers)) : null });
+        }
+      }
+      retentionDeviceRows = ret;
+    } catch (e) { notes.push(`Retention by device: ${String(e.message).slice(0, 200)}`); }
+
+    // Crashes and users who crashed per form factor and day (Crashlytics keeps 90 days).
+    const cFrom = FROM < addDays(today, -89) ? addDays(today, -89) : FROM;
+    if (cFrom <= TO) for (const [p, appId] of Object.entries(CFG.crashlyticsApps)) for (const [ff, t] of [['PHONE', 'phone'], ['TABLET', 'tablet']]) {
+      try {
+        const res = await crashReport(appId, 'appSummary', { from: cFrom, to: TO, errorTypes: ['FATAL'], formFactors: [ff], granularity: 'TIME_GRANULARITY_DAY' });
+        for (const m of (res.groups || []).flatMap((g) => g.metrics || [])) {
+          const d = intervalDay(m); if (d < cFrom || d > TO) continue;
+          // With a device filter Crashlytics counts only the users who crashed, so there is no
+          // crash-free share here: compare crashed users with the day's Firebase active users.
+          const c = crashMetrics(m);
+          putDevice(d, p, t, { crashlytics_crashes: c.events, crashed_users: c.impacted_users });
+        }
+      } catch (e) { notes.push(`${p} ${ff} crash-free users: ${String(e.message).slice(0, 200)}`); }
+    }
+  });
+
   if (crashRows) {
     const keep = (list) => list.filter((r) => r.day < FROM || r.day > TO);
     // A day before the first build with Crashlytics comes back with no users and no events: not a day of data.
@@ -1262,6 +1458,14 @@ if (DAILY) {
     writeJson(path.join(DATA, 'versions_daily.json'), markTesting([...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows])
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
+
+  const onlyDeviceFields = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['day', 'platform', 'device', ...DEVICE_FIELDS].includes(k)));
+  writeJson(path.join(DATA, 'devices_daily.json'), [...oldDevices.filter((r) => !deviceRows.has(`${r.day}|${r.platform}|${r.device}`)).map(onlyDeviceFields), ...deviceRows.values()]
+    .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || a.device.localeCompare(b.device)));
+  if (modelRows) writeJson(path.join(DATA, 'device_models.json'), modelRows
+    .sort((a, b) => a.source.localeCompare(b.source) || a.platform.localeCompare(b.platform) || (b.active_users ?? b.crashed_users) - (a.active_users ?? a.crashed_users)));
+  if (retentionDeviceRows) writeJson(path.join(DATA, 'retention_devices.json'), retentionDeviceRows
+    .sort((a, b) => a.cohort_week.localeCompare(b.cohort_week) || a.platform.localeCompare(b.platform) || a.device.localeCompare(b.device) || a.week_n - b.week_n));
 
   const fresh = [...rows.values()];
   const next = [...old.filter((r) => r.day < FROM || r.day > TO), ...fresh].sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform));
