@@ -873,6 +873,9 @@ async function analyticsMetrics(status) {
   // hide the others.
   const layoutQueries = [
     ['tuning_users', 'tuning_start', [{ name: 'customUser:layout' }], (r) => ({ layout: r['customUser:layout'] })],
+    // 2.0.0+: new installs (Tuner only) vs installs updated from 1.x.
+    ['tuning_users_cohort', 'tuning_start', [{ name: 'customUser:layout' }, { name: 'customUser:install_cohort' }],
+      (r) => ({ layout: r['customUser:layout'], cohort: r['customUser:install_cohort'] })],
     ['switch', 'layout_changed', [{ name: 'customEvent:layout' }, { name: 'customEvent:source' }],
       (r) => ({ layout: r['customEvent:layout'], source: r['customEvent:source'] })],
     ['offer', 'layout_offer_answered', [{ name: 'customEvent:choice' }], (r) => ({ choice: r['customEvent:choice'] })],

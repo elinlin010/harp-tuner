@@ -33,7 +33,7 @@ import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/utils/music_utils.dart';
-import 'package:harp_tuner/widgets/tuner_gauge.dart';
+import 'package:harp_tuner/widgets/device_tuner.dart';
 import 'package:harp_tuner/widgets/wood_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,21 +134,8 @@ List<_Scene> _scenes() {
   return [
     _Scene('01_maple_in_tune', TunerThemes.maple, _detected(ab4, 2)),
     _Scene('02_mahogany_flat', TunerThemes.mahogany, _detected(e5, -24)),
-    _Scene(
-      '03_spruce_reference',
-      TunerThemes.spruce,
-      TunerState(
-        selectedHarp: HarpType.leverHarp,
-        preferFlats: true,
-        isListening: true,
-        showTuningReminder: false,
-        tunerMode: TunerMode.reference,
-        referenceString: c5,
-        detectedHz: c5.frequency * pow(2, 19 / 1200),
-        closestNoteName: c5.label,
-        cents: 19,
-      ),
-    ),
+    // Cobalt: the hardware-tuner look (plastic case, amber screen).
+    _Scene('03_cobalt_sharp', TunerThemes.cobalt, _detected(c5, 19)),
     _Scene(
       '04_maple_themes',
       TunerThemes.maple,
@@ -173,10 +160,12 @@ List<_Scene> _scenes() {
 //
 // Product page header (21:9) and search results (3:2) art for iOS 27's App
 // Store: marketing art, not screenshots. A headline and subline (from
-// store/creative_assets/copy.json, per locale) beside the app's own gauge,
-// over a harp seen up close (neck, pins, full-height strings). Apple crops
-// these per device and guarantees only an "art safe area" in the middle, so
-// the text and the whole gauge sit inside it; the strings are background.
+// store/creative_assets/copy.json, per locale) beside the app's own Tuner
+// layout (the handheld case, as a new install sees it), over a harp seen up
+// close (neck, pins, full-height strings). Apple crops these per device and
+// guarantees only an "art safe area" in the middle, so the text and the
+// tuner's face (screen, lights and string rail) sit inside it; the keys
+// below and the strings are background.
 
 class _Creative {
   /// `header` or `search_results`: the key in copy.json and the file prefix.
@@ -188,16 +177,7 @@ class _Creative {
   final Rect safe;
   final TunerThemeData theme;
 
-  /// Gauge width (logical); the text gets the rest of the safe area.
-  final double gaugeWidth;
-
-  const _Creative(
-    this.kind,
-    this.physical,
-    this.safe,
-    this.theme,
-    this.gaugeWidth,
-  );
+  const _Creative(this.kind, this.physical, this.safe, this.theme);
 
   String get id => '${kind}_${theme.id}_$_localeArg';
 
@@ -220,31 +200,19 @@ List<_Creative> _creatives() => [
       const Size(3840, 1646),
       const Rect.fromLTWH(1097, 493, 1646, 661),
       theme,
-      600,
     ),
     _Creative(
       'search_results',
       const Size(3840, 2560),
       const Rect.fromLTWH(836, 765, 2168, 1030),
       theme,
-      470,
     ),
   ],
 ];
 
-// Widest gauge that still gives its readout (note circle and ♭/♯ lights) the
-// full 180 px it has on a phone, plus the clear space a phone shows under the
-// circle, for a gauge [height] tall. Mirrors TunerGauge's layout: the arc's
-// natural height is r * 0.5 + 64 with r = (width - 24 - 100) / (2 sin(1.4 / 2)),
-// and it takes height from the readout first. A gauge wider than this squeezes
-// the circle onto the card's frame.
-double _gaugeWidthFor(double height) {
-  final avail = height - 2 * 8 - 2 * 12; // card padding, frame clearance
-  // Gap, full readout, and the clear wood under the circle a phone shows.
-  final maxArc = avail - 16 - 180 - 24;
-  final maxRadius = (maxArc - 64) / 0.5;
-  return 2 * sin(1.4 / 2) * maxRadius + 100 + 24;
-}
+// The Tuner layout's face: the case top down to the string rail's bottom
+// edge (board y 532 in DeviceTuner). It must fit the safe area's height.
+const _deviceFaceHeight = 532.0;
 
 class _Banner extends StatefulWidget {
   final _Creative creative;
@@ -259,13 +227,38 @@ class _BannerState extends State<_Banner> {
   // The full 40-string lever pool, so the strings span any banner width.
   final _strings = HarpPresets.leverPool;
   late final _target = _string(_strings, 415.30); // 3A♭ (A♭4), as in scene 01
+  // The 34-string lever harp the device's rail shows, as in scene 01.
+  final _railStrings = _lever34();
+  late final _railTarget = _string(_railStrings, 415.30);
+  // Lit after the first frame: the rail only scrolls to a string that
+  // changes, so this centres it, as detection does in the app.
+  HarpStringModel? _active;
+  // Where the tuner landed, found after the first layout: the lit harp
+  // string runs behind it.
+  final _deviceKey = GlobalKey();
+  double? _deviceCentreX;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => setState(() => _active = _railTarget));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _deviceKey.currentContext!.findRenderObject() as RenderBox;
+      setState(
+        () =>
+            _deviceCentreX = box.localToGlobal(box.size.center(Offset.zero)).dx,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = widget.creative;
     final theme = c.theme;
     final safe = c.safeLogical;
-    final gaugeWidth = min(c.gaugeWidth, _gaugeWidthFor(safe.height));
+    // The device at the size its face fills the safe area's height.
+    final scale = safe.height / _deviceFaceHeight;
+    final deviceSize = const Size(kDeviceWidth, kDeviceHeight) * scale;
     return ColoredBox(
       color: theme.bg,
       child: ThemedPageBackground(
@@ -273,23 +266,24 @@ class _BannerState extends State<_Banner> {
         child: Stack(
           children: [
             // Background: a harp seen up close, its strings running the full
-            // height from the neck, the lit string behind the gauge. It fills
+            // height from the neck, the lit string behind the tuner. It fills
             // every crop; nothing in it has to survive one.
             Positioned.fill(
               child: _HarpField(
                 strings: _strings,
                 lit: _target,
-                centreX: safe.right - gaugeWidth / 2,
+                centreX: _deviceCentreX ?? safe.center.dx,
                 theme: theme,
               ),
             ),
-            // Key art, all inside the safe area: headline and subline on
-            // the left, the whole gauge on the right.
+            // Key art, centred in the safe area: headline and subline on
+            // the left, the tuner on the right.
             Positioned.fromRect(
               rect: safe,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
+                  Flexible(
                     // A soft wash of the page colour behind the text, so the
                     // strings don't run through the letters.
                     child: DecoratedBox(
@@ -305,58 +299,77 @@ class _BannerState extends State<_Banner> {
                           ),
                         ],
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Lines break only at the copy's \n; a line too
-                          // long for the column shrinks instead of wrapping.
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              widget.copy.title,
-                              softWrap: false,
-                              style: theme
-                                  .sans(
-                                    84,
-                                    weight: FontWeight.w600,
-                                    color: theme.textPrimary,
-                                  )
-                                  .copyWith(height: 1.08, letterSpacing: -1),
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              widget.copy.subtitle,
-                              softWrap: false,
-                              style: theme.sans(
-                                44,
-                                weight: FontWeight.w500,
-                                color: theme.textSecondary,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 40,
+                          vertical: 32,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Lines break only at the copy's \n; a line too
+                            // long for the column shrinks instead of wrapping.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                widget.copy.title,
+                                softWrap: false,
+                                style: theme
+                                    .sans(
+                                      84,
+                                      weight: FontWeight.w600,
+                                      color: theme.textPrimary,
+                                    )
+                                    .copyWith(height: 1.08, letterSpacing: -1),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 22),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                widget.copy.subtitle,
+                                softWrap: false,
+                                style: theme.sans(
+                                  44,
+                                  weight: FontWeight.w500,
+                                  color: theme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 40),
+                  const SizedBox(width: 24),
+                  // The Tuner layout, as the app draws it, listening and in
+                  // tune. Its face fills the safe area's height; the keys
+                  // hang below it, outside the safe area but in the banner.
                   SizedBox(
-                    width: gaugeWidth,
-                    // Tight height, as in the app: the card fills it and
-                    // centres the arc and readout, leaving room around them.
+                    width: deviceSize.width,
                     height: safe.height,
-                    child: TunerGauge(
-                      cents: 2,
-                      // As the app shows it by default with a harp: the bare
-                      // note, no octave number (Show scientific octave off).
-                      noteName: _target.label,
-                      isListening: true,
-                      theme: theme,
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      maxHeight: deviceSize.height,
+                      child: SizedBox.fromSize(
+                        key: _deviceKey,
+                        size: deviceSize,
+                        child: DeviceTuner(
+                          cents: 2,
+                          noteName: _railTarget.label,
+                          isListening: true,
+                          isStale: false,
+                          harp: HarpType.leverHarp,
+                          leverStringCount: _railStrings.length,
+                          a4Hz: 440,
+                          strings: _railStrings,
+                          activeString: _active,
+                          theme: theme,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -812,6 +825,8 @@ void main() {
           // or its dialog covers every scene and blocks the settings tap.
           LayoutNotifier.kOfferSeenKey: true,
         });
+        // As a new install sees the app: the Tuner (device) layout, and no
+        // layout picker in Settings.
 
         final boundary = GlobalKey();
         final theme = scene.theme;
@@ -821,6 +836,7 @@ void main() {
               startupThemeProvider.overrideWithValue(theme),
               tunerProvider.overrideWith(() => _SceneNotifier(scene.state)),
               localeProvider.overrideWith(() => _FixedLocale(locale)),
+              startupCohortProvider.overrideWithValue(InstallCohort.fresh),
             ],
             child: RepaintBoundary(
               key: boundary,
@@ -861,7 +877,7 @@ void main() {
         }
 
         if (scene.openSettings) {
-          await tester.tap(find.byIcon(Icons.tune_rounded));
+          await tester.tap(find.byIcon(Icons.settings_rounded));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 600));
           // Scroll so the sheet opens on a row boundary with the whole theme
@@ -984,22 +1000,47 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
         expect(tester.takeException(), isNull);
-        // Key art (the gauge and every text) inside the art safe area.
+        // Key art inside the art safe area: every headline text, and the
+        // tuner's face (its keys below may be cropped).
         final safe = creative.safeLogical.inflate(0.5);
-        for (final element in [
-          find.byType(TunerGauge),
-          ...find
-              .byType(Text)
+        final device = tester.getRect(find.byType(DeviceTuner));
+        final face = Rect.fromLTWH(
+          device.left,
+          device.top,
+          device.width,
+          device.height * _deviceFaceHeight / kDeviceHeight,
+        );
+        final texts = find.descendant(
+          of: find.byType(_Banner),
+          matching: find.byType(Text),
+        );
+        final headline = texts.evaluate().where(
+          (e) => find
+              .ancestor(
+                of: find.byElementPredicate((x) => x == e),
+                matching: find.byType(DeviceTuner),
+              )
               .evaluate()
-              .map((e) => find.byElementPredicate((x) => x == e)),
+              .isEmpty,
+        );
+        expect(headline.length, 2);
+        for (final r in [
+          face,
+          ...headline.map(
+            (e) => tester.getRect(find.byElementPredicate((x) => x == e)),
+          ),
         ]) {
-          final r = tester.getRect(element);
           expect(
             safe.contains(r.topLeft) && safe.contains(r.bottomRight),
             isTrue,
             reason: '$r outside the art safe area $safe',
           );
         }
+        expect(
+          device.bottom,
+          lessThanOrEqualTo(creative.logical.height),
+          reason: 'tuner cut off at the bottom',
+        );
 
         final render =
             boundary.currentContext!.findRenderObject()!
