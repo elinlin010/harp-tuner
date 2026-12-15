@@ -269,28 +269,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get layoutNameDevice => 'Stimmgerät';
 
   @override
-  String get layoutOfferTitle => 'Neues Layout ausprobieren?';
+  String get layoutOfferTitle => 'Das neue Layout ist da';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kann jetzt wie ein Handstimmgerät aussehen, mit Zeigeranzeige, Stimmlichtern und einer großen Starttaste. Tippe auf eine Saite, um sie zu hören. Dein Design und deine Einstellungen bleiben, wie sie sind. Du kannst jederzeit in den Einstellungen zurückwechseln.';
+      'Zeiger, Stimmlichter und eine große Starttaste – wie ein echtes Stimmgerät. Tippe auf eine Saite, um sie zu hören.';
 
   @override
   String get layoutOfferTryBtn => 'Ausprobieren';
 
   @override
-  String get layoutOfferNotNowBtn => 'Nicht jetzt';
+  String get layoutOfferNotNowBtn => 'Vielleicht später';
 
   @override
-  String get layoutLaterTitle => 'Jederzeit ausprobieren';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Du kannst jederzeit unter Einstellungen › $section › $setting zum neuen Layout wechseln.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Verstanden';
+  String get layoutLaterSnack =>
+      'Das neue Layout findest du jederzeit in den Einstellungen.';
 
   @override
   String get layoutSwitchedSnack =>

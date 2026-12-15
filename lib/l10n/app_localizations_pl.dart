@@ -268,28 +268,20 @@ class AppLocalizationsPl extends AppLocalizations {
   String get layoutNameDevice => 'Stroik';
 
   @override
-  String get layoutOfferTitle => 'Wypróbujesz nowy układ?';
+  String get layoutOfferTitle => 'Poznaj nowy układ';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.';
+      'Wskazówka, lampki strojenia i jeden duży przycisk Start — jak prawdziwy stroik. Stuknij strunę, aby ją usłyszeć.';
 
   @override
   String get layoutOfferTryBtn => 'Wypróbuj';
 
   @override
-  String get layoutOfferNotNowBtn => 'Nie teraz';
+  String get layoutOfferNotNowBtn => 'Może później';
 
   @override
-  String get layoutLaterTitle => 'Wypróbuj w dowolnej chwili';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Nowy układ możesz włączyć w każdej chwili w Ustawienia › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Rozumiem';
+  String get layoutLaterSnack => 'Nowy układ czeka na Ciebie w Ustawieniach.';
 
   @override
   String get layoutSwitchedSnack =>

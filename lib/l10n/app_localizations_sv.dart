@@ -270,28 +270,21 @@ class AppLocalizationsSv extends AppLocalizations {
   String get layoutNameDevice => 'Stämapparat';
 
   @override
-  String get layoutOfferTitle => 'Testa den nya layouten?';
+  String get layoutOfferTitle => 'Möt den nya layouten';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu se ut som en handhållen stämapparat, med visarskärm, stämlampor och en stor Start-knapp. Tryck på en sträng för att höra den. Ditt tema och dina inställningar är oförändrade. Du kan byta tillbaka när som helst i Inställningar.';
+      'Visare, stämlampor och en stor Start-knapp – precis som en riktig stämapparat. Tryck på en sträng för att höra den.';
 
   @override
   String get layoutOfferTryBtn => 'Testa';
 
   @override
-  String get layoutOfferNotNowBtn => 'Inte nu';
+  String get layoutOfferNotNowBtn => 'Kanske senare';
 
   @override
-  String get layoutLaterTitle => 'Testa när du vill';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Du kan byta till den nya layouten när som helst i Inställningar › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Uppfattat';
+  String get layoutLaterSnack =>
+      'Den nya layouten väntar i Inställningar när du vill.';
 
   @override
   String get layoutSwitchedSnack =>

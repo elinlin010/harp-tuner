@@ -612,13 +612,13 @@ abstract class AppLocalizations {
   /// Title of the one-time dialog offering the new device layout.
   ///
   /// In en, this message translates to:
-  /// **'Try the new layout?'**
+  /// **'Meet the new layout'**
   String get layoutOfferTitle;
 
-  /// Body of the device layout offer: what the new layout looks like; nothing else changes.
+  /// Body of the device layout offer: short and inviting, what the new layout has. Shown under a live picture of it.
   ///
   /// In en, this message translates to:
-  /// **'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are. You can switch back anytime in Settings.'**
+  /// **'Needle, tuning lights and one big Start key. Just like a real tuner. Tap any string to hear it.'**
   String get layoutOfferMsg;
 
   /// Main button of the layout offer: switch to the device layout now.
@@ -627,29 +627,17 @@ abstract class AppLocalizations {
   /// **'Try it'**
   String get layoutOfferTryBtn;
 
-  /// Quiet button of the layout offer: keep the classic layout.
+  /// Quiet button of the layout offer: keep the classic layout for now.
   ///
   /// In en, this message translates to:
-  /// **'Not now'**
+  /// **'Maybe later'**
   String get layoutOfferNotNowBtn;
 
-  /// Title of the dialog shown after the user declines the layout offer.
+  /// Note at the bottom of the screen after the user declines the layout offer (Maybe later or back): the new layout can be picked anytime in Settings. Its button opens Settings (settingsTitle).
   ///
   /// In en, this message translates to:
-  /// **'Try it anytime'**
-  String get layoutLaterTitle;
-
-  /// Where to find the device layout later. section = the Layout section header (settingsLayoutLabel), setting = the device layout's name in the picker (layoutNameDevice), both as shown in Settings.
-  ///
-  /// In en, this message translates to:
-  /// **'You can switch to the new layout anytime in Settings › {section} › {setting}.'**
-  String layoutLaterMsg(String section, String setting);
-
-  /// Closes the 'try it anytime' dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get layoutLaterOkBtn;
+  /// **'Changed your mind? Pick the new layout anytime in Settings.'**
+  String get layoutLaterSnack;
 
   /// Note at the bottom of the screen right after the user tried the new layout from the one-time offer: the layout changed, and Settings can change it back anytime. Its button (layoutSwitchBackBtn) switches back now.
   ///

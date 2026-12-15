@@ -270,28 +270,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layoutNameDevice => 'Accordeur';
 
   @override
-  String get layoutOfferTitle => 'Essayer la nouvelle présentation ?';
+  String get layoutOfferTitle => 'Découvrez la nouvelle présentation';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie peut maintenant ressembler à un accordeur de poche, avec un écran à aiguille, des voyants d\'accord et une grande touche de démarrage. Touchez une corde pour l\'entendre. Votre thème et vos réglages restent inchangés. Vous pourrez revenir en arrière à tout moment dans Paramètres.';
+      'Aiguille, voyants d\'accord et une grande touche de démarrage : comme un vrai accordeur. Touchez une corde pour l\'entendre.';
 
   @override
   String get layoutOfferTryBtn => 'Essayer';
 
   @override
-  String get layoutOfferNotNowBtn => 'Pas maintenant';
+  String get layoutOfferNotNowBtn => 'Plus tard';
 
   @override
-  String get layoutLaterTitle => 'À essayer quand vous voulez';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Vous pouvez passer à la nouvelle présentation à tout moment dans Paramètres › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Compris';
+  String get layoutLaterSnack =>
+      'La nouvelle présentation vous attend à tout moment dans Paramètres.';
 
   @override
   String get layoutSwitchedSnack =>

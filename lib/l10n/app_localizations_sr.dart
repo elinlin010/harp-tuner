@@ -269,28 +269,20 @@ class AppLocalizationsSr extends AppLocalizations {
   String get layoutNameDevice => 'Štimer';
 
   @override
-  String get layoutOfferTitle => 'Isprobati novi izgled?';
+  String get layoutOfferTitle => 'Upoznajte novi izgled';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu. Uvek se možete vratiti u Podešavanjima.';
+      'Kazaljka, svetla za štimovanje i jedan veliki taster Start – kao pravi štimer. Dodirnite žicu da je čujete.';
 
   @override
   String get layoutOfferTryBtn => 'Isprobaj';
 
   @override
-  String get layoutOfferNotNowBtn => 'Ne sada';
+  String get layoutOfferNotNowBtn => 'Možda kasnije';
 
   @override
-  String get layoutLaterTitle => 'Isprobajte bilo kada';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Novi izgled možete uključiti bilo kada u Podešavanja › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Razumem';
+  String get layoutLaterSnack => 'Novi izgled vas uvek čeka u Podešavanjima.';
 
   @override
   String get layoutSwitchedSnack =>

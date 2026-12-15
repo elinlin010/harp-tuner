@@ -269,28 +269,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String get layoutNameDevice => 'Stemapparaat';
 
   @override
-  String get layoutOfferTitle => 'Nieuwe weergave proberen?';
+  String get layoutOfferTitle => 'Maak kennis met de nieuwe weergave';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn. Je kunt altijd terug via Instellingen.';
+      'Naald, stemlampjes en één grote starttoets: net een echt stemapparaat. Tik op een snaar om hem te horen.';
 
   @override
   String get layoutOfferTryBtn => 'Proberen';
 
   @override
-  String get layoutOfferNotNowBtn => 'Niet nu';
+  String get layoutOfferNotNowBtn => 'Misschien later';
 
   @override
-  String get layoutLaterTitle => 'Probeer het wanneer je wilt';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Je kunt altijd overschakelen naar de nieuwe weergave via Instellingen › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Begrepen';
+  String get layoutLaterSnack =>
+      'De nieuwe weergave staat altijd klaar in Instellingen.';
 
   @override
   String get layoutSwitchedSnack =>

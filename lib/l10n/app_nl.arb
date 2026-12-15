@@ -101,23 +101,11 @@
   "settingsLayoutLabel": "Weergave",
   "layoutNameClassic": "Klassiek",
   "layoutNameDevice": "Stemapparaat",
-  "layoutOfferTitle": "Nieuwe weergave proberen?",
-  "layoutOfferMsg": "Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn. Je kunt altijd terug via Instellingen.",
+  "layoutOfferTitle": "Maak kennis met de nieuwe weergave",
+  "layoutOfferMsg": "Naald, stemlampjes en één grote starttoets: net een echt stemapparaat. Tik op een snaar om hem te horen.",
   "layoutOfferTryBtn": "Proberen",
-  "layoutOfferNotNowBtn": "Niet nu",
-  "layoutLaterTitle": "Probeer het wanneer je wilt",
-  "layoutLaterMsg": "Je kunt altijd overschakelen naar de nieuwe weergave via Instellingen › {section} › {setting}.",
-  "@layoutLaterMsg": {
-    "placeholders": {
-      "section": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "layoutLaterOkBtn": "Begrepen",
+  "layoutOfferNotNowBtn": "Misschien later",
+  "layoutLaterSnack": "De nieuwe weergave staat altijd klaar in Instellingen.",
   "layoutSwitchedSnack": "Nieuwe weergave aan. Je kunt altijd terug via Instellingen.",
   "layoutSwitchBackBtn": "Terug",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",

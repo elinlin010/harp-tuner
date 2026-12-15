@@ -106,8 +106,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
   // One-time offer of the device layout, for every install, new or updated.
   // Marked seen as soon as it shows. "Try it" switches layout and offers a
-  // way straight back; "Not now" says where the picker is (Settings ›
-  // Layout).
+  // way straight back; "Maybe later" (or back) says the picker is in
+  // Settings, with a button there.
   Future<void> _showLayoutOffer() async {
     _noticeOpen = true;
     final layout = ref.read(layoutProvider.notifier);
@@ -130,8 +130,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
       if (mounted) _showSwitchBackNote();
     } else if (mounted) {
       unawaited(analytics.log('layout_later_shown'));
-      await showDeviceLayoutLater(context);
-      unawaited(analytics.log('layout_later_closed'));
+      _showLaterNote();
     }
     _noticeOpen = false;
     _showNextNotice();
@@ -140,9 +139,32 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   // Right after "Try it": a note that the layout changed, with a button
   // straight back to the classic one, for whoever doesn't like what they
   // see. Settings › Layout does the same later.
-  void _showSwitchBackNote() {
+  void _showSwitchBackNote() => _showLayoutNote(
+        message: AppLocalizations.of(context)!.layoutSwitchedSnack,
+        actionLabel: AppLocalizations.of(context)!.layoutSwitchBackBtn,
+        onAction: () => ref.read(layoutProvider.notifier).setLayout(
+            TunerLayout.classic,
+            source: LayoutChangeSource.switchBack),
+      );
+
+  // After "Maybe later": the new layout waits in Settings, and the button
+  // opens them on the layout picker (the sheet's first section).
+  void _showLaterNote() => _showLayoutNote(
+        message: AppLocalizations.of(context)!.layoutLaterSnack,
+        actionLabel: AppLocalizations.of(context)!.settingsTitle,
+        onAction: () {
+          unawaited(AnalyticsService.instance.log('layout_later_settings'));
+          _showSettings(context);
+        },
+      );
+
+  // The layout offer's follow-up notes: a message and one action, 8 s.
+  void _showLayoutNote({
+    required String message,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
     final theme = ref.read(tunerThemeProvider);
-    final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final contentColor = _snackContentColor(theme);
     final actionColor = theme.brightness == Brightness.light
@@ -155,7 +177,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         content: Row(
           children: [
             Expanded(
-              child: Text(l10n.layoutSwitchedSnack,
+              child: Text(message,
                   style: theme.sans(16, color: contentColor)),
             ),
             const SizedBox(width: 16),
@@ -165,16 +187,14 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   messenger.hideCurrentSnackBar();
-                  ref.read(layoutProvider.notifier).setLayout(
-                      TunerLayout.classic,
-                      source: LayoutChangeSource.switchBack);
+                  onAction();
                 },
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Center(
                     widthFactor: 1,
                     child: Text(
-                      l10n.layoutSwitchBackBtn,
+                      actionLabel,
                       style: theme.sans(18,
                           weight: FontWeight.w700, color: actionColor),
                     ),

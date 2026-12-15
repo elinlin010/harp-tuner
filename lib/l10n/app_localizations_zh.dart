@@ -262,28 +262,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutNameDevice => '调音器';
 
   @override
-  String get layoutOfferTitle => '试试新布局？';
+  String get layoutOfferTitle => '全新布局登场';
 
   @override
-  String get layoutOfferMsg =>
-      'Harpie 现在可以像手持调音器一样，有指针屏幕、调音指示灯和一个大的开始键。点一下琴弦就能听到它的音。你的主题和设置保持不变。可随时在设置中切换回原布局。';
+  String get layoutOfferMsg => '指针表盘、调音指示灯、一键开始，宛如真正的调音器。轻点琴弦即可试听。';
 
   @override
   String get layoutOfferTryBtn => '试试看';
 
   @override
-  String get layoutOfferNotNowBtn => '以后再说';
+  String get layoutOfferNotNowBtn => '稍后再说';
 
   @override
-  String get layoutLaterTitle => '随时都能试';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return '你可以随时在「设置 › $section › $setting」切换到新布局。';
-  }
-
-  @override
-  String get layoutLaterOkBtn => '知道了';
+  String get layoutLaterSnack => '可随时于设置中切换至新布局。';
 
   @override
   String get layoutSwitchedSnack => '已切换至新布局，可随时在设置中切换回原布局。';
@@ -567,28 +558,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get layoutNameDevice => '調音器';
 
   @override
-  String get layoutOfferTitle => '試試新版面？';
+  String get layoutOfferTitle => '全新版面登場';
 
   @override
-  String get layoutOfferMsg =>
-      'Harpie 現在可以像手持調音器一樣，有指針螢幕、調音指示燈和一個大的開始鍵。點一下琴弦就能聽到它的音。你的主題和設定維持不變。可隨時於設定中切換回原版面。';
+  String get layoutOfferMsg => '指針錶盤、調音指示燈、一鍵開始，宛如真正的調音器。輕點琴弦即可試聽。';
 
   @override
   String get layoutOfferTryBtn => '試試看';
 
   @override
-  String get layoutOfferNotNowBtn => '以後再說';
+  String get layoutOfferNotNowBtn => '稍後再說';
 
   @override
-  String get layoutLaterTitle => '隨時都能試';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return '你可以隨時在「設定 › $section › $setting」切換到新版面。';
-  }
-
-  @override
-  String get layoutLaterOkBtn => '知道了';
+  String get layoutLaterSnack => '可隨時於設定中切換至新版面。';
 
   @override
   String get layoutSwitchedSnack => '已切換至新版面，可隨時於設定中切換回原版面。';

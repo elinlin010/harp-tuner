@@ -268,28 +268,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layoutNameDevice => 'Tuner';
 
   @override
-  String get layoutOfferTitle => 'Try the new layout?';
+  String get layoutOfferTitle => 'Meet the new layout';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are. You can switch back anytime in Settings.';
+      'Needle, tuning lights and one big Start key. Just like a real tuner. Tap any string to hear it.';
 
   @override
   String get layoutOfferTryBtn => 'Try it';
 
   @override
-  String get layoutOfferNotNowBtn => 'Not now';
+  String get layoutOfferNotNowBtn => 'Maybe later';
 
   @override
-  String get layoutLaterTitle => 'Try it anytime';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'You can switch to the new layout anytime in Settings › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Got it';
+  String get layoutLaterSnack =>
+      'Changed your mind? Pick the new layout anytime in Settings.';
 
   @override
   String get layoutSwitchedSnack =>

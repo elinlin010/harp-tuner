@@ -269,28 +269,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get layoutNameDevice => 'Accordatore';
 
   @override
-  String get layoutOfferTitle => 'Provare il nuovo layout?';
+  String get layoutOfferTitle => 'Ecco il nuovo layout';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e un grande tasto di avvio. Tocca una corda per sentirla. Tema e impostazioni restano come sono. Puoi tornare indietro in qualsiasi momento da Impostazioni.';
+      'Ago, spie di intonazione e un grande tasto di avvio: proprio come un vero accordatore. Tocca una corda per sentirla.';
 
   @override
   String get layoutOfferTryBtn => 'Prova';
 
   @override
-  String get layoutOfferNotNowBtn => 'Non ora';
+  String get layoutOfferNotNowBtn => 'Più tardi';
 
   @override
-  String get layoutLaterTitle => 'Puoi provarlo quando vuoi';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Puoi passare al nuovo layout in qualsiasi momento da Impostazioni › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Ho capito';
+  String get layoutLaterSnack =>
+      'Il nuovo layout ti aspetta in qualsiasi momento in Impostazioni.';
 
   @override
   String get layoutSwitchedSnack =>

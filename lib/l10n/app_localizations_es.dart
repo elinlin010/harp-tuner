@@ -269,28 +269,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layoutNameDevice => 'Afinador';
 
   @override
-  String get layoutOfferTitle => '¿Pruebas el nuevo diseño?';
+  String get layoutOfferTitle => 'Descubre el nuevo diseño';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian. Puedes volver al anterior cuando quieras en Ajustes.';
+      'Aguja, luces de afinación y una gran tecla de inicio: como un afinador de verdad. Toca una cuerda para oírla.';
 
   @override
   String get layoutOfferTryBtn => 'Probar';
 
   @override
-  String get layoutOfferNotNowBtn => 'Ahora no';
+  String get layoutOfferNotNowBtn => 'Quizás luego';
 
   @override
-  String get layoutLaterTitle => 'Pruébalo cuando quieras';
-
-  @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Puedes cambiar al nuevo diseño cuando quieras en Ajustes › $section › $setting.';
-  }
-
-  @override
-  String get layoutLaterOkBtn => 'Entendido';
+  String get layoutLaterSnack =>
+      'El nuevo diseño te espera en Ajustes cuando quieras.';
 
   @override
   String get layoutSwitchedSnack =>
