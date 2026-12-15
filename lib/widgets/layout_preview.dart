@@ -46,39 +46,45 @@ class LayoutPreview extends ConsumerWidget {
 
     final Widget content = switch (layout) {
       TunerLayout.device => DeviceTuner(
-          cents: 2,
-          noteName: note,
-          isListening: true,
-          isStale: false,
-          harp: HarpType.leverHarp,
-          leverStringCount: 34,
-          a4Hz: 440,
-          strings: strings,
-          activeString: active,
-          theme: theme,
-        ),
+        cents: 2,
+        noteName: note,
+        isListening: true,
+        isStale: false,
+        harp: HarpType.leverHarp,
+        leverStringCount: 34,
+        a4Hz: 440,
+        strings: strings,
+        activeString: active,
+        theme: theme,
+      ),
       TunerLayout.classic => _ClassicStill(
-          note: note,
-          strings: strings,
-          active: active,
-          theme: theme,
-        ),
+        note: note,
+        strings: strings,
+        active: active,
+        theme: theme,
+      ),
     };
 
     final framed = layout == TunerLayout.classic || withPage;
-    return ExcludeSemantics(
-      child: IgnorePointer(
-        child: SizedBox(
-          height: height,
-          // A phone screen's shape (the board's 390 × 800), so both layouts
-          // sit side by side at the same size.
-          width: framed ? height * kDeviceWidth / kDeviceHeight : null,
-          child: framed
-              ? ColoredBox(
-                  color: theme.bg,
-                  child: ThemedPageBackground(theme: theme, child: content),
-                )
-              : content,
+    // A still: reduced motion pins the needle on its reading and stops the
+    // gauge's in-tune pulse, which would otherwise repaint for as long as
+    // the settings sheet is open.
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: true),
+      child: ExcludeSemantics(
+        child: IgnorePointer(
+          child: SizedBox(
+            height: height,
+            // A phone screen's shape (the board's 390 × 800), so both layouts
+            // sit side by side at the same size.
+            width: framed ? height * kDeviceWidth / kDeviceHeight : null,
+            child: framed
+                ? ColoredBox(
+                    color: theme.bg,
+                    child: ThemedPageBackground(theme: theme, child: content),
+                  )
+                : content,
+          ),
         ),
       ),
     );
@@ -153,8 +159,11 @@ class _ClassicStill extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.mic_rounded,
-                            size: 28, color: theme.textPrimary),
+                        Icon(
+                          Icons.mic_rounded,
+                          size: 28,
+                          color: theme.textPrimary,
+                        ),
                         const SizedBox(width: 12),
                         Text(
                           l10n.tunerStartBtn,
