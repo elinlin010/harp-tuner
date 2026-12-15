@@ -3,27 +3,15 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/analytics_service.dart';
+import '../services/install_history.dart';
 import 'app_theme.dart';
 
-const _kThemeKey = 'theme_id';
+export '../services/install_history.dart' show UpgradeProbe;
 
-// Keys earlier releases write on user action. Any one present proves this
-// install ran a pre-wood release. Their absence proves nothing: a user who
-// never opened settings has none, which is why resolveStartupTheme also asks
-// the platform whether the app was updated rather than freshly installed.
-const _kLegacyPrefKeys = [
-  'app_locale',
-  'tuner_a4_hz',
-  'tuner_prefer_flats',
-  'tuner_show_octave',
-  'tuner_harp_type',
-  'tuner_lever_string_count',
-  'tuner_show_tuning_reminder',
-];
+const _kThemeKey = kThemeIdKey;
 
 /// Theme resolved in `main()` before the first frame, so the app never flashes
 /// the placeholder theme. Null outside the app (tests, previews), in which case
@@ -41,10 +29,6 @@ enum ThemeChangeSource {
 final tunerThemeProvider = NotifierProvider<ThemeNotifier, TunerThemeData>(
   ThemeNotifier.new,
 );
-
-/// Reports whether this install is an update of an earlier release (true), a
-/// fresh install (false), or unknown (null).
-typedef UpgradeProbe = Future<bool?> Function();
 
 /// Picks the theme for this launch.
 ///
@@ -64,31 +48,15 @@ Future<TunerThemeData> resolveStartupTheme({UpgradeProbe? isUpgrade}) async {
   }
 
   final bool existingUser;
-  if (savedId != null || _kLegacyPrefKeys.any(prefs.containsKey)) {
+  if (hasPrefsFromEarlierRelease(prefs)) {
     existingUser = true;
   } else {
-    existingUser = await (isUpgrade ?? _installWasUpdated)() ?? true;
+    existingUser = await (isUpgrade ?? installWasUpdated)() ?? true;
   }
 
   final theme = existingUser ? TunerThemes.linen : TunerThemes.maple;
   await prefs.setString(_kThemeKey, theme.id);
   return theme;
-}
-
-// Android: firstInstallTime == lastUpdateTime until the first update.
-// iOS: Documents-folder creation (install) vs app-bundle mtime (last update).
-// A fresh install lands both within seconds; the margin absorbs that.
-Future<bool?> _installWasUpdated() async {
-  try {
-    final info = await PackageInfo.fromPlatform();
-    final installed = info.installTime;
-    final updated = info.updateTime;
-    if (installed == null || updated == null) return null;
-    return updated.difference(installed) > const Duration(minutes: 10);
-  } catch (e) {
-    debugPrint('ThemeNotifier: install-time probe failed: $e');
-    return null;
-  }
 }
 
 class ThemeNotifier extends Notifier<TunerThemeData> {

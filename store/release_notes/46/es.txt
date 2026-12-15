@@ -1,0 +1,2 @@
+Harpie 2.0 trae el nuevo diseño Afinador: aguja, luces de afinación y una gran tecla de inicio, como un afinador de verdad. Toca una cuerda para oírla y cambia el arpa o el A4 con las teclas de la carcasa. ¿Prefieres el aspecto de antes? Cambia entre Clásico y Afinador cuando quieras en Ajustes > Diseño.
+En iPhone, las cuerdas que tocas ahora suenan mientras el afinador escucha.

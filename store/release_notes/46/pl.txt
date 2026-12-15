@@ -1,0 +1,2 @@
+Harpie 2.0 wprowadza nowy układ Stroik: wskazówka, lampki strojenia i jeden duży przycisk Start, jak prawdziwy stroik. Stuknij strunę, aby ją usłyszeć, a harfę lub A4 zmienisz przyciskami na obudowie. Wolisz dotychczasowy wygląd? Przełączaj między Klasyczny i Stroik w dowolnej chwili w Ustawienia > Układ.
+Na iPhonie stuknięte struny brzmią teraz także wtedy, gdy stroik słucha.

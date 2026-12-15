@@ -1,0 +1,2 @@
+Harpie 2.0 apporte la nouvelle présentation Accordeur : aiguille, voyants d'accord et une grande touche de démarrage, comme un vrai accordeur. Touchez une corde pour l'entendre, et changez de harpe ou d'A4 avec les touches du boîtier. Vous préférez l'ancien aspect ? Passez de Classique à Accordeur à tout moment dans Paramètres > Présentation.
+Sur iPhone, les cordes touchées sonnent désormais pendant que l'accordeur écoute.

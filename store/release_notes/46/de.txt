@@ -1,0 +1,2 @@
+Harpie 2.0 bringt das neue Layout Stimmgerät: Zeiger, Stimmlichter und eine große Starttaste – wie ein echtes Stimmgerät. Tippe auf eine Saite, um sie zu hören; Harfe und A4 änderst du mit den Tasten am Gehäuse. Lieber das bisherige Aussehen? Wechsle jederzeit unter Einstellungen > Layout zwischen Klassisch und Stimmgerät.
+Auf dem iPhone erklingen angetippte Saiten jetzt auch, während das Stimmgerät zuhört.

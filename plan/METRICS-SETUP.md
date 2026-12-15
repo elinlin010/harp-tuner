@@ -113,7 +113,8 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
    custom dimensions** (the tuning-outcome chart needs them):
    `harp`, `mode`, `outcome` (event parameter = same name). For the
    layout numbers (`data/layouts.json`): user-scoped `layout` and
-   event-scoped `layout`, `source`, `choice` (`layout_changed`,
+   `install_cohort` (2.0.0+: `new` or `upgrade`) and event-scoped
+   `layout`, `source`, `choice` (`layout_changed`,
    `layout_offer_answered`). Optional: user-scoped `harp`,
    `lever_strings`, `theme`; event-scoped `theme`, `from`
    (`theme_changed`). A dimension counts only from the day it is

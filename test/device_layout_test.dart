@@ -104,12 +104,14 @@ Widget _screen({
   Map<String, Object> prefs = const {},
   _StubTuner? tuner,
   TunerThemeData? theme,
+  InstallCohort? cohort,
 }) {
   SharedPreferences.setMockInitialValues(prefs);
   return ProviderScope(
     overrides: [
       tunerProvider.overrideWith(() => tuner ?? _StubTuner()),
       if (theme != null) startupThemeProvider.overrideWithValue(theme),
+      if (cohort != null) startupCohortProvider.overrideWithValue(cohort),
     ],
     child: const MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -279,6 +281,35 @@ void main() {
       expect(c.read(layoutProvider).offerDue, isFalse);
     });
 
+    test('a new install starts in the device layout, with no offer or picker',
+        () async {
+      LayoutNotifier.offerEnabled = true;
+      final c = await launch({kInstallCohortKey: 'new'});
+      final s = c.read(layoutProvider);
+      expect(s.layout, TunerLayout.device);
+      expect(s.cohort, InstallCohort.fresh);
+      expect(s.offerDue, isFalse);
+      expect(s.canPickLayout, isFalse);
+    });
+
+    test('an upgrade keeps classic, the offer and the picker', () async {
+      LayoutNotifier.offerEnabled = true;
+      final c = await launch({kInstallCohortKey: 'upgrade'});
+      final s = c.read(layoutProvider);
+      expect(s.layout, TunerLayout.classic);
+      expect(s.offerDue, isTrue);
+      expect(s.canPickLayout, isTrue);
+    });
+
+    test('the startup cohort applies before prefs load', () {
+      SharedPreferences.setMockInitialValues({});
+      final c = ProviderContainer(overrides: [
+        startupCohortProvider.overrideWithValue(InstallCohort.fresh),
+      ]);
+      addTearDown(c.dispose);
+      expect(c.read(layoutProvider).isDevice, isTrue);
+    });
+
     test('setLayout saves and logs layout_changed', () async {
       final c = await launch({});
       await c.read(layoutProvider.notifier).setLayout(TunerLayout.device);
@@ -287,6 +318,52 @@ void main() {
       expect(sink.last('layout_changed'),
           {'layout': 'device', 'source': 'settings'});
       expect(sink.props['layout'], 'device');
+    });
+  });
+
+  group('resolveInstallCohort', () {
+    Future<bool?> fresh() async => false;
+    Future<bool?> updated() async => true;
+    Future<bool?> unknown() async => null;
+
+    Future<InstallCohort> resolve(
+      Map<String, Object> prefs,
+      UpgradeProbe probe,
+    ) async {
+      SharedPreferences.setMockInitialValues(prefs);
+      return resolveInstallCohort(isUpgrade: probe);
+    }
+
+    test('a fresh install is new, and that is saved', () async {
+      expect(await resolve({}, fresh), InstallCohort.fresh);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(kInstallCohortKey), 'new');
+      // Later launches keep it, even once the platform reports an update.
+      expect(await resolveInstallCohort(isUpgrade: updated),
+          InstallCohort.fresh);
+    });
+
+    test('an install the platform reports updated is an upgrade', () async {
+      expect(await resolve({}, updated), InstallCohort.upgrade);
+    });
+
+    test('unknown counts as an upgrade', () async {
+      expect(await resolve({}, unknown), InstallCohort.upgrade);
+    });
+
+    test('prefs from a 1.x release mean an upgrade, whatever the platform says',
+        () async {
+      expect(await resolve({'theme_id': 'linen'}, fresh),
+          InstallCohort.upgrade);
+      expect(await resolve({'tuner_a4_hz': 442.0}, fresh),
+          InstallCohort.upgrade);
+    });
+
+    test('runs before the theme, which then writes theme_id', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await resolveInstallCohort(isUpgrade: fresh), InstallCohort.fresh);
+      expect(await resolveStartupTheme(isUpgrade: fresh), TunerThemes.maple);
+      expect(await resolveInstallCohort(isUpgrade: fresh), InstallCohort.fresh);
     });
   });
 
@@ -588,6 +665,49 @@ void main() {
       await _settle(tester);
       expect(find.byType(TunerGauge), findsOneWidget);
       semantics.dispose();
+    });
+  });
+
+  group('new install (2.0.0+)', () {
+    setUp(() => LayoutNotifier.offerEnabled = true);
+
+    testWidgets('opens on the device layout with no offer', (tester) async {
+      await tester.pumpWidget(_screen(cohort: InstallCohort.fresh));
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+      expect(find.byType(TunerGauge), findsNothing);
+      expect(find.text('Meet the new layout'), findsNothing);
+      expect(sink.names, isNot(contains('layout_offer_shown')));
+    });
+
+    testWidgets('Settings has no layout picker', (tester) async {
+      await tester.pumpWidget(_screen(cohort: InstallCohort.fresh));
+      await _settle(tester);
+      await tester.tap(find.byIcon(Icons.settings_rounded));
+      await _settle(tester);
+      expect(find.text('Instrument'), findsWidgets);
+      expect(find.text('Layout'), findsNothing);
+      expect(find.text('Classic'), findsNothing);
+    });
+
+    testWidgets('tuning start logs the install cohort', (tester) async {
+      await tester.pumpWidget(_screen(cohort: InstallCohort.fresh));
+      await _settle(tester);
+      await tester.tap(find.text('Start Tuning'));
+      await _settle(tester);
+      expect(sink.props['install_cohort'], 'new');
+      expect(sink.props['layout'], 'device');
+    });
+
+    testWidgets('an upgrade logs its cohort too', (tester) async {
+      LayoutNotifier.offerEnabled = false;
+      await tester.pumpWidget(_screen(
+          prefs: {LayoutNotifier.kDeviceLayoutKey: true},
+          cohort: InstallCohort.upgrade));
+      await _settle(tester);
+      await tester.tap(find.text('Start Tuning'));
+      await _settle(tester);
+      expect(sink.props['install_cohort'], 'upgrade');
     });
   });
 

@@ -1,0 +1,2 @@
+Harpie 2.0 porta il nuovo layout Accordatore: ago, spie di intonazione e un grande tasto di avvio, proprio come un vero accordatore. Tocca una corda per sentirla e cambia arpa o A4 con i tasti sulla scocca. Preferisci l'aspetto di prima? Passa da Classico ad Accordatore quando vuoi in Impostazioni > Layout.
+Su iPhone, le corde toccate ora suonano anche mentre l'accordatore ascolta.

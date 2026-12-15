@@ -4,8 +4,9 @@ Marketing art for the App Store's **Header and Search Results** slots (App
 Store Connect → your app → Product Page Information → Header and Search
 Results, or Asset Library), shown on iOS 27 and iPadOS 27. Rendered by
 `tool/store_screenshots/generate.sh` from the app's own widgets: a headline
-and subline beside the real gauge, over a harp seen up close (neck, tuning
-pins and full-height strings, the lit A-flat string behind the gauge).
+and subline beside the real Tuner layout (the handheld tuner new installs
+start in since 2.0.0), over a harp seen up close (neck, tuning pins and
+full-height strings, the lit A-flat string behind the tuner).
 
 | File | Slot | Size |
 |---|---|---|
@@ -32,8 +33,9 @@ On iPhone the product page shows about the middle 60% of the header's width
 at full height; the search card shows the whole image about 358 pt wide.
 Apple guarantees only an **art safe area** on every device (header 1646 × 661
 at x 1097, y 493; search results 2168 × 1030 at x 836, y 765), so the text and
-the whole gauge sit inside it and the render fails if any of them leaves it.
-The harp strings around them are background and may be cropped.
+the tuner's face (screen, lights and string rail) sit inside it and the render
+fails if any of them leaves it. The tuner's keys below the face, and the harp
+strings around everything, are background and may be cropped.
 
 ## Regenerating
 
