@@ -590,8 +590,15 @@ class _DeviceKey extends StatelessWidget {
         onTap: onTap,
         child: Stack(
           children: [
-            // The lip: the key's side, seen below an unpressed face.
-            Positioned.fill(
+            // The lip: the key's side, seen below the face. A pressed key
+            // sinks with its lip (no dark band above the face) and sits
+            // close to the case, so its shadow is short and faint.
+            AnimatedPositioned(
+              duration: duration,
+              left: 0,
+              right: 0,
+              top: pressed ? 6 : 0,
+              bottom: 0,
               child: AnimatedContainer(
                 duration: duration,
                 decoration: BoxDecoration(
@@ -599,9 +606,11 @@ class _DeviceKey extends StatelessWidget {
                   borderRadius: radius,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0x73000000),
-                      blurRadius: pressed ? 12 : 14,
-                      offset: Offset(0, pressed ? 6 : 8),
+                      color: pressed
+                          ? const Color(0x26000000)
+                          : const Color(0x73000000),
+                      blurRadius: pressed ? 5 : 14,
+                      offset: Offset(0, pressed ? 2 : 8),
                     ),
                   ],
                 ),
@@ -612,15 +621,18 @@ class _DeviceKey extends StatelessWidget {
               left: 0,
               right: 0,
               top: pressed ? 6 : 0,
-              bottom: pressed ? 0 : 9,
+              bottom: pressed ? 2 : 9,
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   gradient: pressed ? finish.keyDown : finish.keyUp,
                   border: Border(
+                    // Up: a lit top edge. Down: a faint shade, the face
+                    // just below the rim of its hole.
                     top: BorderSide(
-                      color: Colors.white
-                          .withValues(alpha: pressed ? 0.0 : 0.35),
+                      color: pressed
+                          ? Colors.black.withValues(alpha: 0.08)
+                          : Colors.white.withValues(alpha: 0.35),
                     ),
                   ),
                 ),
