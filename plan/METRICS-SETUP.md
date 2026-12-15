@@ -111,10 +111,13 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
    `daily_from` backfill gets crash numbers only for those.
 6. Analytics → Admin → Custom definitions → create these **event-scoped
    custom dimensions** (the tuning-outcome chart needs them):
-   `harp`, `mode`, `outcome` (event parameter = same name). Optional:
-   user-scoped `harp`, `lever_strings`, `theme`, `layout`; event-scoped
-   `theme`, `from`, `source`, `layout`, `choice` (theme and device layout
-   events: `theme_changed`, `layout_changed`, `layout_offer_*`).
+   `harp`, `mode`, `outcome` (event parameter = same name). For the
+   layout numbers (`data/layouts.json`): user-scoped `layout` and
+   event-scoped `layout`, `source`, `choice` (`layout_changed`,
+   `layout_offer_answered`). Optional: user-scoped `harp`,
+   `lever_strings`, `theme`; event-scoped `theme`, `from`
+   (`theme_changed`). A dimension counts only from the day it is
+   registered.
 
 ## 5. App store privacy answers (before the release with analytics)
 

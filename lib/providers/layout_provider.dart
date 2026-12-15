@@ -10,8 +10,19 @@ import '../services/analytics_service.dart';
 /// (Harpie as a handheld tuner).
 enum TunerLayout { classic, device }
 
-/// Where a layout change came from, for the `layout_changed` event.
-enum LayoutChangeSource { offer, settings }
+/// Where a layout change came from, for the `layout_changed` event's
+/// `source`: the one-time offer's "Try it", the Settings layout picker, or
+/// the "Switch back" button on the note that follows "Try it".
+enum LayoutChangeSource {
+  offer('offer'),
+  settings('settings'),
+  switchBack('switch_back');
+
+  const LayoutChangeSource(this.param);
+
+  /// The value logged, in the snake_case the other event parameters use.
+  final String param;
+}
 
 class LayoutState {
   final TunerLayout layout;
@@ -69,8 +80,9 @@ class LayoutNotifier extends Notifier<LayoutState> {
   }
 
   /// Applies [layout] and saves it. A real change logs `layout_changed`
-  /// (`layout`, `source`: offer or settings) and updates the `layout` user
-  /// property.
+  /// (`layout`: the one picked; `source`: offer, settings or switch_back)
+  /// and updates the `layout` user property, which is also set at every
+  /// tuning start, so active users split by layout.
   Future<void> setLayout(
     TunerLayout layout, {
     LayoutChangeSource source = LayoutChangeSource.settings,
@@ -80,7 +92,7 @@ class LayoutNotifier extends Notifier<LayoutState> {
     if (changed) {
       unawaited(AnalyticsService.instance.log('layout_changed', {
         'layout': layout.name,
-        'source': source.name,
+        'source': source.param,
       }));
       unawaited(AnalyticsService.instance.setUserProperty('layout', layout.name));
     }
@@ -91,9 +103,6 @@ class LayoutNotifier extends Notifier<LayoutState> {
       debugPrint('LayoutNotifier: failed to save layout: $e');
     }
   }
-
-  Future<void> toggleDeviceLayout() => setLayout(
-      state.isDevice ? TunerLayout.classic : TunerLayout.device);
 
   /// Marks the offer seen, so it never shows again, whatever the answer.
   Future<void> markOfferSeen() async {

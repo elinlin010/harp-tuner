@@ -259,34 +259,36 @@ class AppLocalizationsPl extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrujące';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Układ urządzenia';
+  String get settingsLayoutLabel => 'Układ';
 
   @override
-  String get settingsDeviceLayoutHint => 'Wygląda jak ręczny stroik';
+  String get layoutNameClassic => 'Klasyczny';
 
   @override
-  String get layoutOfferTitle => 'Wypróbujesz nowy układ?';
+  String get layoutNameDevice => 'Stroik';
+
+  @override
+  String get layoutOfferTitle => 'Poznaj nowy układ';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian.';
+      'Wskazówka, lampki strojenia i jeden duży przycisk Start — jak prawdziwy stroik. Stuknij strunę, aby ją usłyszeć.';
 
   @override
   String get layoutOfferTryBtn => 'Wypróbuj';
 
   @override
-  String get layoutOfferNotNowBtn => 'Nie teraz';
+  String get layoutOfferNotNowBtn => 'Może później';
 
   @override
-  String get layoutLaterTitle => 'Wypróbuj w dowolnej chwili';
+  String get layoutLaterSnack => 'Nowy układ czeka na Ciebie w Ustawieniach.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Nowy układ możesz włączyć w każdej chwili w Ustawienia › $section › $setting.';
-  }
+  String get layoutSwitchedSnack =>
+      'Włączono nowy układ. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.';
 
   @override
-  String get layoutLaterOkBtn => 'Rozumiem';
+  String get layoutSwitchBackBtn => 'Przywróć';
 
   @override
   String get deviceIdleMsg => 'Naciśnij przycisk mikrofonu, aby zacząć';

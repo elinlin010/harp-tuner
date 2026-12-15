@@ -259,34 +259,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrating';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Device layout';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Looks like a handheld tuner';
+  String get layoutNameClassic => 'Classic';
 
   @override
-  String get layoutOfferTitle => 'Try the new layout?';
+  String get layoutNameDevice => 'Tuner';
+
+  @override
+  String get layoutOfferTitle => 'Meet the new layout';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie can now look like a handheld tuner, with a needle screen, tuning lights and one big Start key. Tap any string to hear it. Your theme and settings stay as they are.';
+      'Needle, tuning lights and one big Start key. Just like a real tuner. Tap any string to hear it.';
 
   @override
   String get layoutOfferTryBtn => 'Try it';
 
   @override
-  String get layoutOfferNotNowBtn => 'Not now';
+  String get layoutOfferNotNowBtn => 'Maybe later';
 
   @override
-  String get layoutLaterTitle => 'Try it anytime';
+  String get layoutLaterSnack =>
+      'Changed your mind? Pick the new layout anytime in Settings.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'You can switch to the new layout anytime in Settings › $section › $setting.';
-  }
+  String get layoutSwitchedSnack =>
+      'Switched to the new layout. You can switch back anytime in Settings.';
 
   @override
-  String get layoutLaterOkBtn => 'Got it';
+  String get layoutSwitchBackBtn => 'Switch back';
 
   @override
   String get deviceIdleMsg => 'Press the mic key to start';

@@ -260,34 +260,37 @@ class AppLocalizationsIt extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrante';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Layout dispositivo';
+  String get settingsLayoutLabel => 'Layout';
 
   @override
-  String get settingsDeviceLayoutHint => 'Sembra un accordatore tascabile';
+  String get layoutNameClassic => 'Classico';
 
   @override
-  String get layoutOfferTitle => 'Provare il nuovo layout?';
+  String get layoutNameDevice => 'Accordatore';
+
+  @override
+  String get layoutOfferTitle => 'Ecco il nuovo layout';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie ora può sembrare un accordatore tascabile, con schermo ad ago, spie di intonazione e un grande tasto di avvio. Tocca una corda per sentirla. Tema e impostazioni restano come sono.';
+      'Ago, spie di intonazione e un grande tasto di avvio: proprio come un vero accordatore. Tocca una corda per sentirla.';
 
   @override
   String get layoutOfferTryBtn => 'Prova';
 
   @override
-  String get layoutOfferNotNowBtn => 'Non ora';
+  String get layoutOfferNotNowBtn => 'Più tardi';
 
   @override
-  String get layoutLaterTitle => 'Puoi provarlo quando vuoi';
+  String get layoutLaterSnack =>
+      'Il nuovo layout ti aspetta in qualsiasi momento in Impostazioni.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Puoi passare al nuovo layout in qualsiasi momento da Impostazioni › $section › $setting.';
-  }
+  String get layoutSwitchedSnack =>
+      'Nuovo layout attivo. Puoi tornare indietro in qualsiasi momento da Impostazioni.';
 
   @override
-  String get layoutLaterOkBtn => 'Ho capito';
+  String get layoutSwitchBackBtn => 'Torna indietro';
 
   @override
   String get deviceIdleMsg => 'Premi il tasto microfono per iniziare';

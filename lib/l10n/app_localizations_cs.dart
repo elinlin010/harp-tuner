@@ -259,34 +259,36 @@ class AppLocalizationsCs extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrující';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Vzhled přístroje';
+  String get settingsLayoutLabel => 'Vzhled';
 
   @override
-  String get settingsDeviceLayoutHint => 'Vypadá jako ruční ladička';
+  String get layoutNameClassic => 'Klasický';
 
   @override
-  String get layoutOfferTitle => 'Vyzkoušet nový vzhled?';
+  String get layoutNameDevice => 'Ladička';
+
+  @override
+  String get layoutOfferTitle => 'Seznamte se s novým vzhledem';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie teď může vypadat jako ruční ladička, s ručičkovým displejem, kontrolkami ladění a jedním velkým tlačítkem Start. Klepnutím na strunu ji uslyšíte. Motiv a nastavení zůstanou beze změny.';
+      'Ručička, kontrolky ladění a jedno velké tlačítko Start – jako skutečná ladička. Klepnutím na strunu ji uslyšíte.';
 
   @override
   String get layoutOfferTryBtn => 'Vyzkoušet';
 
   @override
-  String get layoutOfferNotNowBtn => 'Teď ne';
+  String get layoutOfferNotNowBtn => 'Možná později';
 
   @override
-  String get layoutLaterTitle => 'Kdykoli později';
+  String get layoutLaterSnack => 'Nový vzhled na vás kdykoli čeká v Nastavení.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Na nový vzhled můžete kdykoli přepnout v Nastavení › $section › $setting.';
-  }
+  String get layoutSwitchedSnack =>
+      'Nový vzhled je zapnutý. Zpět se můžete kdykoli vrátit v Nastavení.';
 
   @override
-  String get layoutLaterOkBtn => 'Rozumím';
+  String get layoutSwitchBackBtn => 'Vrátit zpět';
 
   @override
   String get deviceIdleMsg => 'Stiskněte tlačítko mikrofonu';

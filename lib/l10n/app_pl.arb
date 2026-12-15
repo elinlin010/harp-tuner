@@ -98,25 +98,16 @@
   "feedbackRatingFine": "W porządku",
   "feedbackRatingNeedsWork": "Do poprawy",
   "feedbackRatingFrustrating": "Frustrujące",
-  "settingsDeviceLayoutToggle": "Układ urządzenia",
-  "settingsDeviceLayoutHint": "Wygląda jak ręczny stroik",
-  "layoutOfferTitle": "Wypróbujesz nowy układ?",
-  "layoutOfferMsg": "Harpie może teraz wyglądać jak ręczny stroik — z ekranem ze wskazówką, lampkami strojenia i jednym dużym przyciskiem Start. Stuknij dowolną strunę, aby ją usłyszeć. Motyw i ustawienia pozostaną bez zmian.",
+  "settingsLayoutLabel": "Układ",
+  "layoutNameClassic": "Klasyczny",
+  "layoutNameDevice": "Stroik",
+  "layoutOfferTitle": "Poznaj nowy układ",
+  "layoutOfferMsg": "Wskazówka, lampki strojenia i jeden duży przycisk Start — jak prawdziwy stroik. Stuknij strunę, aby ją usłyszeć.",
   "layoutOfferTryBtn": "Wypróbuj",
-  "layoutOfferNotNowBtn": "Nie teraz",
-  "layoutLaterTitle": "Wypróbuj w dowolnej chwili",
-  "layoutLaterMsg": "Nowy układ możesz włączyć w każdej chwili w Ustawienia › {section} › {setting}.",
-  "@layoutLaterMsg": {
-    "placeholders": {
-      "section": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "layoutLaterOkBtn": "Rozumiem",
+  "layoutOfferNotNowBtn": "Może później",
+  "layoutLaterSnack": "Nowy układ czeka na Ciebie w Ustawieniach.",
+  "layoutSwitchedSnack": "Włączono nowy układ. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.",
+  "layoutSwitchBackBtn": "Przywróć",
   "deviceIdleMsg": "Naciśnij przycisk mikrofonu, aby zacząć",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

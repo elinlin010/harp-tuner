@@ -868,13 +868,18 @@ void main() {
           // picker (swatches and names) in view: on the highest of these rows
           // where it fits — the Tuning Reminder row, the Note section, or one
           // of the Note rows below it (the Google Play phone is too short for
-          // Note → A4 → Theme since the Theme section gained the device
-          // layout switch). Scrolling to an arbitrary offset would cut a row
-          // in half at the top.
+          // Note → A4 → Theme). Scrolling to an arbitrary offset would cut a
+          // row in half at the top.
           final l10n = AppLocalizations.of(
             tester.element(find.byType(TunerScreen)),
           )!;
-          final sheet = find.byType(Scrollable).last;
+          // The sheet's own (vertical) scroll view: the string rails in
+          // the layout picker's pictures scroll too.
+          final sheet = find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .last;
           final picker = find.ancestor(
             of: find.text(TunerThemes.maple.displayName),
             matching: find.byType(Wrap),

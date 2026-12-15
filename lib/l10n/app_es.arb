@@ -98,25 +98,16 @@
   "feedbackRatingFine": "Está bien",
   "feedbackRatingNeedsWork": "Hay que mejorarlo",
   "feedbackRatingFrustrating": "Frustrante",
-  "settingsDeviceLayoutToggle": "Diseño de dispositivo",
-  "settingsDeviceLayoutHint": "Parece un afinador de mano",
-  "layoutOfferTitle": "¿Pruebas el nuevo diseño?",
-  "layoutOfferMsg": "Harpie ahora puede parecer un afinador de mano, con pantalla de aguja, luces de afinación y una gran tecla de inicio. Toca una cuerda para oírla. Tu tema y tus ajustes no cambian.",
+  "settingsLayoutLabel": "Diseño",
+  "layoutNameClassic": "Clásico",
+  "layoutNameDevice": "Afinador",
+  "layoutOfferTitle": "Descubre el nuevo diseño",
+  "layoutOfferMsg": "Aguja, luces de afinación y una gran tecla de inicio: como un afinador de verdad. Toca una cuerda para oírla.",
   "layoutOfferTryBtn": "Probar",
-  "layoutOfferNotNowBtn": "Ahora no",
-  "layoutLaterTitle": "Pruébalo cuando quieras",
-  "layoutLaterMsg": "Puedes cambiar al nuevo diseño cuando quieras en Ajustes › {section} › {setting}.",
-  "@layoutLaterMsg": {
-    "placeholders": {
-      "section": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "layoutLaterOkBtn": "Entendido",
+  "layoutOfferNotNowBtn": "Quizás luego",
+  "layoutLaterSnack": "El nuevo diseño te espera en Ajustes cuando quieras.",
+  "layoutSwitchedSnack": "Nuevo diseño activado. Puedes volver al anterior cuando quieras en Ajustes.",
+  "layoutSwitchBackBtn": "Volver",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

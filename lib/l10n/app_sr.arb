@@ -98,25 +98,16 @@
   "feedbackRatingFine": "U redu je",
   "feedbackRatingNeedsWork": "Treba doraditi",
   "feedbackRatingFrustrating": "Frustrira me",
-  "settingsDeviceLayoutToggle": "Izgled uređaja",
-  "settingsDeviceLayoutHint": "Izgleda kao ručni štimer",
-  "layoutOfferTitle": "Isprobati novi izgled?",
-  "layoutOfferMsg": "Harpie sada može da izgleda kao ručni štimer, sa ekranom sa kazaljkom, svetlima za štimovanje i jednim velikim tasterom Start. Dodirnite bilo koju žicu da je čujete. Tema i podešavanja ostaju kakvi jesu.",
+  "settingsLayoutLabel": "Izgled",
+  "layoutNameClassic": "Klasičan",
+  "layoutNameDevice": "Štimer",
+  "layoutOfferTitle": "Upoznajte novi izgled",
+  "layoutOfferMsg": "Kazaljka, svetla za štimovanje i jedan veliki taster Start – kao pravi štimer. Dodirnite žicu da je čujete.",
   "layoutOfferTryBtn": "Isprobaj",
-  "layoutOfferNotNowBtn": "Ne sada",
-  "layoutLaterTitle": "Isprobajte bilo kada",
-  "layoutLaterMsg": "Novi izgled možete uključiti bilo kada u Podešavanja › {section} › {setting}.",
-  "@layoutLaterMsg": {
-    "placeholders": {
-      "section": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "layoutLaterOkBtn": "Razumem",
+  "layoutOfferNotNowBtn": "Možda kasnije",
+  "layoutLaterSnack": "Novi izgled vas uvek čeka u Podešavanjima.",
+  "layoutSwitchedSnack": "Novi izgled je uključen. Uvek se možete vratiti u Podešavanjima.",
+  "layoutSwitchBackBtn": "Vrati",
   "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {

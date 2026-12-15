@@ -254,17 +254,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get feedbackRatingFrustrating => '불편해요';
 
   @override
-  String get settingsDeviceLayoutToggle => '기기 레이아웃';
+  String get settingsLayoutLabel => '레이아웃';
 
   @override
-  String get settingsDeviceLayoutHint => '휴대용 튜너처럼 보입니다';
+  String get layoutNameClassic => '클래식';
 
   @override
-  String get layoutOfferTitle => '새 레이아웃을 사용해 볼까요?';
+  String get layoutNameDevice => '튜너';
+
+  @override
+  String get layoutOfferTitle => '새 레이아웃을 만나 보세요';
 
   @override
   String get layoutOfferMsg =>
-      '이제 Harpie를 휴대용 튜너처럼 볼 수 있습니다. 바늘 화면, 튜닝 표시등, 큰 시작 키가 있습니다. 현을 탭하면 소리를 들을 수 있습니다. 테마와 설정은 그대로입니다.';
+      '바늘, 튜닝 표시등, 큰 시작 키까지. 진짜 튜너처럼 쓸 수 있습니다. 현을 탭하면 소리를 들을 수 있습니다.';
 
   @override
   String get layoutOfferTryBtn => '사용해 보기';
@@ -273,15 +276,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layoutOfferNotNowBtn => '나중에';
 
   @override
-  String get layoutLaterTitle => '언제든지 사용해 보세요';
+  String get layoutLaterSnack => '새 레이아웃은 설정에서 언제든지 고를 수 있습니다.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return '새 레이아웃은 설정 › $section › $setting에서 언제든지 바꿀 수 있습니다.';
-  }
+  String get layoutSwitchedSnack => '새 레이아웃으로 바꿨습니다. 설정에서 언제든지 되돌릴 수 있습니다.';
 
   @override
-  String get layoutLaterOkBtn => '확인';
+  String get layoutSwitchBackBtn => '되돌리기';
 
   @override
   String get deviceIdleMsg => '마이크 키를 눌러 시작하세요';

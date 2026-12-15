@@ -260,34 +260,37 @@ class AppLocalizationsNl extends AppLocalizations {
   String get feedbackRatingFrustrating => 'Frustrerend';
 
   @override
-  String get settingsDeviceLayoutToggle => 'Apparaatweergave';
+  String get settingsLayoutLabel => 'Weergave';
 
   @override
-  String get settingsDeviceLayoutHint => 'Ziet eruit als een handstemapparaat';
+  String get layoutNameClassic => 'Klassiek';
 
   @override
-  String get layoutOfferTitle => 'Nieuwe weergave proberen?';
+  String get layoutNameDevice => 'Stemapparaat';
+
+  @override
+  String get layoutOfferTitle => 'Maak kennis met de nieuwe weergave';
 
   @override
   String get layoutOfferMsg =>
-      'Harpie kan nu op een handstemapparaat lijken, met een naaldscherm, stemlampjes en één grote starttoets. Tik op een snaar om hem te horen. Je thema en instellingen blijven zoals ze zijn.';
+      'Naald, stemlampjes en één grote starttoets: net een echt stemapparaat. Tik op een snaar om hem te horen.';
 
   @override
   String get layoutOfferTryBtn => 'Proberen';
 
   @override
-  String get layoutOfferNotNowBtn => 'Niet nu';
+  String get layoutOfferNotNowBtn => 'Misschien later';
 
   @override
-  String get layoutLaterTitle => 'Probeer het wanneer je wilt';
+  String get layoutLaterSnack =>
+      'De nieuwe weergave staat altijd klaar in Instellingen.';
 
   @override
-  String layoutLaterMsg(String section, String setting) {
-    return 'Je kunt altijd overschakelen naar de nieuwe weergave via Instellingen › $section › $setting.';
-  }
+  String get layoutSwitchedSnack =>
+      'Nieuwe weergave aan. Je kunt altijd terug via Instellingen.';
 
   @override
-  String get layoutLaterOkBtn => 'Begrepen';
+  String get layoutSwitchBackBtn => 'Terug';
 
   @override
   String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';

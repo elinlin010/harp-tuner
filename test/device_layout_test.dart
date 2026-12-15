@@ -281,7 +281,7 @@ void main() {
 
     test('setLayout saves and logs layout_changed', () async {
       final c = await launch({});
-      await c.read(layoutProvider.notifier).toggleDeviceLayout();
+      await c.read(layoutProvider.notifier).setLayout(TunerLayout.device);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(LayoutNotifier.kDeviceLayoutKey), isTrue);
       expect(sink.last('layout_changed'),
@@ -537,41 +537,57 @@ void main() {
 
       final container = ProviderScope.containerOf(
           tester.element(find.byType(TunerScreen)));
-      await container.read(layoutProvider.notifier).toggleDeviceLayout();
+      await container
+          .read(layoutProvider.notifier)
+          .setLayout(TunerLayout.device);
       await _settle(tester);
       expect(find.byType(DeviceTuner), findsOneWidget);
       expect(tuner.state.tunerMode, TunerMode.auto);
     });
 
-    testWidgets('settings switch turns the device layout on and off',
+    testWidgets('the layout picker is the first thing in Settings, both ways',
         (tester) async {
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_screen());
       await _settle(tester);
       expect(find.byType(TunerGauge), findsOneWidget);
 
+      // Classic: the settings pill opens the sheet with both layouts in view
+      // at the top, above the instrument.
       await tester.tap(find.text('Settings'));
       await _settle(tester);
-      final row = find.text('Device layout');
-      await tester.scrollUntilVisible(row, 200,
-          scrollable: find.byType(Scrollable).last);
-      await tester.tap(row);
+      expect(find.text('Layout'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Layout')).dy,
+          lessThan(tester.getTopLeft(find.text('Instrument')).dy));
+      final classic = find.bySemanticsLabel('Classic');
+      final device = find.bySemanticsLabel('Tuner');
+      expect(tester.getSemantics(classic), containsSemantics(isSelected: true));
+      await tester.tap(find.text('Tuner'));
       await _settle(tester);
       expect(sink.last('layout_changed'),
           {'layout': 'device', 'source': 'settings'});
+      expect(tester.getSemantics(device), containsSemantics(isSelected: true));
 
-      Navigator.of(tester.element(row)).pop();
+      Navigator.of(tester.element(find.text('Layout'))).pop();
       await _settle(tester);
       expect(find.byType(DeviceTuner), findsOneWidget);
 
-      // The settings key opens settings in the device layout.
+      // Device: the settings key opens the sheet on the same picker, so the
+      // way back is one tap away, no scrolling.
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await _settle(tester);
-      await tester.scrollUntilVisible(row, 200,
-          scrollable: find.byType(Scrollable).last);
-      await tester.tap(row);
+      final back = find.text('Classic');
+      expect(tester.getBottomLeft(back).dy,
+          lessThanOrEqualTo(tester.view.physicalSize.height /
+              tester.view.devicePixelRatio));
+      await tester.tap(back);
       await _settle(tester);
       expect(sink.last('layout_changed'),
           {'layout': 'classic', 'source': 'settings'});
+      Navigator.of(tester.element(find.text('Layout'))).pop();
+      await _settle(tester);
+      expect(find.byType(TunerGauge), findsOneWidget);
+      semantics.dispose();
     });
   });
 
@@ -583,12 +599,12 @@ void main() {
     testWidgets('"Try it" switches to the device layout', (tester) async {
       await tester.pumpWidget(_screen());
       await _settle(tester);
-      expect(find.text('Try the new layout?'), findsOneWidget);
+      expect(find.text('Meet the new layout'), findsOneWidget);
       expect(sink.names, contains('layout_offer_shown'));
 
       await tester.tap(find.text('Try it'));
       await _settle(tester);
-      expect(find.text('Try the new layout?'), findsNothing);
+      expect(find.text('Meet the new layout'), findsNothing);
       expect(find.byType(DeviceTuner), findsOneWidget);
       expect(sink.last('layout_offer_answered'), {'choice': 'try'});
       expect(sink.last('layout_changed'),
@@ -599,35 +615,70 @@ void main() {
       expect(prefs.getBool(LayoutNotifier.kDeviceLayoutKey), isTrue);
     });
 
-    testWidgets('"Not now" keeps classic and says where the switch is',
+    testWidgets('after "Try it", Switch back returns to classic',
+        (tester) async {
+      await tester.pumpWidget(_screen());
+      await _settle(tester);
+      await tester.tap(find.text('Try it'));
+      await _settle(tester);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+      expect(
+          find.text('Switched to the new layout. '
+              'You can switch back anytime in Settings.'),
+          findsOneWidget);
+
+      await tester.tap(find.text('Switch back'));
+      await _settle(tester);
+      expect(find.byType(TunerGauge), findsOneWidget);
+      expect(sink.last('layout_changed'),
+          {'layout': 'classic', 'source': 'switch_back'});
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(LayoutNotifier.kDeviceLayoutKey), isFalse);
+    });
+
+    testWidgets('the switch-back note goes away on its own', (tester) async {
+      await tester.pumpWidget(_screen());
+      await _settle(tester);
+      await tester.tap(find.text('Try it'));
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 9));
+      await _settle(tester);
+      expect(find.text('Switch back'), findsNothing);
+      expect(find.byType(DeviceTuner), findsOneWidget);
+    });
+
+    testWidgets('"Maybe later" keeps classic and points to Settings',
         (tester) async {
       await tester.pumpWidget(_screen());
       await _settle(tester);
 
-      await tester.tap(find.text('Not now'));
+      // The dialog scrolls on a short screen.
+      await tester.ensureVisible(find.text('Maybe later'));
+      await tester.tap(find.text('Maybe later'));
       await _settle(tester);
       expect(sink.last('layout_offer_answered'), {'choice': 'not_now'});
-      expect(find.text('Try it anytime'), findsOneWidget);
-      expect(
-        find.text('You can switch to the new layout anytime in '
-            'Settings › Theme › Device layout.'),
-        findsOneWidget,
-      );
-      expect(sink.names, contains('layout_later_shown'));
-
-      await tester.tap(find.text('Got it'));
-      await _settle(tester);
-      expect(find.text('Try it anytime'), findsNothing);
       expect(find.byType(TunerGauge), findsOneWidget);
-      expect(sink.names, contains('layout_later_closed'));
+      expect(
+          find.text(
+              'Changed your mind? Pick the new layout anytime in Settings.'),
+          findsOneWidget);
+      expect(sink.names, contains('layout_later_shown'));
       expect(sink.names, isNot(contains('layout_changed')));
+
+      // Its button opens Settings on the layout picker.
+      await tester.tap(find.descendant(
+          of: find.byType(SnackBar), matching: find.text('Settings')));
+      await _settle(tester);
+      expect(sink.names, contains('layout_later_settings'));
+      expect(find.text('Layout'), findsOneWidget);
+      expect(find.text('Tuner'), findsOneWidget);
     });
 
     testWidgets('never shows again once seen', (tester) async {
       await tester.pumpWidget(
           _screen(prefs: {LayoutNotifier.kOfferSeenKey: true}));
       await _settle(tester);
-      expect(find.text('Try the new layout?'), findsNothing);
+      expect(find.text('Meet the new layout'), findsNothing);
     });
   });
 

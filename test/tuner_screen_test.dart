@@ -307,13 +307,16 @@ void main() {
       await tester.pumpWidget(_screenWith(_LeverNoteNotifier.new));
       await openOctaveToggle(tester);
       expect(stateOf(tester).showScientificOctave, isFalse);
-      var gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      // The screen's gauge, not the one in the sheet's layout picture.
+      final screenGauge = find.descendant(
+          of: find.byType(TunerScreen), matching: find.byType(TunerGauge));
+      var gauge = tester.widget<TunerGauge>(screenGauge);
       expect(gauge.octave, isNull);
       await tester.tap(find.text('Show scientific octave'));
       await tester.pump();
       expect(stateOf(tester).showScientificOctave, isTrue);
       // The gauge behind the sheet now shows the scientific octave.
-      gauge = tester.widget<TunerGauge>(find.byType(TunerGauge));
+      gauge = tester.widget<TunerGauge>(screenGauge);
       expect(gauge.octave, 4);
     });
 
