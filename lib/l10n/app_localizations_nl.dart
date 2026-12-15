@@ -294,7 +294,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'Dit is de nieuwe weergave. Liever de oude?';
+      'Nieuwe weergave aan. Je kunt altijd terug via Instellingen.';
 
   @override
   String get layoutSwitchBackBtn => 'Terug';

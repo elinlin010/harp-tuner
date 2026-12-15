@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "Rozumiem",
-  "layoutSwitchedSnack": "To nowy układ. Wolisz poprzedni?",
+  "layoutSwitchedSnack": "Włączono nowy układ. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.",
   "layoutSwitchBackBtn": "Przywróć",
   "deviceIdleMsg": "Naciśnij przycisk mikrofonu, aby zacząć",
   "deviceAnnA4": "{hz} Hz",

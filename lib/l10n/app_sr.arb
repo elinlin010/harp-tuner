@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "Razumem",
-  "layoutSwitchedSnack": "Ovo je novi izgled. Više vam se sviđa stari?",
+  "layoutSwitchedSnack": "Novi izgled je uključen. Uvek se možete vratiti u Podešavanjima.",
   "layoutSwitchBackBtn": "Vrati",
   "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
   "deviceAnnA4": "{hz} Hz",

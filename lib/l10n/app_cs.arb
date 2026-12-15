@@ -88,7 +88,7 @@
   "layoutLaterTitle": "Kdykoli později",
   "layoutLaterMsg": "Na nový vzhled můžete kdykoli přepnout v Nastavení › {section} › {setting}.",
   "layoutLaterOkBtn": "Rozumím",
-  "layoutSwitchedSnack": "Toto je nový vzhled. Raději ten původní?",
+  "layoutSwitchedSnack": "Nový vzhled je zapnutý. Zpět se můžete kdykoli vrátit v Nastavení.",
   "layoutSwitchBackBtn": "Vrátit zpět",
   "deviceIdleMsg": "Stiskněte tlačítko mikrofonu",
   "deviceAnnA4": "{hz} Hz",

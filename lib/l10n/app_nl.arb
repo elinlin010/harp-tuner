@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "Begrepen",
-  "layoutSwitchedSnack": "Dit is de nieuwe weergave. Liever de oude?",
+  "layoutSwitchedSnack": "Nieuwe weergave aan. Je kunt altijd terug via Instellingen.",
   "layoutSwitchBackBtn": "Terug",
   "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
   "deviceAnnA4": "{hz} Hz",

@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "Entendido",
-  "layoutSwitchedSnack": "Este es el nuevo diseño. ¿Prefieres el anterior?",
+  "layoutSwitchedSnack": "Nuevo diseño activado. Puedes volver al anterior cuando quieras en Ajustes.",
   "layoutSwitchBackBtn": "Volver",
   "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
   "deviceAnnA4": "{hz} Hz",

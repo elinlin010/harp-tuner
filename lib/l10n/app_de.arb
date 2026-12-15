@@ -102,7 +102,7 @@
   "layoutLaterTitle": "Jederzeit ausprobieren",
   "layoutLaterMsg": "Du kannst jederzeit unter Einstellungen › {section} › {setting} zum neuen Layout wechseln.",
   "layoutLaterOkBtn": "Verstanden",
-  "layoutSwitchedSnack": "Das ist das neue Layout. Lieber das alte?",
+  "layoutSwitchedSnack": "Neues Layout aktiviert. Du kannst jederzeit in den Einstellungen zurückwechseln.",
   "layoutSwitchBackBtn": "Zurück",
   "deviceIdleMsg": "Drück die Mikrofontaste zum Starten",
   "deviceAnnA4": "{hz} Hz",

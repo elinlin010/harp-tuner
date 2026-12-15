@@ -622,7 +622,9 @@ void main() {
       await tester.tap(find.text('Try it'));
       await _settle(tester);
       expect(find.byType(DeviceTuner), findsOneWidget);
-      expect(find.text('This is the new layout. Prefer the old one?'),
+      expect(
+          find.text('Switched to the new layout. '
+              'You can switch back anytime in Settings.'),
           findsOneWidget);
 
       await tester.tap(find.text('Switch back'));

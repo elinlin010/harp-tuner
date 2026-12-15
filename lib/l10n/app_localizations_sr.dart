@@ -294,7 +294,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'Ovo je novi izgled. Više vam se sviđa stari?';
+      'Novi izgled je uključen. Uvek se možete vratiti u Podešavanjima.';
 
   @override
   String get layoutSwitchBackBtn => 'Vrati';

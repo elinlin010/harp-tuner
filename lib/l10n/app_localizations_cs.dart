@@ -292,7 +292,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get layoutLaterOkBtn => 'Rozumím';
 
   @override
-  String get layoutSwitchedSnack => 'Toto je nový vzhled. Raději ten původní?';
+  String get layoutSwitchedSnack =>
+      'Nový vzhled je zapnutý. Zpět se můžete kdykoli vrátit v Nastavení.';
 
   @override
   String get layoutSwitchBackBtn => 'Vrátit zpět';

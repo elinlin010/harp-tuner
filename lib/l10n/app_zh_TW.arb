@@ -102,7 +102,7 @@
   "layoutLaterTitle": "隨時都能試",
   "layoutLaterMsg": "你可以隨時在「設定 › {section} › {setting}」切換到新版面。",
   "layoutLaterOkBtn": "知道了",
-  "layoutSwitchedSnack": "這是新版面。想用原本的？",
+  "layoutSwitchedSnack": "已換成新版面。不喜歡的話，隨時可以在設定裡換回來。",
   "layoutSwitchBackBtn": "換回去",
   "deviceIdleMsg": "按麥克風鍵開始",
   "deviceAnnA4": "{hz} Hz",

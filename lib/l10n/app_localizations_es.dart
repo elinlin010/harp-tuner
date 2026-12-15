@@ -294,7 +294,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'Este es el nuevo diseño. ¿Prefieres el anterior?';
+      'Nuevo diseño activado. Puedes volver al anterior cuando quieras en Ajustes.';
 
   @override
   String get layoutSwitchBackBtn => 'Volver';

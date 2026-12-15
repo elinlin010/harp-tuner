@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "OK",
-  "layoutSwitchedSnack": "新しい表示になりました。元の表示に戻しますか？",
+  "layoutSwitchedSnack": "新しい表示に切り替えました。設定からいつでも元に戻せます。",
   "layoutSwitchBackBtn": "元に戻す",
   "deviceIdleMsg": "マイクキーを押して開始",
   "deviceAnnA4": "{hz} Hz",

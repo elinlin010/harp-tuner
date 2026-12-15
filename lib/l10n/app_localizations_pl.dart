@@ -292,7 +292,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get layoutLaterOkBtn => 'Rozumiem';
 
   @override
-  String get layoutSwitchedSnack => 'To nowy układ. Wolisz poprzedni?';
+  String get layoutSwitchedSnack =>
+      'Włączono nowy układ. W każdej chwili możesz wrócić do poprzedniego w Ustawieniach.';
 
   @override
   String get layoutSwitchBackBtn => 'Przywróć';

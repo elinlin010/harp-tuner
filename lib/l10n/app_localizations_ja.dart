@@ -287,7 +287,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layoutLaterOkBtn => 'OK';
 
   @override
-  String get layoutSwitchedSnack => '新しい表示になりました。元の表示に戻しますか？';
+  String get layoutSwitchedSnack => '新しい表示に切り替えました。設定からいつでも元に戻せます。';
 
   @override
   String get layoutSwitchBackBtn => '元に戻す';

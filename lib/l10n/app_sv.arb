@@ -88,7 +88,7 @@
   "layoutLaterTitle": "Testa när du vill",
   "layoutLaterMsg": "Du kan byta till den nya layouten när som helst i Inställningar › {section} › {setting}.",
   "layoutLaterOkBtn": "Uppfattat",
-  "layoutSwitchedSnack": "Det här är den nya layouten. Hellre den gamla?",
+  "layoutSwitchedSnack": "Den nya layouten är på. Du kan byta tillbaka när som helst i Inställningar.",
   "layoutSwitchBackBtn": "Byt tillbaka",
   "deviceIdleMsg": "Tryck på mikrofonknappen för att börja",
   "deviceAnnA4": "{hz} Hz",

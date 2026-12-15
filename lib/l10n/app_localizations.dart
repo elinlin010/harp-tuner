@@ -651,10 +651,10 @@ abstract class AppLocalizations {
   /// **'Got it'**
   String get layoutLaterOkBtn;
 
-  /// Note at the bottom of the screen right after the user tried the new layout from the one-time offer.
+  /// Note at the bottom of the screen right after the user tried the new layout from the one-time offer: the layout changed, and Settings can change it back anytime. Its button (layoutSwitchBackBtn) switches back now.
   ///
   /// In en, this message translates to:
-  /// **'This is the new layout. Prefer the old one?'**
+  /// **'Switched to the new layout. You can switch back anytime in Settings.'**
   String get layoutSwitchedSnack;
 
   /// Button on that note: go back to the classic layout. Short.

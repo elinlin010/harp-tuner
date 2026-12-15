@@ -287,7 +287,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layoutLaterOkBtn => '확인';
 
   @override
-  String get layoutSwitchedSnack => '새 레이아웃입니다. 이전 레이아웃이 더 좋으신가요?';
+  String get layoutSwitchedSnack => '새 레이아웃으로 바꿨습니다. 설정에서 언제든지 되돌릴 수 있습니다.';
 
   @override
   String get layoutSwitchBackBtn => '되돌리기';

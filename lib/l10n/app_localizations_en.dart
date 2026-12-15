@@ -293,7 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'This is the new layout. Prefer the old one?';
+      'Switched to the new layout. You can switch back anytime in Settings.';
 
   @override
   String get layoutSwitchBackBtn => 'Switch back';

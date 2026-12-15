@@ -118,7 +118,7 @@
     }
   },
   "layoutLaterOkBtn": "확인",
-  "layoutSwitchedSnack": "새 레이아웃입니다. 이전 레이아웃이 더 좋으신가요?",
+  "layoutSwitchedSnack": "새 레이아웃으로 바꿨습니다. 설정에서 언제든지 되돌릴 수 있습니다.",
   "layoutSwitchBackBtn": "되돌리기",
   "deviceIdleMsg": "마이크 키를 눌러 시작하세요",
   "deviceAnnA4": "{hz} Hz",

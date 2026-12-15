@@ -293,7 +293,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get layoutLaterOkBtn => 'Verstanden';
 
   @override
-  String get layoutSwitchedSnack => 'Das ist das neue Layout. Lieber das alte?';
+  String get layoutSwitchedSnack =>
+      'Neues Layout aktiviert. Du kannst jederzeit in den Einstellungen zurückwechseln.';
 
   @override
   String get layoutSwitchBackBtn => 'Zurück';

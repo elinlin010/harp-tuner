@@ -295,7 +295,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'Det här är den nya layouten. Hellre den gamla?';
+      'Den nya layouten är på. Du kan byta tillbaka när som helst i Inställningar.';
 
   @override
   String get layoutSwitchBackBtn => 'Byt tillbaka';

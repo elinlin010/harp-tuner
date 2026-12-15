@@ -295,7 +295,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layoutSwitchedSnack =>
-      'Voici la nouvelle présentation. Vous préférez l\'ancienne ?';
+      'Nouvelle présentation activée. Vous pouvez revenir en arrière à tout moment dans Paramètres.';
 
   @override
   String get layoutSwitchBackBtn => 'Revenir';

@@ -286,7 +286,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutLaterOkBtn => '知道了';
 
   @override
-  String get layoutSwitchedSnack => '这是新布局。想用原来的？';
+  String get layoutSwitchedSnack => '已换成新布局。不喜欢的话，随时可以在设置里换回来。';
 
   @override
   String get layoutSwitchBackBtn => '换回去';
@@ -591,7 +591,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get layoutLaterOkBtn => '知道了';
 
   @override
-  String get layoutSwitchedSnack => '這是新版面。想用原本的？';
+  String get layoutSwitchedSnack => '已換成新版面。不喜歡的話，隨時可以在設定裡換回來。';
 
   @override
   String get layoutSwitchBackBtn => '換回去';

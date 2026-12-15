@@ -102,7 +102,7 @@
   "layoutLaterTitle": "随时都能试",
   "layoutLaterMsg": "你可以随时在「设置 › {section} › {setting}」切换到新布局。",
   "layoutLaterOkBtn": "知道了",
-  "layoutSwitchedSnack": "这是新布局。想用原来的？",
+  "layoutSwitchedSnack": "已换成新布局。不喜欢的话，随时可以在设置里换回来。",
   "layoutSwitchBackBtn": "换回去",
   "deviceIdleMsg": "按麦克风键开始",
   "deviceAnnA4": "{hz} Hz",
