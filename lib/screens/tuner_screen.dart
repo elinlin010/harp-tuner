@@ -562,6 +562,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
             .setUserProperty('theme', ref.read(tunerThemeProvider).id);
         AnalyticsService.instance
             .setUserProperty('layout', ref.read(layoutProvider).layout.name);
+        // New on 2.0.0+ or upgraded from 1.x: splits layout use by group.
+        AnalyticsService.instance.setUserProperty(
+            'install_cohort', ref.read(layoutProvider).cohort.param);
         _sessionStart = DateTime.now();
         _lockedThisSession = false;
       }
@@ -1008,20 +1011,23 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
           // ── Layout ────────────────────────────────────────────────────────
           // First thing in the sheet, as two pictures: whoever opens
           // Settings from either layout sees the other one and can go back
-          // with one tap.
-          _hPad(_SectionHeader(label: l10n.settingsLayoutLabel, icon: Icons.space_dashboard_outlined, theme: theme)),
-          const SizedBox(height: 12),
-          _hPad(_LayoutPickerRow(
-            current: ref.watch(layoutProvider).layout,
-            onSelect: (layout) =>
-                ref.read(layoutProvider.notifier).setLayout(layout),
-            theme: theme,
-            animDuration: animDuration,
-          )),
+          // with one tap. Only for installs that came from 1.x: a new
+          // install only knows the device layout.
+          if (ref.watch(layoutProvider).canPickLayout) ...[
+            _hPad(_SectionHeader(label: l10n.settingsLayoutLabel, icon: Icons.space_dashboard_outlined, theme: theme)),
+            const SizedBox(height: 12),
+            _hPad(_LayoutPickerRow(
+              current: ref.watch(layoutProvider).layout,
+              onSelect: (layout) =>
+                  ref.read(layoutProvider.notifier).setLayout(layout),
+              theme: theme,
+              animDuration: animDuration,
+            )),
 
-          const SizedBox(height: 20),
-          Divider(color: theme.surfaceRim, height: 1),
-          const SizedBox(height: 20),
+            const SizedBox(height: 20),
+            Divider(color: theme.surfaceRim, height: 1),
+            const SizedBox(height: 20),
+          ],
 
 
           // ── Instrument ────────────────────────────────────────────────────

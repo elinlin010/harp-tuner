@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/analytics_service.dart';
+import '../services/install_history.dart';
 
 /// Which tuner screen to draw: the classic gauge card, or the device layout
 /// (Harpie as a handheld tuner).
@@ -24,20 +25,84 @@ enum LayoutChangeSource {
   final String param;
 }
 
+/// Which group an install is in, decided once on its first launch of 2.0.0
+/// or later and saved as `install_cohort`:
+///  - [fresh]: installed on 2.0.0 or later. It only knows the device
+///    ("Tuner") layout: it starts there, gets no offer and no layout picker.
+///  - [upgrade]: ran a 1.x release first. It keeps the classic layout until it
+///    picks the other one, gets the one-time offer and the picker in Settings.
+/// Logged as the `install_cohort` user property (`new` / `upgrade`).
+enum InstallCohort {
+  fresh('new'),
+  upgrade('upgrade');
+
+  const InstallCohort(this.param);
+
+  /// The saved and logged value.
+  final String param;
+
+  static InstallCohort? parse(String? value) =>
+      values.where((c) => c.param == value).firstOrNull;
+}
+
+const kInstallCohortKey = 'install_cohort';
+
+/// The install's cohort, resolved in `main()` before the first frame (so a
+/// new install opens straight onto the device layout) and injected through
+/// [startupCohortProvider].
+///
+/// A saved cohort always wins. Otherwise this is the first launch of 2.0.0 or
+/// later, and it must run before `resolveStartupTheme`, which writes
+/// `theme_id` on a fresh install too: any pref an earlier release wrote, or
+/// the platform saying the app was updated, means [InstallCohort.upgrade]; a
+/// fresh install is [InstallCohort.fresh]. Unknown counts as an upgrade, which
+/// keeps the 1.x behaviour. The answer is saved, so it never changes later.
+Future<InstallCohort> resolveInstallCohort({UpgradeProbe? isUpgrade}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = InstallCohort.parse(prefs.getString(kInstallCohortKey));
+  if (saved != null) return saved;
+  final upgraded = hasPrefsFromEarlierRelease(prefs) ||
+      (await (isUpgrade ?? installWasUpdated)() ?? true);
+  final cohort = upgraded ? InstallCohort.upgrade : InstallCohort.fresh;
+  await prefs.setString(kInstallCohortKey, cohort.param);
+  return cohort;
+}
+
+/// The cohort [resolveInstallCohort] found in `main()`. Null outside the app
+/// (tests, previews), in which case [LayoutNotifier] reads the saved one.
+final startupCohortProvider = Provider<InstallCohort?>((_) => null);
+
 class LayoutState {
   final TunerLayout layout;
 
   /// The one-time "try the new layout?" offer should show now: prefs have
-  /// loaded and this install hasn't seen it (`device_layout_offer_seen`).
+  /// loaded, this install came from 1.x and hasn't seen it
+  /// (`device_layout_offer_seen`).
   final bool offerDue;
 
-  const LayoutState({this.layout = TunerLayout.classic, this.offerDue = false});
+  final InstallCohort cohort;
+
+  const LayoutState({
+    this.layout = TunerLayout.classic,
+    this.offerDue = false,
+    this.cohort = InstallCohort.upgrade,
+  });
 
   bool get isDevice => layout == TunerLayout.device;
 
-  LayoutState copyWith({TunerLayout? layout, bool? offerDue}) => LayoutState(
+  /// Settings shows the layout picker: only to installs that came from 1.x,
+  /// who knew the classic layout. A new install only ever sees the device one.
+  bool get canPickLayout => cohort == InstallCohort.upgrade;
+
+  LayoutState copyWith({
+    TunerLayout? layout,
+    bool? offerDue,
+    InstallCohort? cohort,
+  }) =>
+      LayoutState(
         layout: layout ?? this.layout,
         offerDue: offerDue ?? this.offerDue,
+        cohort: cohort ?? this.cohort,
       );
 }
 
@@ -45,8 +110,9 @@ final layoutProvider =
     NotifierProvider<LayoutNotifier, LayoutState>(LayoutNotifier.new);
 
 /// The layout choice (`ui_device_layout`, saved only when the user picks one)
-/// and the one-time offer of the device layout, shown once per install, new
-/// or updated.
+/// and the one-time offer of the device layout, shown once to installs that
+/// came from 1.x. New installs ([InstallCohort.fresh]) start in the device
+/// layout and get neither the offer nor the picker.
 class LayoutNotifier extends Notifier<LayoutState> {
   static const kDeviceLayoutKey = 'ui_device_layout';
   static const kOfferSeenKey = 'device_layout_offer_seen';
@@ -60,19 +126,30 @@ class LayoutNotifier extends Notifier<LayoutState> {
 
   @override
   LayoutState build() {
-    _load();
-    return const LayoutState();
+    final cohort = ref.read(startupCohortProvider);
+    _load(cohort);
+    // A new install opens straight onto the device layout: it has no saved
+    // layout to wait for (no picker to save one).
+    return cohort == InstallCohort.fresh
+        ? const LayoutState(
+            layout: TunerLayout.device, cohort: InstallCohort.fresh)
+        : const LayoutState();
   }
 
-  Future<void> _load() async {
+  Future<void> _load(InstallCohort? startupCohort) async {
     try {
       _prefs = await SharedPreferences.getInstance();
-      final device = _prefs!.getBool(kDeviceLayoutKey) ?? false;
+      final cohort = startupCohort ??
+          InstallCohort.parse(_prefs!.getString(kInstallCohortKey)) ??
+          InstallCohort.upgrade;
+      final fresh = cohort == InstallCohort.fresh;
+      final device = _prefs!.getBool(kDeviceLayoutKey) ?? fresh;
       final seen = _prefs!.getBool(kOfferSeenKey) ?? false;
       if (!ref.mounted) return;
       state = state.copyWith(
         layout: device ? TunerLayout.device : TunerLayout.classic,
-        offerDue: offerEnabled && !seen,
+        offerDue: offerEnabled && !seen && !fresh,
+        cohort: cohort,
       );
     } catch (e) {
       debugPrint('LayoutNotifier: failed to load prefs: $e');

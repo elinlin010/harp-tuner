@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
+import 'providers/layout_provider.dart';
 import 'providers/locale_provider.dart';
 import 'screens/tuner_screen.dart';
 import 'services/analytics_service.dart';
@@ -35,6 +36,16 @@ Future<void> main() async {
     // Not awaited: its consent call shouldn't hold the first frame.
     unawaited(AnalyticsService.instance.attachFirebase());
   }
+  // Which group this install is in (new on 2.0.0+, or upgraded from 1.x),
+  // before the first frame so a new install opens on the device layout. It
+  // must run before the theme: resolveStartupTheme writes `theme_id`, which
+  // would make every install look like an upgrade.
+  final cohort = await resolveInstallCohort()
+      .timeout(const Duration(seconds: 2))
+      .then<InstallCohort?>((c) => c, onError: (Object e) {
+    debugPrint('main: install cohort unresolved: $e');
+    return null;
+  });
   // Resolve the theme before the first frame so the app opens on it directly
   // (new installs default to Maple, existing installs keep Linen). The native
   // splash covers the wait; the timeout keeps a stuck platform call from
@@ -46,7 +57,10 @@ Future<void> main() async {
     return null;
   });
   runApp(ProviderScope(
-    overrides: [startupThemeProvider.overrideWithValue(startupTheme)],
+    overrides: [
+      startupThemeProvider.overrideWithValue(startupTheme),
+      startupCohortProvider.overrideWithValue(cohort),
+    ],
     child: const HarpTunerApp(),
   ));
 }
