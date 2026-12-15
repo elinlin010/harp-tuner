@@ -1,0 +1,2 @@
+Harpie 2.0 brengt de nieuwe weergave Stemapparaat: naald, stemlampjes en één grote starttoets, net een echt stemapparaat. Tik op een snaar om hem te horen, en wissel van harp of A4 met de toetsen op de behuizing. Liever het oude uiterlijk? Wissel altijd tussen Klassiek en Stemapparaat via Instellingen > Weergave.
+Op de iPhone klinken aangetikte snaren nu ook terwijl het stemapparaat luistert.

@@ -1,0 +1,2 @@
+Harpie 2.0 donosi novi izgled Štimer: kazaljka, svetla za štimovanje i jedan veliki taster Start, kao pravi štimer. Dodirnite žicu da je čujete, a harfu ili A4 menjate tasterima na kućištu. Više vam se sviđa stari izgled? Prebacite se između Klasičan i Štimer bilo kada u Podešavanja > Izgled.
+Na iPhone-u se dodirnute žice sada čuju i dok štimer sluša.

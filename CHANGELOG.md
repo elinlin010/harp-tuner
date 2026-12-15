@@ -2,6 +2,50 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.0.0+46] - 2026-12-15
+
+### Added
+- The Tuner layout, reworked: Harpie as a handheld tuner, with the note and a needle on the screen, ♭ / in tune / ♯ lights, the string row, one big labelled Start key, and keys on the case for the instrument ("HARP / Lever · 34") and A4 ("A4 / 440 Hz") that open Settings at that section. There are no modes: it always tunes to the nearest string, and tapping a string plays it.
+- Settings › Layout (installs updated from 1.x): two pictures, Classic and Tuner, as the first section of Settings, so either layout's settings key leads straight back to the other one.
+- Updating from 1.x: a one-time "Meet the new layout" offer. **Try it** switches and shows a note with **Switch back**; **Maybe later** shows a note with a **Settings** button that opens the layout picker.
+
+### Changed
+- New installs start in the Tuner layout. They get no offer and no Layout section in Settings. Installs updated from 1.x keep the layout they had (Classic unless they picked Tuner).
+- Usage stats: `layout_changed` (where a layout was picked: offer, settings or switch back), the offer's answers, and user properties `layout` and `install_cohort` (`new` or `upgrade`).
+- Store screenshots and App Store header and search art show the Tuner layout. The reference-mode scene is replaced by Cobalt reading sharp.
+
+### Fixed
+- iPhone: tapping a string now plays its tone while the tuner is listening. It used to stay silent until the tuner stopped.
+- Google's test devices (Play pre-launch reports) no longer count as Harpie users.
+
+## [1.5.9+45] - 2026-12-10
+
+### Added
+- Czech and Swedish, in the app (Settings > Language) and on the Google Play and App Store listings.
+
+### Changed
+- Releases now set App Store keywords per language and give new App Store languages the English support URL.
+
+## [1.5.8+44] - 2026-12-09
+
+### Changed
+- Same as 1.5.7: App Store listing in Polish, Japanese, Korean, Spanish and Dutch. 1.5.7 went live with 1.5.6's build and without the new languages, because 1.5.6 was still in review when it was submitted. No app changes.
+
+## [1.5.7+43] - 2026-12-08
+
+### Changed
+- App Store listing in Polish, Japanese, Korean, Spanish and Dutch (the release now adds missing App Store languages, as it already did on Google Play). No app changes.
+
+## [1.5.6+42] - 2026-12-08
+
+### Fixed
+- Turning off **Share anonymous usage stats** could close the app when its opt-out record couldn't be saved. The record's error is now handled, so the switch just turns off.
+
+## [1.5.5+41] - 2026-12-06
+
+### Changed
+- Usage stats (only with **Share anonymous usage stats** on): each tuning session now reports every mode it used (Auto and Reference) with its own time and outcome, plus how often the mode was switched, instead of one "mixed" mode. Leaving the app while tuning now ends the session, so those sessions are counted too; coming back still listening starts a new one. Nothing visible changes in the app.
+
 ## [1.5.4+40] - 2026-12-05
 
 ### Added

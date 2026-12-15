@@ -1,0 +1,2 @@
+Harpie 2.0 brings the new Tuner layout. Needle, tuning lights and one big Start key. Just like a real tuner. Tap any string to hear it, and change your harp or A4 with the keys on the case. Prefer the original look? Switch between Classic and Tuner anytime in Settings > Layout.
+On iPhone, tapped strings now play while the tuner is listening.

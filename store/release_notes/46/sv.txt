@@ -1,0 +1,2 @@
+Harpie 2.0 har den nya layouten Stämapparat: visare, stämlampor och en stor Start-knapp, precis som en riktig stämapparat. Tryck på en sträng för att höra den, och byt harpa eller A4 med knapparna på höljet. Föredrar du det gamla utseendet? Växla mellan Klassisk och Stämapparat när du vill under Inställningar > Layout.
+På iPhone hörs strängar du trycker på nu även medan stämapparaten lyssnar.

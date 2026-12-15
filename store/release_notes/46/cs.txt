@@ -1,0 +1,2 @@
+Harpie 2.0 přináší nový vzhled Ladička: ručička, kontrolky ladění a jedno velké tlačítko Start, jako skutečná ladička. Klepnutím na strunu ji uslyšíte a harfu nebo A4 změníte tlačítky na pouzdře. Chcete původní vzhled? Mezi Klasický a Ladička můžete kdykoli přepnout v Nastavení > Vzhled.
+Na iPhonu teď struny, na které klepnete, zní i během ladění.
