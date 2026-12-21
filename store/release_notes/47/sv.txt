@@ -1,0 +1,1 @@
+Harpie har nu sitt eget typsnitt inbyggt och ser därför rätt ut även utan internetanslutning. Tidigare kunde appen använda ett annat typsnitt offline.

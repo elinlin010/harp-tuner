@@ -1,0 +1,1 @@
+Harpie sada ima ugrađen sopstveni font, pa izgleda ispravno i bez internet veze. Ranije je aplikacija bez veze mogla da koristi drugi font.

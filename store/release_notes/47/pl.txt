@@ -1,0 +1,1 @@
+Harpie ma teraz wbudowaną własną czcionkę, więc wygląda poprawnie nawet bez połączenia z internetem. Wcześniej offline aplikacja mogła używać innej czcionki.

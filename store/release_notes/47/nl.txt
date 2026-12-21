@@ -1,0 +1,1 @@
+Harpie heeft nu een eigen lettertype ingebouwd en ziet er dus ook zonder internetverbinding goed uit. Voorheen kon de app offline op een ander lettertype terugvallen.

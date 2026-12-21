@@ -1,0 +1,1 @@
+Harpie now carries its own font, so it looks right even with no internet connection. Before, opening the app offline could fall back to another font.
