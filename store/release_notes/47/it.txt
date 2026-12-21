@@ -1,0 +1,1 @@
+Harpie ora include il proprio carattere, così si vede correttamente anche senza connessione a Internet. Prima, offline, l'app poteva usare un altro carattere.

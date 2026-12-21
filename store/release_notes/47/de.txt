@@ -1,0 +1,1 @@
+Harpie bringt seine Schrift jetzt selbst mit und sieht daher auch ohne Internetverbindung richtig aus. Bisher konnte die App offline auf eine andere Schrift ausweichen.

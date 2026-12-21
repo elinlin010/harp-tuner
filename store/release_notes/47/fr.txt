@@ -1,0 +1,1 @@
+Harpie intègre désormais sa propre police : l'app s'affiche correctement même sans connexion Internet. Auparavant, hors ligne, elle pouvait utiliser une autre police.

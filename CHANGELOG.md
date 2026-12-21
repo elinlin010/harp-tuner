@@ -2,6 +2,11 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.0.1+47] - 2026-12-21
+
+### Fixed
+- Harpie's font (Outfit) is now built into the app instead of downloaded on first use. With no internet the app no longer falls back to another font, and the failed download is no longer reported to Crashlytics as a crash (iOS issue first seen in 2.0.0).
+
 ## [2.0.0+46] - 2026-12-15
 
 ### Added

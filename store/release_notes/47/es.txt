@@ -1,0 +1,1 @@
+Harpie ahora incluye su propia fuente, así que se ve bien incluso sin conexión a Internet. Antes, sin conexión, la app podía usar otra fuente.
