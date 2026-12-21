@@ -15,10 +15,12 @@ full-height strings, the lit A-flat string behind the tuner).
 
 Themes: `maple` (light, the default for new installs) and `walnut` (dark);
 use one theme for both slots. Locales: one set per language in `copy.json`: `en`, `de`, `fr`, `it`, `es`,
-`nl`, `pl`, `zh` (Simplified), `zh_TW` (Traditional), the languages Harpie is
-actually installed in plus the app's own. No Russian. Upload each set to the
-matching App Store localization (add Polish in App Store Connect first; its
-listing text is in `store/listing/pl/`).
+`nl`, `pl`, `cs`, `sv`, `sr` (Latin), `ja`, `ko`, `zh` (Simplified), `zh_TW`
+(Traditional): every language the app speaks. No Russian. Upload each set to
+the matching App Store localization (its listing text is in
+`store/listing/<locale>/`). App Store Connect has no Serbian localization, so
+the `sr` set has no slot today (Serbia's storefront shows English (U.K.)); it
+is kept for Google Play or a later Apple language.
 
 ## Text
 
@@ -40,7 +42,7 @@ strings around everything, are background and may be cropped.
 ## Regenerating
 
 ```bash
-DEVICES=creative tool/store_screenshots/generate.sh en de fr it es nl pl zh zh_TW
+DEVICES=creative tool/store_screenshots/generate.sh en de fr it es nl pl cs sv sr ja ko zh zh_TW
 ```
 ```bash
 python3 tool/store_screenshots/compare.py

@@ -24,11 +24,11 @@ LOCALES=("$@")
 
 python3 -c "import PIL" 2>/dev/null || { echo "Needs Pillow: pip install pillow" >&2; exit 1; }
 
-# Fonts — Noto Sans TC/SC as the CJK fallback. Outfit comes from the app's
-# own bundled files (assets/google_fonts/).
+# Fonts — Noto Sans TC/SC/JP/KR as the CJK fallback. Outfit comes from the
+# app's own bundled files (assets/google_fonts/).
 mkdir -p "$FONT_DIR"
-if [ ! -f "$FONT_DIR/NotoSansSC-700.ttf" ]; then
-  curl -fsS "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700" |
+if [ ! -f "$FONT_DIR/NotoSansSC-700.ttf" ] || [ ! -f "$FONT_DIR/NotoSansKR-700.ttf" ]; then
+  curl -fsS "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700" |
     python3 -c "
 import re, sys
 css = sys.stdin.read()
