@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/app_localizations.dart';
 import 'providers/layout_provider.dart';
@@ -16,6 +17,10 @@ import 'theme/theme_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Outfit is bundled (pubspec `assets:`). Never download it: with no
+  // internet the fetch threw an uncaught error that Crashlytics logged as a
+  // crash, though the app carried on with a fallback font.
+  GoogleFonts.config.allowRuntimeFetching = false;
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

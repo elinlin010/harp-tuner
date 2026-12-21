@@ -118,6 +118,16 @@ flutter:
 
   assets:
     - assets/icon/
+    # Outfit, the app's typeface (SIL OFL 1.1, assets/google_fonts/OFL.txt):
+    # the exact files google_fonts would download, named so it finds them as
+    # bundled assets. Runtime fetching is off (main.dart), so with no internet
+    # the app still has its font, and nothing throws. Bundle every weight the
+    # app asks for; test/bundled_fonts_test.dart checks it.
+    - assets/google_fonts/Outfit-Light.ttf
+    - assets/google_fonts/Outfit-Regular.ttf
+    - assets/google_fonts/Outfit-Medium.ttf
+    - assets/google_fonts/Outfit-SemiBold.ttf
+    - assets/google_fonts/Outfit-Bold.ttf
 
   # ♭ ♮ ♯ only: a ~2 KB-per-weight subset of Noto Sans TC (SIL OFL 1.1,
   # assets/fonts/OFL.txt). Outfit has no accidentals, so without this each
