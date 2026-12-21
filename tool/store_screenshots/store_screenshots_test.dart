@@ -2,7 +2,7 @@
 //
 // Not part of the regular suite (it needs real fonts on disk). Run through
 // tool/store_screenshots/generate.sh, which downloads the fonts and passes:
-//   --dart-define=FONT_DIR=...     Outfit + Noto Sans TC/SC TTFs
+//   --dart-define=FONT_DIR=...     Outfit + Noto Sans TC/SC/JP/KR TTFs
 //   --dart-define=ICON_FONT=...    Flutter's MaterialIcons-Regular.otf
 //   --dart-define=OUT_DIR=...      where raw PNGs are written
 //   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW)
@@ -762,8 +762,15 @@ Future<void> _loadFallbackFonts() async {
   await accidentals.load();
 
   // google_fonts styles fall back to the bare family name. Registering a CJK
-  // face there supplies Chinese glyphs, as the OS fallback does on device.
-  final cjk = _localeArg == 'zh' ? 'NotoSansSC' : 'NotoSansTC';
+  // face there supplies Chinese, Japanese and Korean glyphs, as the OS
+  // fallback does on device (each language in its own forms: TC has no
+  // Hangul, and its kanji differ from Japanese ones).
+  final cjk = switch (_localeArg) {
+    'zh' => 'NotoSansSC',
+    'ja' => 'NotoSansJP',
+    'ko' => 'NotoSansKR',
+    _ => 'NotoSansTC',
+  };
   final fallback = FontLoader('Outfit');
   for (final w in [400, 500, 700]) {
     fallback.addFont(read('$_fontDir/$cjk-$w.ttf'));
