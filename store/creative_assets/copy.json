@@ -89,5 +89,55 @@
       "title": "為豎琴調音，\n一條一條調準。",
       "subtitle": "槓桿豎琴與踏板豎琴"
     }
+  },
+  "cs": {
+    "header": {
+      "title": "Každá struna,\nčistě naladěná.",
+      "subtitle": "Pro páčkové a pedálové harfy"
+    },
+    "search_results": {
+      "title": "Nalaďte svou harfu,\nstrunu po struně.",
+      "subtitle": "Páčkové a pedálové harfy"
+    }
+  },
+  "sv": {
+    "header": {
+      "title": "Varje sträng,\nrent stämd.",
+      "subtitle": "För spak- och pedalharpor"
+    },
+    "search_results": {
+      "title": "Stäm din harpa,\nsträng för sträng.",
+      "subtitle": "Spak- och pedalharpor"
+    }
+  },
+  "sr": {
+    "header": {
+      "title": "Svaka žica,\nčisto naštimovana.",
+      "subtitle": "Za harfe sa polugicama i pedalne harfe"
+    },
+    "search_results": {
+      "title": "Naštimujte harfu,\nžicu po žicu.",
+      "subtitle": "Harfe sa polugicama i pedalne harfe"
+    }
+  },
+  "ja": {
+    "header": {
+      "title": "すべての弦を、\n正確に。",
+      "subtitle": "レバーハープとペダルハープに対応"
+    },
+    "search_results": {
+      "title": "ハープを、\n一本ずつチューニング。",
+      "subtitle": "レバーハープとペダルハープ"
+    }
+  },
+  "ko": {
+    "header": {
+      "title": "모든 현을,\n정확하게.",
+      "subtitle": "레버 하프와 페달 하프용"
+    },
+    "search_results": {
+      "title": "하프를 튜닝하세요,\n한 현씩.",
+      "subtitle": "레버 하프와 페달 하프"
+    }
   }
 }
