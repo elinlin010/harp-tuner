@@ -159,6 +159,7 @@ In QA mode, flag any code that doesn't match `DESIGN.md`.
 - Outfit has no ♭/♯. Without a bundled font each platform substitutes a different fallback with different shapes and metrics. `assets/fonts/NoteAccidentals-*.ttf` is a ~2 KB-per-weight Noto Sans TC subset (♭♮♯ only, SIL OFL), declared in `pubspec.yaml`.
 - Position by **ink**, not the em box. These glyphs are full-width with the ink in the middle ~45%, and ♯'s ink sits lower in its box than ♭'s. `NoteText` holds the measured ink bounds; if you swap the font, re-measure them (fontTools `BoundsPen`).
 - flutter_test doesn't load pubspec fonts; the store-screenshot harness registers `NoteAccidentals` itself.
+- **Outfit is bundled, never downloaded.** `assets/google_fonts/Outfit-{Light,Regular,Medium,SemiBold,Bold}.ttf` (the exact files google_fonts would fetch, listed in pubspec `assets:`) and `main()` sets `GoogleFonts.config.allowRuntimeFetching = false` (offline, the download threw an uncaught error that Crashlytics logged as a fatal crash). Using a new weight (e.g. w800) or italic means bundling its file first; `test/bundled_fonts_test.dart` checks every `FontWeight` in `lib/`. Tests preload Outfit in `test/flutter_test_config.dart`; the screenshot harness serves the same bundled files.
 
 ## Implemented Features
 

@@ -2,7 +2,7 @@
 //
 // Not part of the regular suite (it needs real fonts on disk). Run through
 // tool/store_screenshots/generate.sh, which downloads the fonts and passes:
-//   --dart-define=FONT_DIR=...     Outfit + Noto Sans TC/SC/JP/KR TTFs
+//   --dart-define=FONT_DIR=...     Noto Sans TC/SC/JP/KR TTFs (Outfit is bundled)
 //   --dart-define=ICON_FONT=...    Flutter's MaterialIcons-Regular.otf
 //   --dart-define=OUT_DIR=...      where raw PNGs are written
 //   --dart-define=LOCALE=en        one of the app's locales (en, de, fr, it, es, nl, pl, cs, sv, sr, ja, ko, zh, zh_TW)
@@ -713,23 +713,16 @@ Locale _parseLocale(String s) {
   return parts.length == 1 ? Locale(parts[0]) : Locale(parts[0], parts[1]);
 }
 
-// Serves the downloaded Outfit files as bundled assets, so google_fonts loads
-// them exactly as it would its own pre-bundled fonts (it throws in tests
-// otherwise, since runtime fetching is off).
+// Serves the app's bundled Outfit files (assets/google_fonts/) through the
+// asset channel, so google_fonts loads them exactly as it does in the app (it
+// throws in tests otherwise, since runtime fetching is off).
 void _serveOutfitAsAssets() {
-  const names = {
-    300: 'Light',
-    400: 'Regular',
-    500: 'Medium',
-    600: 'SemiBold',
-    700: 'Bold',
-  };
+  const names = ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold'];
   final files = {
-    for (final MapEntry(key: w, value: name) in names.entries)
-      'google_fonts/Outfit-$name.ttf': '$_fontDir/Outfit-$w.ttf',
+    for (final name in names) 'assets/google_fonts/Outfit-$name.ttf',
   };
   final manifest = const StandardMessageCodec().encodeMessage({
-    for (final key in files.keys)
+    for (final key in files)
       key: [
         {'asset': key},
       ],
@@ -743,9 +736,8 @@ void _serveOutfitAsAssets() {
           ),
         );
         if (key == 'AssetManifest.bin') return manifest;
-        final path = files[key];
-        if (path == null) return null;
-        return ByteData.sublistView(await File(path).readAsBytes());
+        if (!files.contains(key)) return null;
+        return ByteData.sublistView(await File(key).readAsBytes());
       });
 }
 
