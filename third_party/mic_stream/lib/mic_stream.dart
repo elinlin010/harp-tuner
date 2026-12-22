@@ -215,6 +215,11 @@ class MicStream {
       if (!_microphoneCompleter.isCompleted) {
         _microphoneCompleter.complete();
       }
+    }, onError: (Object _) {
+      // Harpie patch: this is only a probe for the first buffer. The caller
+      // gets the same error from the returned stream; without a handler here a
+      // second copy went uncaught and was logged as a crash. The completer
+      // stays open, so `sampleRate` still resolves once a later start works.
     });
 
     return _microphone!;
