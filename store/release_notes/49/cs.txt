@@ -1,0 +1,2 @@
+Malá oprava na pozadí: když mikrofon používá jiná aplikace nebo hovor, Harpie to už nezaznamená jako pád aplikace.
+Na ladění se nic nemění.

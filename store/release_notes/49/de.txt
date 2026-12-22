@@ -1,0 +1,2 @@
+Eine kleine Korrektur im Hintergrund: Wenn eine andere App oder ein Anruf das Mikrofon nutzt, erfasst Harpie das nicht mehr als Absturz.
+Beim Stimmen ändert sich für dich nichts.

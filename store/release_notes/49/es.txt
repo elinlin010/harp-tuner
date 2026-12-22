@@ -1,0 +1,2 @@
+Una pequeña corrección interna: cuando otra app o una llamada está usando el micrófono, Harpie ya no lo registra como un cierre inesperado.
+Nada cambia en tu forma de afinar.

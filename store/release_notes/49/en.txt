@@ -1,0 +1,2 @@
+A small fix behind the scenes: when another app or a call is using the microphone, Harpie no longer records it as a crash.
+Nothing changes in how you tune.

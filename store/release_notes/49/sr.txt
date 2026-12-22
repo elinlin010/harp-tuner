@@ -1,0 +1,2 @@
+Mala ispravka u pozadini: kada mikrofon koristi druga aplikacija ili poziv, Harpie to više ne beleži kao pad aplikacije.
+U načinu štimovanja se ništa ne menja.

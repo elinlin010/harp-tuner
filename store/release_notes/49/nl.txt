@@ -1,0 +1,2 @@
+Een kleine verbetering achter de schermen: als een andere app of een gesprek de microfoon gebruikt, registreert Harpie dat niet meer als een crash.
+Aan het stemmen verandert niets.

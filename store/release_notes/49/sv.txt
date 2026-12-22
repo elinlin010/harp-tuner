@@ -1,0 +1,2 @@
+En liten rättning bakom kulisserna: när en annan app eller ett samtal använder mikrofonen registrerar Harpie det inte längre som en krasch.
+Inget ändras i hur du stämmer.
