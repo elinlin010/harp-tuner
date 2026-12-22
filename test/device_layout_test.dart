@@ -823,11 +823,12 @@ void main() {
         'tuner_usage_stats_notice_seen': true,
       },
       Locale locale = const Locale('en'),
+      InstallCohort cohort = InstallCohort.fresh,
     }) async {
       SharedPreferences.setMockInitialValues(prefs);
       final c = ProviderContainer(overrides: [
         tunerProvider.overrideWith(_ToneTuner.new),
-        startupCohortProvider.overrideWithValue(InstallCohort.fresh),
+        startupCohortProvider.overrideWithValue(cohort),
       ]);
       addTearDown(c.dispose);
       await tester.pumpWidget(UncontrolledProviderScope(
@@ -939,6 +940,62 @@ void main() {
       await launch(tester, prefs: {'tuner_usage_stats_notice_seen': true});
       expect(find.text(title), findsNothing);
       expect(sink.names, isNot(contains('instrument_question_shown')));
+    });
+
+    // The whole first launch after an update, as main() runs it: cohort, then
+    // theme, then the screen, on the prefs each kind of existing install has.
+    // `updated` is what the platform says; null means it can't tell.
+    const seen = {'tuner_usage_stats_notice_seen': true};
+    for (final (who, saved, updated) in <(String, Map<String, Object>, bool?)>[
+      (
+        'new on 2.0.0 or 2.0.1, never changed a setting',
+        {kInstallCohortKey: 'new', 'theme_id': 'maple', ...seen},
+        true,
+      ),
+      (
+        'updated from 1.x to 2.0.0 or 2.0.1',
+        {kInstallCohortKey: 'upgrade', 'theme_id': 'linen', ...seen},
+        true,
+      ),
+      ('on 1.5, never changed a setting', {'theme_id': 'maple', ...seen}, null),
+      ('on a release before 1.5, changed a setting', {'tuner_a4_hz': 442}, null),
+      ('on a release before 1.5, never changed a setting', {}, true),
+      ('unknown to the platform, no prefs', {}, null),
+    ]) {
+      testWidgets('existing user never sees it or its note: $who',
+          (tester) async {
+        SharedPreferences.setMockInitialValues(saved);
+        // The update's first launch, then a later one.
+        for (var i = 0; i < 2; i++) {
+          final cohort =
+              await resolveInstallCohort(isUpgrade: () async => updated);
+          await resolveStartupTheme(isUpgrade: () async => updated);
+          final now = await prefs();
+          expect(now.containsKey(kInstrumentQuestionDueKey), isFalse);
+          await launch(
+            tester,
+            prefs: {for (final k in now.getKeys()) k: now.get(k)!},
+            cohort: cohort,
+          );
+          // The one notice an existing user may still be due.
+          final agree = find.text('I agree');
+          if (agree.evaluate().isNotEmpty) {
+            await tester.tap(agree);
+            await _settle(tester);
+          }
+          expect(find.text(title), findsNothing);
+          expect(find.text(note), findsNothing);
+          expect(sink.names, isNot(contains('instrument_question_shown')));
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+
+    test('a new install, by the same steps, is asked', () async {
+      SharedPreferences.setMockInitialValues({});
+      await resolveInstallCohort(isUpgrade: () async => false);
+      await resolveStartupTheme(isUpgrade: () async => false);
+      expect((await prefs()).getBool(kInstrumentQuestionDueKey), isTrue);
     });
 
     // A small phone, in every language, at the normal and at the largest text
