@@ -559,7 +559,11 @@ class _DeviceKey extends StatelessWidget {
     final radius = BorderRadius.circular(16);
     final glow = finish.iconOnGlow;
     final on = pressed || lit;
-    final fg = on ? finish.iconOn : finish.iconOff;
+    final fg = pressed
+        ? finish.iconOn
+        : lit
+            ? finish.iconLit
+            : finish.iconOff;
     final shadows =
         on && glow != null ? [Shadow(color: glow, blurRadius: 6)] : null;
     final iconWidget = Icon(icon, size: 34, color: fg, shadows: shadows);

@@ -199,6 +199,24 @@ void main() {
       }
     });
 
+    test('key lettering reads on its key in every theme', () {
+      double contrast(Color a, Color b) {
+        final (x, y) = (a.computeLuminance(), b.computeLuminance());
+        return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
+      }
+
+      // 3:1, the WCAG minimum for large bold text, against the middle of the
+      // raised key's face, where the lettering sits.
+      for (final t in TunerThemes.all) {
+        final f = t.device;
+        final face = f.keyUp.colors[1];
+        expect(contrast(f.iconLit, face), greaterThanOrEqualTo(3),
+            reason: '${t.id} Start');
+        expect(contrast(f.iconOff, face), greaterThanOrEqualTo(3),
+            reason: '${t.id} setting keys');
+      }
+    });
+
     test('Cobalt and Charcoal pair in the dark-mode switch', () {
       expect(TunerThemes.cobalt.brightness, Brightness.light);
       expect(TunerThemes.charcoal.brightness, Brightness.dark);

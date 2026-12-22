@@ -57,6 +57,10 @@ class DeviceFinish {
   final Gradient keyDown;
   final Color keyLip;
   final Color iconOn;
+
+  /// The Start key's lettering while it is up. The same as [iconOn], except on
+  /// the dark woods, whose [iconOn] is a dark ink made for the gold pressed key.
+  final Color iconLit;
   final Color? iconOnGlow;
   final Color iconOff;
 
@@ -85,12 +89,13 @@ class DeviceFinish {
     required this.keyDown,
     required this.keyLip,
     required this.iconOn,
+    Color? iconLit,
     this.iconOnGlow,
     required this.iconOff,
     required this.ledFlat,
     required this.ledTune,
     required this.ledSharp,
-  });
+  }) : iconLit = iconLit ?? iconOn;
 }
 
 extension DeviceFinishTheme on TunerThemeData {
@@ -333,6 +338,7 @@ class DeviceFinishes {
     keyDown: _goldKey,
     keyLip: const Color(0xFF250D06),
     iconOn: const Color(0xFF2B1709),
+    iconLit: const Color(0xFFF2D98A),
     iconOff: const Color(0xFFE2BD98),
     ledFlat: _darkWoodFlat,
     ledTune: _darkWoodTune,
@@ -364,6 +370,7 @@ class DeviceFinishes {
     keyDown: _goldKey,
     keyLip: const Color(0xFF1C1108),
     iconOn: const Color(0xFF2B1709),
+    iconLit: const Color(0xFFF2D98A),
     iconOff: const Color(0xFFD6BB8A),
     ledFlat: const DeviceLed(Color(0xFFB0CCF0), Color(0xFF86AEDF),
         Color(0x8086AEDF)),
