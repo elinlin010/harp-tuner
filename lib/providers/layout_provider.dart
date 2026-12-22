@@ -47,6 +47,11 @@ enum InstallCohort {
 
 const kInstallCohortKey = 'install_cohort';
 
+/// True from a new install's first launch until its instrument is set: the
+/// one-time instrument question is still to be asked. Installs from before
+/// the question existed never have it. TunerNotifier reads and clears it.
+const kInstrumentQuestionDueKey = 'instrument_question_due';
+
 /// The install's cohort, resolved in `main()` before the first frame (so a
 /// new install opens straight onto the device layout) and injected through
 /// [startupCohortProvider].
@@ -64,6 +69,11 @@ Future<InstallCohort> resolveInstallCohort({UpgradeProbe? isUpgrade}) async {
   final upgraded = hasPrefsFromEarlierRelease(prefs) ||
       (await (isUpgrade ?? installWasUpdated)() ?? true);
   final cohort = upgraded ? InstallCohort.upgrade : InstallCohort.fresh;
+  // This branch runs once per install, so only installs new to a release that
+  // has the question get it.
+  if (cohort == InstallCohort.fresh) {
+    await prefs.setBool(kInstrumentQuestionDueKey, true);
+  }
   await prefs.setString(kInstallCohortKey, cohort.param);
   return cohort;
 }

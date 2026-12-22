@@ -119,5 +119,10 @@
   },
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "zagraj tę strunę"
+  "stringTapHint": "zagraj tę strunę",
+  "instrumentQuestionMsg": "Harpie pokaże właściwe struny do strojenia.",
+  "instrumentQuestionOther": "Inny instrument",
+  "instrumentQuestionOtherHint": "Pokazuje najbliższy dźwięk",
+  "instrumentChangeSnack": "Zmienisz go w każdej chwili przyciskiem {key} lub w Ustawieniach.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

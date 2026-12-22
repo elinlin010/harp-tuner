@@ -309,4 +309,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get stringTapHint => 'spela den här strängen';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie visar då rätt strängar att stämma.';
+
+  @override
+  String get instrumentQuestionOther => 'Annat instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Visar närmaste ton';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Byt när som helst med knappen $key eller i Inställningar.';
+  }
 }

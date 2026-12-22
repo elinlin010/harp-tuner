@@ -306,4 +306,19 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get stringTapHint => 'zahrát tuto strunu';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie vám pak ukáže správné struny k ladění.';
+
+  @override
+  String get instrumentQuestionOther => 'Jiný nástroj';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Ukazuje nejbližší tón';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Kdykoli ho změníte tlačítkem $key nebo v Nastavení.';
+  }
 }

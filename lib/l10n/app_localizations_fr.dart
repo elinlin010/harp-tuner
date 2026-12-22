@@ -309,4 +309,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stringTapHint => 'jouer cette corde';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie affichera les bonnes cordes à accorder.';
+
+  @override
+  String get instrumentQuestionOther => 'Autre instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Affiche la note la plus proche';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Modifiable avec la touche $key ou dans Paramètres.';
+  }
 }

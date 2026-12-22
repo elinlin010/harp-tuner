@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 
+/// One answer in a [NoticeDialog] that asks a question.
+class NoticeChoice {
+  final String label;
+
+  /// A quieter line under the label, for an answer that needs explaining.
+  final String? hint;
+  final VoidCallback onTap;
+
+  const NoticeChoice({required this.label, this.hint, required this.onTap});
+}
+
 /// The one shell for Harpie's one-time notices (usage stats, the device
-/// layout offer): theme surface, 16px corners, 20/600 title, a message, an
+/// layout offer, the instrument question): theme surface, 16px corners, 20/600 title, a message, an
 /// optional [preview], one full-width main button (the [MicAlertBanner]
 /// action button in `inTune`: tinted fill, 1px border) and an optional quiet
-/// text button under it, 44pt tall.
+/// text button under it, 44pt tall. A notice that asks a question has
+/// [choices] in place of the main button: one such button per answer, all of
+/// equal weight.
 class NoticeDialog extends ConsumerWidget {
   final String title;
   final String message;
   final Widget? preview;
-  final String primaryLabel;
-  final VoidCallback onPrimary;
+  final String? primaryLabel;
+  final VoidCallback? onPrimary;
+  final List<NoticeChoice> choices;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
@@ -22,11 +37,13 @@ class NoticeDialog extends ConsumerWidget {
     required this.title,
     required this.message,
     this.preview,
-    required this.primaryLabel,
-    required this.onPrimary,
+    this.primaryLabel,
+    this.onPrimary,
+    this.choices = const [],
     this.secondaryLabel,
     this.onSecondary,
-  });
+  }) : assert((primaryLabel != null) != (choices.length > 0),
+            'a notice has either a main button or choices');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,31 +70,18 @@ class NoticeDialog extends ConsumerWidget {
             style: theme.sans(16, color: theme.textSecondary),
           ),
           const SizedBox(height: 20),
-          Semantics(
-            button: true,
-            label: primaryLabel,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onPrimary,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-                decoration: BoxDecoration(
-                  color: theme.inTune.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: theme.inTune.withValues(alpha: 0.45), width: 1),
-                ),
-                child: Text(
-                  primaryLabel,
-                  textAlign: TextAlign.center,
-                  style: theme.sans(16,
-                      weight: FontWeight.w700, color: theme.inTune),
-                ),
-              ),
+          if (primaryLabel != null)
+            _NoticeButton(
+                label: primaryLabel!, onTap: onPrimary, theme: theme),
+          for (final (i, choice) in choices.indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _NoticeButton(
+              label: choice.label,
+              hint: choice.hint,
+              onTap: choice.onTap,
+              theme: theme,
             ),
-          ),
+          ],
           if (secondaryLabel != null) ...[
             const SizedBox(height: 4),
             Semantics(
@@ -101,6 +105,62 @@ class NoticeDialog extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A notice's full-width button: a main action, or one of its choices.
+class _NoticeButton extends StatelessWidget {
+  final String label;
+  final String? hint;
+  final VoidCallback? onTap;
+  final TunerThemeData theme;
+
+  const _NoticeButton({
+    required this.label,
+    this.hint,
+    required this.onTap,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: hint == null ? label : '$label, $hint',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+          decoration: BoxDecoration(
+            color: theme.inTune.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+                color: theme.inTune.withValues(alpha: 0.45), width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.sans(16,
+                    weight: FontWeight.w700, color: theme.inTune),
+              ),
+              if (hint != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  hint!,
+                  textAlign: TextAlign.center,
+                  style: theme.sans(14, color: theme.textSecondary),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

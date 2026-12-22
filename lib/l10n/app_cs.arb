@@ -92,5 +92,10 @@
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "zahrát tuto strunu"
+  "stringTapHint": "zahrát tuto strunu",
+  "instrumentQuestionMsg": "Harpie vám pak ukáže správné struny k ladění.",
+  "instrumentQuestionOther": "Jiný nástroj",
+  "instrumentQuestionOtherHint": "Ukazuje nejbližší tón",
+  "instrumentChangeSnack": "Kdykoli ho změníte tlačítkem {key} nebo v Nastavení.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

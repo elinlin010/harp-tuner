@@ -308,4 +308,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get stringTapHint => 'deze snaar afspelen';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie toont dan de juiste snaren om te stemmen.';
+
+  @override
+  String get instrumentQuestionOther => 'Ander instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Toont de dichtstbijzijnde noot';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Altijd te wijzigen met de toets $key of in Instellingen.';
+  }
 }
