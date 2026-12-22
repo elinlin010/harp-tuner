@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/services/tone_player_service.dart';
 
@@ -123,5 +126,77 @@ void main() {
         skip: const bool.fromEnvironment('SKIP_SLOW_TESTS')
             ? 'Slow synthesis skipped'
             : null);
+  });
+
+  // ── Playback source (iOS: a .wav file, not bytes) ─────────────────────────
+
+  group('TonePlayerService source', () {
+    late Directory tmp;
+    final wav = TonePlayerService.toWavForTest(Uint8List(8), 44100);
+
+    setUp(() async {
+      tmp = await Directory.systemTemp.createTemp('harpie_tone_test');
+    });
+    tearDown(() async {
+      TonePlayerService.playFromFile = false;
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+
+    TonePlayerService service() => TonePlayerService()
+      ..tempDirectory = (() async => tmp)
+      ..cacheForTest(440.0, wav);
+
+    test('iOS plays a .wav file with its MIME type, not extensionless bytes',
+        () async {
+      // audioplayers turns BytesSource into an extensionless temp file on
+      // iOS, which AVPlayer can't open: the tap made no sound.
+      TonePlayerService.playFromFile = true;
+      final svc = service();
+      addTearDown(svc.dispose);
+
+      final source = await svc.sourceForTest(440.0);
+      expect(source, isA<DeviceFileSource>());
+      final file = source as DeviceFileSource;
+      expect(file.path, endsWith('.wav'));
+      expect(file.mimeType, 'audio/wav');
+      expect(await File(file.path).readAsBytes(), wav);
+    });
+
+    test('iOS writes each tone once and rewrites it if tmp was cleared',
+        () async {
+      TonePlayerService.playFromFile = true;
+      final svc = service();
+      addTearDown(svc.dispose);
+
+      final first = await svc.sourceForTest(440.0) as DeviceFileSource;
+      final again = await svc.sourceForTest(440.0) as DeviceFileSource;
+      expect(again.path, first.path);
+
+      await tmp.delete(recursive: true);
+      final rewritten = await svc.sourceForTest(440.0) as DeviceFileSource;
+      expect(rewritten.path, first.path);
+      expect(await File(rewritten.path).readAsBytes(), wav);
+    });
+
+    test('a different A4 gets its own file', () async {
+      TonePlayerService.playFromFile = true;
+      final svc = service()..cacheForTest(442.0, wav);
+      addTearDown(svc.dispose);
+
+      final a = await svc.sourceForTest(440.0) as DeviceFileSource;
+      final b = await svc.sourceForTest(442.0) as DeviceFileSource;
+      expect(a.path, isNot(b.path));
+    });
+
+    test('Android plays the bytes directly, typed as WAV', () async {
+      TonePlayerService.playFromFile = false;
+      final svc = service();
+      addTearDown(svc.dispose);
+
+      final source = await svc.sourceForTest(440.0);
+      expect(source, isA<BytesSource>());
+      expect((source as BytesSource).mimeType, 'audio/wav');
+      expect(tmp.listSync(), isEmpty);
+    });
   });
 }

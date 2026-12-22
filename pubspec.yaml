@@ -39,6 +39,8 @@ dependencies:
   google_fonts: ^8.1.0
   flutter_riverpod: ^3.3.1
   audioplayers: ^6.8.1
+  # Tone files for iOS playback (TonePlayerService.playFromFile).
+  path_provider: ^2.1.5
   mic_stream: ^0.7.0
   pitch_detector_dart: any
   permission_handler: ^12.0.1

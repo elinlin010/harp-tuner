@@ -12,6 +12,7 @@ import '../models/harp_type.dart';
 import '../services/analytics_service.dart';
 import '../services/pitch_detection_service.dart';
 import '../services/audio_output_service.dart';
+import '../services/crash_reporting_service.dart';
 import '../services/screen_wake_service.dart';
 import '../services/tone_player_service.dart';
 import '../utils/music_utils.dart';
@@ -560,8 +561,11 @@ class TunerNotifier extends Notifier<TunerState> {
 
     try {
       await _tonePlayer.play(hz);
-    } catch (e) {
+    } catch (e, st) {
+      // A silent tap looks like a broken app; report it so it can be fixed.
       debugPrint('TunerNotifier: failed to play reference tone: $e');
+      CrashReportingService.recordNonFatal(e, st,
+          reason: 'reference tone playback failed');
     } finally {
       if (!_disposed) state = state.copyWith(isPlayingTone: false);
     }

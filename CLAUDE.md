@@ -166,7 +166,7 @@ In QA mode, flag any code that doesn't match `DESIGN.md`.
 All core features are shipped:
 
 - **Mic pitch detection**: `mic_stream` + `pitch_detector_dart` in `PitchDetectionService` (stability-gated, octave-corrected, hysteresis)
-- **Reference tone playback**: 8-layer harp acoustic synthesis in `TonePlayerService`; tones are precomputed and cached when entering reference mode (device layout: on the first string tap), for the current lever range and A4
+- **Reference tone playback**: 8-layer harp acoustic synthesis in `TonePlayerService`; tones are precomputed and cached when entering reference mode (device layout: on the first string tap), for the current lever range and A4. iOS/macOS play each tone from a `.wav` file the service writes to `tmp/harpie_tones/` (`TonePlayerService.playFromFile`): audioplayers turns a `BytesSource` into an extensionless temp file there, which AVPlayer can't open, so every tap was silent. Android plays the bytes. A failed playback goes to Crashlytics as a non-fatal (`reference tone playback failed`)
 - **Microphone permission**: `permission_handler` via a custom iOS method channel (`com.harptuner/mic_permission`) and Android manifest
 - **Reference mode**: tap a string to hear it and tune to it; gauge shows cents relative to that string
 - **Settings**: preferFlats, showScientificOctave (Show scientific octave), A4 calibration (430–450 Hz), lever string count (19–40) and lowest/highest string, theme, language, showTuningReminder
