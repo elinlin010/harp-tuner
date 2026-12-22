@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Plays a harp-like reference tone for a given frequency.
 ///
@@ -88,17 +90,71 @@ class TonePlayerService {
     });
   }
 
+  // ── Playback source ─────────────────────────────────────────────────────────
+
+  static const _wavMime = 'audio/wav';
+
+  /// iOS and macOS play each tone from a `.wav` file this service writes.
+  ///
+  /// audioplayers has no in-memory source on Apple platforms: it turns a
+  /// [BytesSource] into a temp file named by a hash, with no extension.
+  /// AVPlayer can't tell what that file is, the item fails to load, and the
+  /// tone is silent (the error only reaches a debugPrint). A `.wav` name plus
+  /// the MIME type lets AVPlayer open it. Android plays bytes directly.
+  @visibleForTesting
+  static bool playFromFile = !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  /// Where tone files go. Replaced in tests (no path_provider there).
+  @visibleForTesting
+  Future<Directory> Function() tempDirectory = getTemporaryDirectory;
+
+  // Written tone files keyed by frequency (a Future, so two taps on one
+  // string while it is being written share one write).
+  final Map<double, Future<String>> _files = {};
+
+  Future<Source> _sourceFor(double hz) async {
+    final bytes = await _getBytes(hz);
+    if (!playFromFile) return BytesSource(bytes, mimeType: _wavMime);
+    var path = await _fileFor(hz, bytes);
+    // iOS may clear tmp/ while the app runs; write the file again if so.
+    if (!await File(path).exists()) {
+      _files.remove(hz);
+      path = await _fileFor(hz, bytes);
+    }
+    return DeviceFileSource(path, mimeType: _wavMime);
+  }
+
+  Future<String> _fileFor(double hz, Uint8List bytes) =>
+      _files[hz] ??= _writeFile(hz, bytes);
+
+  Future<String> _writeFile(double hz, Uint8List bytes) async {
+    try {
+      final dir = Directory('${(await tempDirectory()).path}/harpie_tones');
+      await dir.create(recursive: true);
+      // Hz to 0.001: a different A4 or string never reuses another's file.
+      final file = File('${dir.path}/tone_${hz.toStringAsFixed(3)}.wav');
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (_) {
+      _files.remove(hz); // let the next tap try again
+      rethrow;
+    }
+  }
+
   /// Play a harp-like reference tone at [hz] for ~2 seconds.
-  /// Stops any currently playing tone first.
+  /// Stops any currently playing tone first. Throws if the tone can't be
+  /// loaded or played.
   Future<void> play(double hz) async {
     _player ??= AudioPlayer();
     // Capture player locally so a concurrent dispose() can't null it between
     // the await and the final play() call.
     final player = _player!;
     await player.stop();
-    final bytes = await _getBytes(hz);
+    final source = await _sourceFor(hz);
     if (_player == null) return; // disposed while computing
-    await player.play(BytesSource(bytes));
+    await player.play(source);
   }
 
   Future<void> stop() async {
@@ -263,6 +319,14 @@ class TonePlayerService {
 
   @visibleForTesting
   static Uint8List generateToneForTest(double hz) => _generateTone(hz);
+
+  /// The source [play] would hand to the player for [hz].
+  @visibleForTesting
+  Future<Source> sourceForTest(double hz) => _sourceFor(hz);
+
+  /// Seeds the tone cache so a test needn't run the synthesis isolate.
+  @visibleForTesting
+  void cacheForTest(double hz, Uint8List wav) => _cache[hz] = wav;
 
   @visibleForTesting
   static Uint8List toWavForTest(Uint8List pcm, int sampleRate) =>
