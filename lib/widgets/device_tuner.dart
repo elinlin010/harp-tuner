@@ -36,6 +36,9 @@ const double _r = 240;
 const double _degPerCent = 0.68;
 const double _inTuneCents = 15; // same threshold as the classic gauge
 
+// How much of a raised key's side shows below its face.
+const double _keyDepth = 4;
+
 class DeviceTuner extends StatelessWidget {
   final double? cents;
   final String? noteName;
@@ -103,6 +106,13 @@ class DeviceTuner extends StatelessWidget {
         .copyWith(letterSpacing: 1.2, height: 1.1);
     final keyValue =
         theme.sans(18, weight: FontWeight.w700).copyWith(height: 1.1);
+
+    // Points at the instrument key: the theme's accent, or on the light flat
+    // themes the keys' own lettering colour (their accent is a green that
+    // looks foreign around a pale key).
+    final pointer = theme.isWood || theme.brightness == Brightness.dark
+        ? theme.inTune
+        : f.iconOff;
 
     final board = SizedBox(
       width: kDeviceWidth,
@@ -282,11 +292,12 @@ class DeviceTuner extends StatelessWidget {
             height: 48,
             child: _Beckon(
               active: highlightInstrument,
-              ring: true,
+              color: pointer,
               still: reduceMotion,
               finish: f,
               child: _DeviceKey(
                 pressed: false,
+                accent: highlightInstrument ? pointer : null,
                 label: l10n.settingsDisplayLabelInstrument,
                 value: instrumentDisplayValue(l10n, harp, leverStringCount),
                 labelStyle: keyCaption,
@@ -519,6 +530,9 @@ class _DeviceKey extends StatelessWidget {
   final String? value;
   final bool showLabel;
   final bool lit;
+
+  /// Outlines the face in this colour: the key a note is pointing at.
+  final Color? accent;
   final TextStyle? labelStyle;
   final TextStyle? valueStyle;
   final DeviceFinish finish;
@@ -532,6 +546,7 @@ class _DeviceKey extends StatelessWidget {
     this.value,
     this.showLabel = false,
     this.lit = false,
+    this.accent,
     this.labelStyle,
     this.valueStyle,
     required this.finish,
@@ -608,7 +623,7 @@ class _DeviceKey extends StatelessWidget {
               duration: duration,
               left: 0,
               right: 0,
-              top: pressed ? 6 : 0,
+              top: pressed ? _keyDepth - 1 : 0,
               bottom: 0,
               child: AnimatedContainer(
                 duration: duration,
@@ -619,9 +634,9 @@ class _DeviceKey extends StatelessWidget {
                     BoxShadow(
                       color: pressed
                           ? const Color(0x26000000)
-                          : const Color(0x73000000),
-                      blurRadius: pressed ? 5 : 14,
-                      offset: Offset(0, pressed ? 2 : 8),
+                          : const Color(0x4D000000),
+                      blurRadius: pressed ? 4 : 8,
+                      offset: Offset(0, pressed ? 1 : 4),
                     ),
                   ],
                 ),
@@ -631,8 +646,8 @@ class _DeviceKey extends StatelessWidget {
               duration: duration,
               left: 0,
               right: 0,
-              top: pressed ? 6 : 0,
-              bottom: pressed ? 2 : 9,
+              top: pressed ? _keyDepth - 1 : 0,
+              bottom: pressed ? 1 : _keyDepth,
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: radius,
@@ -647,6 +662,12 @@ class _DeviceKey extends StatelessWidget {
                     ),
                   ),
                 ),
+                foregroundDecoration: accent == null
+                    ? null
+                    : BoxDecoration(
+                        borderRadius: radius,
+                        border: Border.all(color: accent!, width: 2),
+                      ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Center(child: face),
               ),
@@ -667,16 +688,15 @@ class _Beckon extends StatefulWidget {
   final bool active;
   final bool still;
 
-  /// Also outlines the child: the halo alone is faint around a small key on
-  /// a light case.
-  final bool ring;
+  /// The halo's colour; the in-tune light's by default.
+  final Color? color;
   final DeviceFinish finish;
   final Widget child;
 
   const _Beckon({
     required this.active,
     this.still = false,
-    this.ring = false,
+    this.color,
     required this.finish,
     required this.child,
   });
@@ -721,13 +741,14 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final led = widget.finish.ledTune;
+    final glow = widget.color?.withValues(alpha: 0.6) ??
+        widget.finish.ledTune.glow;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         if (widget.active)
           Positioned.fill(
-            bottom: 9,
+            bottom: _keyDepth,
             // Its own layer: the halo repaints every frame while idle; the
             // board around it must not.
             child: RepaintBoundary(
@@ -741,8 +762,8 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: led.glow.withValues(
-                                alpha: led.glow.a * (0.35 + 0.65 * t)),
+                            color: glow.withValues(
+                                alpha: glow.a * (0.35 + 0.65 * t)),
                             blurRadius: 10 + 12 * t,
                             spreadRadius: 1 + 5 * t,
                           ),
@@ -755,21 +776,6 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
             ),
           ),
         widget.child,
-        if (widget.active && widget.ring)
-          Positioned.fill(
-            left: -3,
-            top: -3,
-            right: -3,
-            bottom: -3,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(19),
-                  border: Border.all(color: led.base, width: 3),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
