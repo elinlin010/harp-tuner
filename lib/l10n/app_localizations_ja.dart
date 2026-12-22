@@ -300,4 +300,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get stringTapHint => 'この弦を鳴らす';
+
+  @override
+  String get instrumentQuestionMsg => '選んだ楽器に合わせて弦を表示します。';
+
+  @override
+  String get instrumentQuestionOther => 'その他の楽器';
+
+  @override
+  String get instrumentQuestionOtherHint => 'いちばん近い音を表示します';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return '「$key」キーか設定から、いつでも変更できます。';
+  }
 }

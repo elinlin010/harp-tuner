@@ -343,6 +343,18 @@ void main() {
           InstallCohort.fresh);
     });
 
+    test('only a new install is due the instrument question', () async {
+      Future<Object?> due() async => (await SharedPreferences.getInstance())
+          .get(kInstrumentQuestionDueKey);
+      await resolve({}, fresh);
+      expect(await due(), isTrue);
+      await resolve({}, updated);
+      expect(await due(), isNull);
+      // A new install of a release from before the question: not asked.
+      await resolve({kInstallCohortKey: 'new'}, updated);
+      expect(await due(), isNull);
+    });
+
     test('an install the platform reports updated is an upgrade', () async {
       expect(await resolve({}, updated), InstallCohort.upgrade);
     });
@@ -709,6 +721,178 @@ void main() {
       await _settle(tester);
       expect(sink.props['install_cohort'], 'upgrade');
     });
+  });
+
+  // ── Instrument question ────────────────────────────────────────────────────
+
+  group('instrument question', () {
+    const title = 'Select your instrument';
+    const note = 'Change your instrument anytime with the HARP key '
+        'or in Settings.';
+
+    // The real notifier: the question comes from prefs and its answer is
+    // saved there.
+    Future<ProviderContainer> launch(
+      WidgetTester tester, {
+      Map<String, Object> prefs = const {
+        kInstrumentQuestionDueKey: true,
+        'tuner_usage_stats_notice_seen': true,
+      },
+      Locale locale = const Locale('en'),
+    }) async {
+      SharedPreferences.setMockInitialValues(prefs);
+      final c = ProviderContainer(overrides: [
+        tunerProvider.overrideWith(_ToneTuner.new),
+        startupCohortProvider.overrideWithValue(InstallCohort.fresh),
+      ]);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
+          home: const TunerScreen(),
+        ),
+      ));
+      await _settle(tester);
+      return c;
+    }
+
+    Future<SharedPreferences> prefs() => SharedPreferences.getInstance();
+    bool glowing(WidgetTester tester) => tester
+        .widget<DeviceTuner>(find.byType(DeviceTuner))
+        .highlightInstrument;
+
+    for (final (label, choice, harp, saved) in [
+      ('Lever Harp', 'lever', HarpType.leverHarp, 'leverHarp'),
+      ('Pedal Harp', 'pedal', HarpType.pedalHarp, 'pedalHarp'),
+      ('Another instrument', 'other', null, 'none'),
+    ]) {
+      testWidgets('"$label" sets it, then says where to change it',
+          (tester) async {
+        final c = await launch(tester);
+        expect(find.text(title), findsOneWidget);
+        expect(sink.names, contains('instrument_question_shown'));
+
+        await tester.tap(find.text(label));
+        await _settle(tester);
+        expect(find.text(title), findsNothing);
+        expect(c.read(tunerProvider).selectedHarp, harp);
+        expect((await prefs()).getString('tuner_harp_type'), saved);
+        expect((await prefs()).containsKey(kInstrumentQuestionDueKey), isFalse);
+        expect(sink.last('instrument_question_answered'), {'choice': choice});
+
+        // The note, with the instrument key glowing until it goes away.
+        expect(find.text(note), findsOneWidget);
+        expect(glowing(tester), isTrue);
+        await tester.pump(const Duration(seconds: 9));
+        await _settle(tester);
+        expect(find.text(note), findsNothing);
+        expect(glowing(tester), isFalse);
+      });
+    }
+
+    testWidgets("the note's button opens Settings on the instrument",
+        (tester) async {
+      await launch(tester);
+      await tester.tap(find.text('Pedal Harp'));
+      await _settle(tester);
+      await tester.tap(find.descendant(
+          of: find.byType(SnackBar), matching: find.text('Settings')));
+      await _settle(tester);
+      expect(find.text('Instrument').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('back gesture keeps the lever harp and does not ask again',
+        (tester) async {
+      final c = await launch(tester);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text(title), findsNothing);
+      expect(c.read(tunerProvider).selectedHarp, HarpType.leverHarp);
+      expect((await prefs()).containsKey(kInstrumentQuestionDueKey), isFalse);
+      expect(sink.last('instrument_question_answered'),
+          {'choice': 'dismissed'});
+      expect(find.text(note), findsOneWidget);
+    });
+
+    testWidgets('waits for the usage stats notice', (tester) async {
+      await launch(tester, prefs: {kInstrumentQuestionDueKey: true});
+      expect(find.text('Help us make Harpie better'), findsOneWidget);
+      expect(find.text(title), findsNothing);
+      await tester.tap(find.text('I agree'));
+      await _settle(tester);
+      expect(find.text(title), findsOneWidget);
+    });
+
+    testWidgets('comes after the settings the usage stats notice opened',
+        (tester) async {
+      await launch(tester, prefs: {kInstrumentQuestionDueKey: true});
+      await tester.tap(find.text('Go to Settings'));
+      await _settle(tester);
+      expect(find.text(title), findsNothing);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text(title), findsOneWidget);
+    });
+
+    testWidgets('not asked when the instrument was set in those settings',
+        (tester) async {
+      final c = await launch(tester, prefs: {kInstrumentQuestionDueKey: true});
+      await tester.tap(find.text('Go to Settings'));
+      await _settle(tester);
+      await c
+          .read(tunerProvider.notifier)
+          .setSelectedHarp(HarpType.pedalHarp);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text(title), findsNothing);
+      expect(c.read(tunerProvider).selectedHarp, HarpType.pedalHarp);
+    });
+
+    testWidgets('not asked once answered, nor in an upgrade', (tester) async {
+      await launch(tester, prefs: {'tuner_usage_stats_notice_seen': true});
+      expect(find.text(title), findsNothing);
+      expect(sink.names, isNot(contains('instrument_question_shown')));
+    });
+
+    // A small phone, in every language, at the normal and at the largest text
+    // size the app allows.
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('fits a 360×640 phone in $locale at $scale×',
+            (tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(() {
+            tester.view.reset();
+            tester.platformDispatcher.clearTextScaleFactorTestValue();
+          });
+          await launch(tester, locale: locale);
+          final l10n =
+              AppLocalizations.of(tester.element(find.byType(TunerScreen)))!;
+          expect(find.text(l10n.selectYourInstrument), findsOneWidget);
+          await tester.ensureVisible(find.text(l10n.harpTypePedalHarp));
+          await tester.tap(find.text(l10n.harpTypePedalHarp));
+          await _settle(tester);
+          expect(tester.takeException(), isNull);
+
+          // The note must not cover the key it points at.
+          if (scale == 1.0) {
+            final key = find.text(l10n.settingsDisplayHarpPedal);
+            expect(
+                tester
+                    .getRect(find.descendant(
+                        of: find.byType(SnackBar),
+                        matching: find.byType(Material)))
+                    .top,
+                greaterThanOrEqualTo(tester.getRect(key).bottom));
+          }
+        });
+      }
+    }
   });
 
   // ── Onboarding offer ───────────────────────────────────────────────────────

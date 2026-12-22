@@ -300,4 +300,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get stringTapHint => '이 현 연주하기';
+
+  @override
+  String get instrumentQuestionMsg => '선택한 악기에 맞는 현을 보여 줍니다.';
+
+  @override
+  String get instrumentQuestionOther => '다른 악기';
+
+  @override
+  String get instrumentQuestionOtherHint => '가장 가까운 음을 표시합니다';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return '‘$key’ 키나 설정에서 언제든지 바꿀 수 있습니다.';
+  }
 }

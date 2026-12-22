@@ -55,6 +55,10 @@ class DeviceTuner extends StatelessWidget {
   final VoidCallback? onListen;
   final VoidCallback? onSettings;
   final ValueChanged<SettingsSection>? onSettingsSection;
+
+  /// Points at the instrument key: it takes over the Start key's halo while
+  /// a note on screen says the instrument can be changed there.
+  final bool highlightInstrument;
   final TunerThemeData theme;
 
   const DeviceTuner({
@@ -74,6 +78,7 @@ class DeviceTuner extends StatelessWidget {
     this.onListen,
     this.onSettings,
     this.onSettingsSection,
+    this.highlightInstrument = false,
     required this.theme,
   });
 
@@ -255,7 +260,7 @@ class DeviceTuner extends StatelessWidget {
             width: 330,
             height: 70,
             child: _Beckon(
-              active: !isListening && !reduceMotion,
+              active: !isListening && !reduceMotion && !highlightInstrument,
               finish: f,
               child: _DeviceKey(
                 pressed: isListening,
@@ -275,17 +280,23 @@ class DeviceTuner extends StatelessWidget {
             top: 620,
             width: 150,
             height: 48,
-            child: _DeviceKey(
-              pressed: false,
-              label: l10n.settingsDisplayLabelInstrument,
-              value: instrumentDisplayValue(l10n, harp, leverStringCount),
-              labelStyle: keyCaption,
-              valueStyle: keyValue,
+            child: _Beckon(
+              active: highlightInstrument,
+              ring: true,
+              still: reduceMotion,
               finish: f,
-              duration: quick,
-              onTap: onSettingsSection == null
-                  ? null
-                  : () => onSettingsSection!(SettingsSection.instrument),
+              child: _DeviceKey(
+                pressed: false,
+                label: l10n.settingsDisplayLabelInstrument,
+                value: instrumentDisplayValue(l10n, harp, leverStringCount),
+                labelStyle: keyCaption,
+                valueStyle: keyValue,
+                finish: f,
+                duration: quick,
+                onTap: onSettingsSection == null
+                    ? null
+                    : () => onSettingsSection!(SettingsSection.instrument),
+              ),
             ),
           ),
           Positioned(
@@ -649,14 +660,23 @@ class _DeviceKey extends StatelessWidget {
 
 /// A slow breathing halo in the in-tune light's colour around [child] while
 /// [active]: the idle Start key asks to be pressed without the user reading
-/// the screen. Off (no halo) while listening or under reduced motion.
+/// the screen. Off (no halo) while listening or under reduced motion. The
+/// instrument key borrows it while a note points there; [still] then holds
+/// the halo steady for reduced motion.
 class _Beckon extends StatefulWidget {
   final bool active;
+  final bool still;
+
+  /// Also outlines the child: the halo alone is faint around a small key on
+  /// a light case.
+  final bool ring;
   final DeviceFinish finish;
   final Widget child;
 
   const _Beckon({
     required this.active,
+    this.still = false,
+    this.ring = false,
     required this.finish,
     required this.child,
   });
@@ -680,16 +700,16 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(_Beckon old) {
     super.didUpdateWidget(old);
-    if (old.active != widget.active) _sync();
+    if (old.active != widget.active || old.still != widget.still) _sync();
   }
 
   void _sync() {
-    if (widget.active) {
+    if (widget.active && !widget.still) {
       _ctrl.repeat(reverse: true);
     } else {
       _ctrl
         ..stop()
-        ..value = 0;
+        ..value = widget.active ? 1 : 0;
     }
   }
 
@@ -735,6 +755,21 @@ class _BeckonState extends State<_Beckon> with SingleTickerProviderStateMixin {
             ),
           ),
         widget.child,
+        if (widget.active && widget.ring)
+          Positioned.fill(
+            left: -3,
+            top: -3,
+            right: -3,
+            bottom: -3,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(color: led.base, width: 3),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

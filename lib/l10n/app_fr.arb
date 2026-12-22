@@ -106,5 +106,10 @@
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "jouer cette corde"
+  "stringTapHint": "jouer cette corde",
+  "instrumentQuestionMsg": "Harpie affichera les bonnes cordes à accorder.",
+  "instrumentQuestionOther": "Autre instrument",
+  "instrumentQuestionOtherHint": "Affiche la note la plus proche",
+  "instrumentChangeSnack": "Modifiable avec la touche {key} ou dans Paramètres.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

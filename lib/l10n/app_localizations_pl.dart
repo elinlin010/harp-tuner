@@ -306,4 +306,19 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get stringTapHint => 'zagraj tę strunę';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie pokaże właściwe struny do strojenia.';
+
+  @override
+  String get instrumentQuestionOther => 'Inny instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Pokazuje najbliższy dźwięk';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Zmienisz go w każdej chwili przyciskiem $key lub w Ustawieniach.';
+  }
 }

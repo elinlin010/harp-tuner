@@ -119,5 +119,10 @@
   },
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "tocar esta cuerda"
+  "stringTapHint": "tocar esta cuerda",
+  "instrumentQuestionMsg": "Harpie te mostrará las cuerdas que debes afinar.",
+  "instrumentQuestionOther": "Otro instrumento",
+  "instrumentQuestionOtherHint": "Muestra la nota más cercana",
+  "instrumentChangeSnack": "Cámbialo cuando quieras con la tecla {key} o en Ajustes.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }
