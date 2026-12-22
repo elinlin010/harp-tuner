@@ -115,9 +115,11 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
    layout numbers (`data/layouts.json`): user-scoped `layout` and
    `install_cohort` (2.0.0+: `new` or `upgrade`) and event-scoped
    `layout`, `source`, `choice` (`layout_changed`,
-   `layout_offer_answered`). Optional: user-scoped `harp`,
-   `lever_strings`, `theme`; event-scoped `theme`, `from`
-   (`theme_changed`). A dimension counts only from the day it is
+   `layout_offer_answered`). For the theme numbers (`data/themes.json`):
+   user-scoped `theme` (people who tuned, app 1.5.3+) and event-scoped
+   `theme`, `from` (`theme_in_use`, everyone who opened the app;
+   `theme_changed`, which also needs `source`). Optional: user-scoped
+   `harp`, `lever_strings`. A dimension counts only from the day it is
    registered.
 
 ## 5. App store privacy answers (before the release with analytics)

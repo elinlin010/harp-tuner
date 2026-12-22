@@ -69,6 +69,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(tunerProvider.notifier).prewarmDetector();
+      unawaited(ref.read(tunerThemeProvider.notifier).reportInUse());
       // Prefs usually finish loading after this, and the listeners in
       // build() catch it then; this covers them having loaded first.
       _showNextNotice();
@@ -225,6 +226,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     if (lifecycleState == AppLifecycleState.resumed) {
       ref.read(tunerProvider.notifier).reassertScreenWake();
       _tuningAnalytics.resume(ref.read(tunerProvider));
+      unawaited(ref.read(tunerThemeProvider.notifier).reportInUse());
     } else if (lifecycleState == AppLifecycleState.paused) {
       // Closing the app mid-tuning ends the analytics session; otherwise it
       // would never send tuning_end and its mode would go uncounted.
