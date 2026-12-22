@@ -1,0 +1,2 @@
+Une petite correction en coulisses : quand une autre app ou un appel utilise le microphone, Harpie ne l'enregistre plus comme un plantage.
+Rien ne change dans votre façon d'accorder.

@@ -2,6 +2,11 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.0.3+49] - 2026-12-22
+
+### Fixed
+- When the microphone can't start because a call or another app is using it, Crashlytics no longer counts a crash (first seen on iPhone in 2.0.0). The alert with Try Again is unchanged.
+
 ## [2.0.2+48] - 2026-12-22
 
 ### Added

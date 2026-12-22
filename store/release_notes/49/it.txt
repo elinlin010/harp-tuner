@@ -1,0 +1,2 @@
+Una piccola correzione dietro le quinte: quando un'altra app o una chiamata sta usando il microfono, Harpie non lo registra più come un arresto anomalo.
+Nel modo di accordare non cambia nulla.

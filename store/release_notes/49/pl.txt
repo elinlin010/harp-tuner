@@ -1,0 +1,2 @@
+Mała poprawka w tle: gdy mikrofonu używa inna aplikacja lub rozmowa, Harpie nie zapisuje już tego jako awarii.
+W sposobie strojenia nic się nie zmienia.
