@@ -264,6 +264,72 @@ void main() {
     });
   });
 
+  group('theme_in_use', () {
+    tearDown(() => ThemeNotifier.clock = DateTime.now);
+
+    int reports() => sink.names.where((n) => n == 'theme_in_use').length;
+
+    testWidgets('opening the app reports the theme without tuning or switching',
+        (tester) async {
+      await tester.pumpWidget(_screen(theme: TunerThemes.walnut));
+      await _settle(tester);
+      expect(sink.last('theme_in_use'), {'theme': 'walnut'});
+      expect(sink.props['theme'], 'walnut');
+      expect(sink.names, isNot(contains('tuning_start')));
+    });
+
+    testWidgets('coming back reports again only on a new day', (tester) async {
+      var now = DateTime(2026, 12, 22, 9);
+      ThemeNotifier.clock = () => now;
+      Future<void> leaveAndReturn() async {
+        for (final s in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        await _settle(tester);
+      }
+
+      await tester.pumpWidget(_screen(theme: TunerThemes.maple));
+      await _settle(tester);
+      now = DateTime(2026, 12, 22, 21);
+      await leaveAndReturn();
+      expect(reports(), 1);
+
+      now = DateTime(2026, 12, 23, 8);
+      await leaveAndReturn();
+      expect(reports(), 2);
+    });
+
+    test('waits for the saved theme when startup could not resolve it',
+        () async {
+      SharedPreferences.setMockInitialValues({'theme_id': 'void'});
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      await c.read(tunerThemeProvider.notifier).reportInUse();
+      expect(sink.last('theme_in_use'), {'theme': 'void'});
+    });
+
+    test('nothing while stats are off, reported once they are on', () async {
+      final c = ProviderContainer(overrides: [
+        startupThemeProvider.overrideWithValue(TunerThemes.milk),
+      ]);
+      addTearDown(c.dispose);
+      final notifier = c.read(tunerThemeProvider.notifier);
+      await AnalyticsService.instance.setEnabled(false);
+      await notifier.reportInUse();
+      expect(reports(), 0);
+      await AnalyticsService.instance.setEnabled(true);
+      await notifier.reportInUse();
+      expect(sink.last('theme_in_use'), {'theme': 'milk'});
+    });
+  });
+
   // ── Layout provider ────────────────────────────────────────────────────────
 
   group('LayoutNotifier', () {

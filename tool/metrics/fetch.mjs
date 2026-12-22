@@ -39,6 +39,14 @@
 //                        kind `switch` = layout_changed by layout picked × source
 //                        (offer | settings | switch_back); kind `offer` =
 //                        layout_offer_answered by choice (try | not_now | dismissed)
+//   data/themes.json     the last 28 days × platform × theme: which themes people use; replaced
+//                        by every --daily run that reaches yesterday, leaves out versions still
+//                        in testing. kind `opened` = users who opened the app with the theme
+//                        (event theme_in_use, once a day per user); kind `tuned` = users who tuned with it
+//                        (user property `theme`, set at every tuning start, app 1.5.3+);
+//                        kind `switch` = theme_changed by theme picked, theme left (`from`)
+//                        and `source` (picker | dark_mode). Someone who used two themes in
+//                        the 28 days counts once in each, so don't add users up across themes
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users; `testing` = the
 //                        version is newer than the newest v<version> tag, so not in the
@@ -1338,18 +1346,21 @@ if (DAILY) {
   // (data/retention_devices.json). Versions not in the stores yet (testers, Play's pre-launch test
   // devices, which include tablets) are left out.
   let modelRows = null, retentionDeviceRows = null;
-  await step('devices', async (notes) => {
-    const gaDay = (v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
-    const MODEL_FROM = addDays(TO, -27);
-    const wideFrom = FROM < MODEL_FROM ? FROM : MODEL_FROM;
-    const testingVersions = NEWEST_RELEASE ? [...new Set((await ga4({ dateRanges: [{ startDate: wideFrom, endDate: TO }],
+  const MODEL_FROM = addDays(TO, -27);
+  const all = (...exprs) => { const l = exprs.filter(Boolean); return l.length > 1 ? { andGroup: { expressions: l } } : l[0]; };
+  const onlyEvents = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+  // A GA4 filter that leaves out versions not in the stores yet; null when there are none.
+  async function releasedOnly(from, notes) {
+    const testingVersions = NEWEST_RELEASE ? [...new Set((await ga4({ dateRanges: [{ startDate: from, endDate: TO }],
       dimensions: [{ name: 'appVersion' }], metrics: [{ name: 'activeUsers' }], limit: 1000 }))
       .map((r) => r.appVersion).filter((v) => isStoreVersion(v) && versionCmp(v, NEWEST_RELEASE) > 0))] : [];
     if (!NEWEST_RELEASE) notes.push('No v<version> tag found: versions in testing are counted too.');
-    const released = testingVersions.length
+    return testingVersions.length
       ? { notExpression: { filter: { fieldName: 'appVersion', inListFilter: { values: testingVersions } } } } : null;
-    const all = (...exprs) => { const l = exprs.filter(Boolean); return l.length > 1 ? { andGroup: { expressions: l } } : l[0]; };
-    const onlyEvents = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+  }
+  await step('devices', async (notes) => {
+    const gaDay = (v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+    const released = await releasedOnly(FROM < MODEL_FROM ? FROM : MODEL_FROM, notes);
     const dr = [{ startDate: FROM, endDate: TO }];
     const cat = (r) => deviceType(r.deviceCategory);
 
@@ -1467,6 +1478,34 @@ if (DAILY) {
     }
   });
 
+  // Which themes people use, over the last 28 days (data/themes.json). Each query on its own, so
+  // one unregistered GA4 dimension doesn't hide the others; a kind that failed keeps its old rows.
+  let themeRows = null;
+  const themeKindsOk = new Set();
+  if (TO === addDays(today, -1)) await step('themes', async (notes) => {
+    const released = await releasedOnly(MODEL_FROM, notes);
+    const queries = [
+      ['opened', 'theme_in_use', ['customEvent:theme'], (r) => ({ theme: r['customEvent:theme'] })],
+      ['tuned', 'tuning_start', ['customUser:theme'], (r) => ({ theme: r['customUser:theme'] })],
+      ['switch', 'theme_changed', ['customEvent:theme', 'customEvent:from', 'customEvent:source'],
+        (r) => ({ theme: r['customEvent:theme'], from_theme: r['customEvent:from'], source: r['customEvent:source'] })],
+    ];
+    themeRows = [];
+    for (const [kind, event, dims, fields] of queries) {
+      try {
+        const res = await ga4({ dateRanges: [{ startDate: MODEL_FROM, endDate: TO }],
+          dimensions: [{ name: 'platform' }, ...dims.map((name) => ({ name }))],
+          metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+          dimensionFilter: all(onlyEvents([event]), released), limit: 1000 });
+        for (const r of res) {
+          if (!PLATFORM[r.platform]) continue;
+          themeRows.push({ from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, ...fields(r), events: r.eventCount, users: r.totalUsers });
+        }
+        themeKindsOk.add(kind);
+      } catch (e) { notes.push(`Themes ${kind} needs ${dims.join(', ')} registered in GA4: ${String(e.message).slice(0, 300)}`); }
+    }
+  });
+
   if (crashRows) {
     const keep = (list) => list.filter((r) => r.day < FROM || r.day > TO);
     // A day before the first build with Crashlytics comes back with no users and no events: not a day of data.
@@ -1490,6 +1529,10 @@ if (DAILY) {
     writeJson(path.join(DATA, 'versions_daily.json'), markTesting([...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows])
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
+
+  if (themeRows && themeKindsOk.size) writeJson(path.join(DATA, 'themes.json'),
+    [...readJson(path.join(DATA, 'themes.json'), []).filter((r) => !themeKindsOk.has(r.kind)), ...themeRows]
+      .sort((a, b) => a.kind.localeCompare(b.kind) || a.platform.localeCompare(b.platform) || b.users - a.users));
 
   const onlyDeviceFields = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['day', 'platform', 'device', ...DEVICE_FIELDS].includes(k)));
   writeJson(path.join(DATA, 'devices_daily.json'), [...oldDevices.filter((r) => !deviceRows.has(`${r.day}|${r.platform}|${r.device}`)).map(onlyDeviceFields), ...deviceRows.values()]

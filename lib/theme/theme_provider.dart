@@ -60,13 +60,21 @@ Future<TunerThemeData> resolveStartupTheme({UpgradeProbe? isUpgrade}) async {
 }
 
 class ThemeNotifier extends Notifier<TunerThemeData> {
+  /// Today's date, for [reportInUse]. Tests move it to the next day.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   SharedPreferences? _prefs;
+
+  // The async load when `main()` couldn't resolve the theme in time.
+  Future<void>? _loading;
+  DateTime? _reportedOn;
 
   @override
   TunerThemeData build() {
     final startup = ref.read(startupThemeProvider);
     if (startup != null) return startup;
-    _load();
+    _loading = _load();
     return TunerThemes.linen;
   }
 
@@ -77,6 +85,25 @@ class ThemeNotifier extends Notifier<TunerThemeData> {
     } catch (e) {
       debugPrint('ThemeNotifier: failed to load saved theme: $e');
     }
+  }
+
+  /// Logs `theme_in_use` {`theme`} and sets the `theme` user property, at most
+  /// once a day while the app stays open. `TunerScreen` calls it when the app
+  /// opens and when it comes back to the foreground, so the theme is known for
+  /// everyone who opens Harpie, not only for those who tune or switch theme.
+  Future<void> reportInUse() async {
+    // Before the saved theme is in, the state is only a placeholder.
+    await _loading;
+    if (!ref.mounted) return;
+    final analytics = AnalyticsService.instance;
+    // Stats off: leave the day open, so turning them on still reports it.
+    if (!analytics.isAvailable || !analytics.isEnabled) return;
+    final today = DateUtils.dateOnly(clock());
+    if (_reportedOn == today) return;
+    _reportedOn = today;
+    final id = state.id;
+    await analytics.setUserProperty('theme', id);
+    await analytics.log('theme_in_use', {'theme': id});
   }
 
   /// Applies [theme] and saves it. A real change logs `theme_changed`
