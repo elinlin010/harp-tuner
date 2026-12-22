@@ -129,5 +129,13 @@
   "deviceBrand": "HARPIE",
   "@deviceBrand": {"description": "Brand mark printed on the device case. The app name; keep as is unless the app name is localised."},
   "stringTapHint": "play this string",
-  "@stringTapHint": {"description": "Screen reader action hint on a tappable harp string (\"Double tap to …\"): tapping plays its reference tone. Lower case, no full stop."}
+  "@stringTapHint": {"description": "Screen reader action hint on a tappable harp string (\"Double tap to …\"): tapping plays its reference tone. Lower case, no full stop."},
+  "instrumentQuestionMsg": "Harpie will show the right strings to tune.",
+  "@instrumentQuestionMsg": {"description": "Body of the one-time dialog a new install gets (title: selectYourInstrument): why it asks. The answers are harpTypeLeverHarp, harpTypePedalHarp and instrumentQuestionOther."},
+  "instrumentQuestionOther": "Another instrument",
+  "@instrumentQuestionOther": {"description": "Last answer in that dialog: the user plays neither harp. Same as settingsInstrumentNone."},
+  "instrumentQuestionOtherHint": "Shows the nearest note",
+  "@instrumentQuestionOtherHint": {"description": "Small line under instrumentQuestionOther: with no harp selected the tuner shows the note nearest to what it hears."},
+  "instrumentChangeSnack": "Change your instrument anytime with the {key} key or in Settings.",
+  "@instrumentChangeSnack": {"description": "Note at the bottom of the screen after the instrument question: where to change it later. {key} is the caption on the instrument key (settingsDisplayLabelInstrument), which glows meanwhile. Its button opens Settings (settingsTitle).", "placeholders": {"key": {"type": "String"}}}
 }

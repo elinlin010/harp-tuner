@@ -21,6 +21,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/device_tuner.dart';
 import '../widgets/feedback_dialog.dart';
+import '../widgets/instrument_question.dart';
 import '../widgets/layout_offer.dart';
 import '../widgets/layout_preview.dart';
 import '../widgets/mode_toggle.dart';
@@ -76,13 +77,16 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     });
   }
 
-  // One-time notices (usage stats, the device layout offer) show one at a
-  // time: each one, when it closes, hands over to the next one due.
+  // One-time notices (usage stats, the instrument question, the device
+  // layout offer) show one at a time: each one, when it closes, hands over
+  // to the next one due.
   bool _noticeOpen = false;
   void _showNextNotice() {
     if (_noticeOpen || !mounted) return;
     if (ref.read(tunerProvider).usageStatsNoticeDue) {
       _showUsageStatsNotice();
+    } else if (ref.read(tunerProvider).instrumentQuestionDue) {
+      _askInstrument();
     } else if (ref.read(layoutProvider).offerDue) {
       _showLayoutOffer();
     }
@@ -90,8 +94,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
   // One-time "usage stats are on" notice. Marked seen as soon as it shows,
   // so it never comes back, whatever the user does with it. "Go to Settings"
-  // opens the sheet at the switch, where the user decides; any other notice
-  // waits for the next launch rather than covering the sheet.
+  // opens the sheet at the switch, where the user decides. The instrument
+  // question follows once the sheet closes (the tuner needs the answer),
+  // unless it was set there; the layout offer waits for the next launch.
   Future<void> _showUsageStatsNotice() async {
     _noticeOpen = true;
     unawaited(ref.read(tunerProvider.notifier).markUsageStatsNoticeSeen());
@@ -99,10 +104,53 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     _noticeOpen = false;
     if (!mounted) return;
     if (goToSettings == true) {
-      _showSettings(context, focus: SettingsSection.usageStats);
+      await _showSettings(context, focus: SettingsSection.usageStats);
+      if (mounted && ref.read(tunerProvider).instrumentQuestionDue) {
+        _showNextNotice();
+      }
     } else {
       _showNextNotice();
     }
+  }
+
+  // One-time question for new installs: which instrument to tune. Without it
+  // everyone starts on the lever harp, and a pedal harp's flats read out of
+  // tune against its strings. No answer (back gesture) keeps the lever harp;
+  // either way a note then says where to change it.
+  Future<void> _askInstrument() async {
+    _noticeOpen = true;
+    final tuner = ref.read(tunerProvider.notifier);
+    final analytics = AnalyticsService.instance;
+    unawaited(analytics.log('instrument_question_shown'));
+    final answer = await showInstrumentQuestion(context);
+    // choice: lever / pedal / other / dismissed (Android back gesture).
+    unawaited(analytics.log('instrument_question_answered',
+        {'choice': answer?.name ?? 'dismissed'}));
+    if (answer != null) {
+      await tuner.setSelectedHarp(answer.harp);
+    } else {
+      await tuner.closeInstrumentQuestion();
+    }
+    _noticeOpen = false;
+    if (!mounted) return;
+    _showChangeInstrumentNote();
+    _showNextNotice();
+  }
+
+  // Where to change the instrument later: its key on the tuner, which glows
+  // while the note is up, or Settings, which the button opens there.
+  bool _pointAtInstrument = false;
+  void _showChangeInstrumentNote() {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _pointAtInstrument = true);
+    _showNote(
+      message: l10n.instrumentChangeSnack(l10n.settingsDisplayLabelInstrument),
+      actionLabel: l10n.settingsTitle,
+      onAction: () =>
+          _showSettings(context, focus: SettingsSection.instrument),
+    ).closed.then((_) {
+      if (mounted) setState(() => _pointAtInstrument = false);
+    });
   }
 
   // One-time offer of the device layout, for every install, new or updated.
@@ -140,7 +188,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   // Right after "Try it": a note that the layout changed, with a button
   // straight back to the classic one, for whoever doesn't like what they
   // see. Settings › Layout does the same later.
-  void _showSwitchBackNote() => _showLayoutNote(
+  void _showSwitchBackNote() => _showNote(
         message: AppLocalizations.of(context)!.layoutSwitchedSnack,
         actionLabel: AppLocalizations.of(context)!.layoutSwitchBackBtn,
         onAction: () => ref.read(layoutProvider.notifier).setLayout(
@@ -150,7 +198,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
   // After "Maybe later": the new layout waits in Settings, and the button
   // opens them on the layout picker (the sheet's first section).
-  void _showLaterNote() => _showLayoutNote(
+  void _showLaterNote() => _showNote(
         message: AppLocalizations.of(context)!.layoutLaterSnack,
         actionLabel: AppLocalizations.of(context)!.settingsTitle,
         onAction: () {
@@ -159,8 +207,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         },
       );
 
-  // The layout offer's follow-up notes: a message and one action, 8 s.
-  void _showLayoutNote({
+  // The note that follows a one-time notice: a message and one action, 8 s.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showNote({
     required String message,
     required String actionLabel,
     required VoidCallback onAction,
@@ -171,7 +219,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final actionColor = theme.brightness == Brightness.light
         ? theme.bg.withValues(alpha: 0.75)
         : theme.inTune;
-    messenger.showSnackBar(
+    return messenger.showSnackBar(
       _floatingSnackBar(
         theme,
         duration: const Duration(seconds: 8),
@@ -487,8 +535,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     return best;
   }
 
-  void _showSettings(BuildContext context, {SettingsSection? focus}) {
-    showModalBottomSheet(
+  Future<void> _showSettings(BuildContext context, {SettingsSection? focus}) {
+    return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -530,7 +578,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
-      if (next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) {
+      if ((next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) ||
+          (next.instrumentQuestionDue &&
+              !(prev?.instrumentQuestionDue ?? false))) {
         _showNextNotice();
       }
       final startedListening = !(prev?.isListening ?? false) && next.isListening;
@@ -830,6 +880,7 @@ extension on _TunerScreenState {
                     onSettings: () => _showSettings(context),
                     onSettingsSection: (section) =>
                         _showSettings(context, focus: section),
+                    highlightInstrument: _pointAtInstrument,
                     theme: theme,
                   ),
                 ),

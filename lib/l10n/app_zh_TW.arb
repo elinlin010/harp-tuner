@@ -106,5 +106,10 @@
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "音分",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "播放這根弦"
+  "stringTapHint": "播放這根弦",
+  "instrumentQuestionMsg": "Harpie 將依所選樂器顯示對應的琴弦。",
+  "instrumentQuestionOther": "其他樂器",
+  "instrumentQuestionOtherHint": "顯示最接近的音",
+  "instrumentChangeSnack": "可隨時按「{key}」鍵或前往設定更換樂器。",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

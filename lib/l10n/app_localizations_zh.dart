@@ -298,6 +298,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stringTapHint => '播放这根弦';
+
+  @override
+  String get instrumentQuestionMsg => 'Harpie 将根据所选乐器显示对应的琴弦。';
+
+  @override
+  String get instrumentQuestionOther => '其他乐器';
+
+  @override
+  String get instrumentQuestionOtherHint => '显示最接近的音';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return '可随时按「$key」键或前往设置更换乐器。';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -594,4 +608,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get stringTapHint => '播放這根弦';
+
+  @override
+  String get instrumentQuestionMsg => 'Harpie 將依所選樂器顯示對應的琴弦。';
+
+  @override
+  String get instrumentQuestionOther => '其他樂器';
+
+  @override
+  String get instrumentQuestionOtherHint => '顯示最接近的音';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return '可隨時按「$key」鍵或前往設定更換樂器。';
+  }
 }

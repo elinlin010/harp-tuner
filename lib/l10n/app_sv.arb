@@ -92,5 +92,10 @@
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "spela den här strängen"
+  "stringTapHint": "spela den här strängen",
+  "instrumentQuestionMsg": "Harpie visar då rätt strängar att stämma.",
+  "instrumentQuestionOther": "Annat instrument",
+  "instrumentQuestionOtherHint": "Visar närmaste ton",
+  "instrumentChangeSnack": "Byt när som helst med knappen {key} eller i Inställningar.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

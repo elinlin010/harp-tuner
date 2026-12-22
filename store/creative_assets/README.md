@@ -54,9 +54,24 @@ The full `generate.sh` run renders these too. Layout: `_Banner`,
 
 ## Uploading
 
-Upload by hand; the release workflow does not upload these. Harpie already
-has an approved version, so no new version is needed: upload and submit them
-in **Asset Library**, then, once approved, pick them on the live version's
-Header and Search Results tab, check them with **Preview**, and **Publish**.
-(Or attach them to your next version; they then go live with it.) An approved
-asset is reused later without another review.
+The iOS release (`fastlane ios release`, run by the Release workflow) attaches
+the Maple art to the version it submits, through the App Store Connect API
+(`fastlane/store_art.rb`), so it is reviewed and goes live with that version.
+For every App Store listing language with both files (`header_maple_<locale>.png`
+and `search_results_maple_<locale>.png`; en covers en-US and en-GB, Serbian has
+no listing) it:
+
+1. finds the image in the app's Asset Library by its reference name, the file
+   name plus a hash of its content (`header_maple_ko.png 3f9a1c2b7d4e`), or
+   uploads it under that name, so unchanged art is never uploaded twice;
+2. replaces the header and search results art the version inherited from the
+   live one, unless it already shows that image.
+
+Changing art means committing new files and releasing a version: Apple's API
+can't add art to a version that is already approved, or send library art to
+review on its own (the website can: Asset Library, then Publish on the live
+version). The step never stops a release; a failure is logged and the version
+keeps its current art. Set `STORE_ART=never` to skip it. To see what it would
+do on the version being edited, run `bundle exec fastlane ios store_art`
+(`apply:true` places it) with the release's API key in the environment.
+A language the same release adds to the App Store gets its art on the next one.

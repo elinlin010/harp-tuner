@@ -307,6 +307,21 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get stringTapHint => 'odsviraj ovu žicu';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie će vam prikazati prave žice za štimovanje.';
+
+  @override
+  String get instrumentQuestionOther => 'Drugi instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Prikazuje najbliži ton';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Promenite ga bilo kada tasterom $key ili u Podešavanjima.';
+  }
 }
 
 /// The translations for Serbian, using the Latin script (`sr_Latn`).

@@ -119,5 +119,10 @@
   },
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
-  "stringTapHint": "odsviraj ovu žicu"
+  "stringTapHint": "odsviraj ovu žicu",
+  "instrumentQuestionMsg": "Harpie će vam prikazati prave žice za štimovanje.",
+  "instrumentQuestionOther": "Drugi instrument",
+  "instrumentQuestionOtherHint": "Prikazuje najbliži ton",
+  "instrumentChangeSnack": "Promenite ga bilo kada tasterom {key} ili u Podešavanjima.",
+  "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

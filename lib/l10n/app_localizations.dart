@@ -680,6 +680,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'play this string'**
   String get stringTapHint;
+
+  /// Body of the one-time dialog a new install gets (title: selectYourInstrument): why it asks. The answers are harpTypeLeverHarp, harpTypePedalHarp and instrumentQuestionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Harpie will show the right strings to tune.'**
+  String get instrumentQuestionMsg;
+
+  /// Last answer in that dialog: the user plays neither harp. Same as settingsInstrumentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Another instrument'**
+  String get instrumentQuestionOther;
+
+  /// Small line under instrumentQuestionOther: with no harp selected the tuner shows the note nearest to what it hears.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the nearest note'**
+  String get instrumentQuestionOtherHint;
+
+  /// Note at the bottom of the screen after the instrument question: where to change it later. {key} is the caption on the instrument key (settingsDisplayLabelInstrument), which glows meanwhile. Its button opens Settings (settingsTitle).
+  ///
+  /// In en, this message translates to:
+  /// **'Change your instrument anytime with the {key} key or in Settings.'**
+  String instrumentChangeSnack(String key);
 }
 
 class _AppLocalizationsDelegate

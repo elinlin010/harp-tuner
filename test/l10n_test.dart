@@ -29,6 +29,12 @@ void _allKeys(AppLocalizations l) {
   expect(l.settingsThemeLabel, isNotEmpty);
   expect(l.settingsLanguageLabel, isNotEmpty);
   expect(l.selectYourInstrument, isNotEmpty);
+  expect(l.instrumentQuestionMsg, isNotEmpty);
+  expect(l.instrumentQuestionOther, isNotEmpty);
+  expect(l.instrumentQuestionOtherHint, isNotEmpty);
+  // The note must name the key as the key itself is printed.
+  expect(l.instrumentChangeSnack(l.settingsDisplayLabelInstrument),
+      contains(l.settingsDisplayLabelInstrument));
   expect(l.tunerStartBtn, isNotEmpty);
   expect(l.tunerStopBtn, isNotEmpty);
   expect(l.gaugeListeningMsg, isNotEmpty);

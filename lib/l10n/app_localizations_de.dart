@@ -308,4 +308,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get stringTapHint => 'diese Saite abspielen';
+
+  @override
+  String get instrumentQuestionMsg =>
+      'Harpie zeigt dir dann die passenden Saiten zum Stimmen.';
+
+  @override
+  String get instrumentQuestionOther => 'Anderes Instrument';
+
+  @override
+  String get instrumentQuestionOtherHint => 'Zeigt den nächstgelegenen Ton';
+
+  @override
+  String instrumentChangeSnack(String key) {
+    return 'Änderbar mit der Taste $key oder in den Einstellungen.';
+  }
 }

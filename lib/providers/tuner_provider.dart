@@ -12,9 +12,11 @@ import '../models/harp_type.dart';
 import '../services/analytics_service.dart';
 import '../services/pitch_detection_service.dart';
 import '../services/audio_output_service.dart';
+import '../services/crash_reporting_service.dart';
 import '../services/screen_wake_service.dart';
 import '../services/tone_player_service.dart';
 import '../utils/music_utils.dart';
+import 'layout_provider.dart' show kInstrumentQuestionDueKey;
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -61,6 +63,10 @@ class TunerState {
   /// (`tuner_usage_stats_notice_seen`). Never persisted itself.
   final bool usageStatsNoticeDue;
 
+  /// The one-time "Select your instrument" question should show: a new
+  /// install that hasn't set its instrument yet ([kInstrumentQuestionDueKey]).
+  final bool instrumentQuestionDue;
+
   const TunerState({
     this.isListening = false,
     this.permissionDenied = false,
@@ -81,6 +87,7 @@ class TunerState {
     this.showTuningReminder = true,
     this.shareUsageStats = true,
     this.usageStatsNoticeDue = false,
+    this.instrumentQuestionDue = false,
   });
 
   TunerState copyWith({
@@ -101,6 +108,7 @@ class TunerState {
     bool? showTuningReminder,
     bool? shareUsageStats,
     bool? usageStatsNoticeDue,
+    bool? instrumentQuestionDue,
     double? cents,
     double? detectedHz,
     String? closestNoteName,
@@ -125,6 +133,8 @@ class TunerState {
       showTuningReminder: showTuningReminder ?? this.showTuningReminder,
       shareUsageStats: shareUsageStats ?? this.shareUsageStats,
       usageStatsNoticeDue: usageStatsNoticeDue ?? this.usageStatsNoticeDue,
+      instrumentQuestionDue:
+          instrumentQuestionDue ?? this.instrumentQuestionDue,
       cents: clearPitch ? null : (cents ?? this.cents),
       detectedHz: clearPitch ? null : (detectedHz ?? this.detectedHz),
       closestNoteName:
@@ -320,6 +330,10 @@ class TunerNotifier extends Notifier<TunerState> {
           state.shareUsageStats &&
           AnalyticsService.instance.isAvailable) {
         state = state.copyWith(usageStatsNoticeDue: true);
+      }
+      // After the usage stats flag: the screen shows that notice first.
+      if (_prefs!.getBool(kInstrumentQuestionDueKey) == true) {
+        state = state.copyWith(instrumentQuestionDue: true);
       }
       if (_prefs!.getBool(_kLeverRangeMigratedKey) != true) {
         // Installs from before the lever range setting laid 23 strings out
@@ -560,8 +574,11 @@ class TunerNotifier extends Notifier<TunerState> {
 
     try {
       await _tonePlayer.play(hz);
-    } catch (e) {
+    } catch (e, st) {
+      // A silent tap looks like a broken app; report it so it can be fixed.
       debugPrint('TunerNotifier: failed to play reference tone: $e');
+      CrashReportingService.recordNonFatal(e, st,
+          reason: 'reference tone playback failed');
     } finally {
       if (!_disposed) state = state.copyWith(isPlayingTone: false);
     }
@@ -794,6 +811,20 @@ class TunerNotifier extends Notifier<TunerState> {
       }
     } catch (e) {
       debugPrint('TunerNotifier: failed to save harpType: $e');
+    }
+    // Set here or in Settings, the instrument is known: don't ask any more.
+    await closeInstrumentQuestion();
+  }
+
+  /// The instrument question is answered or dismissed: never ask again.
+  Future<void> closeInstrumentQuestion() async {
+    if (!state.instrumentQuestionDue) return;
+    state = state.copyWith(instrumentQuestionDue: false);
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.remove(kInstrumentQuestionDueKey);
+    } catch (e) {
+      debugPrint('TunerNotifier: failed to save instrument question: $e');
     }
   }
 
