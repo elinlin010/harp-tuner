@@ -1,0 +1,3 @@
+Sur iPhone, toucher une corde joue désormais sa note.
+Nouveau sur Harpie ? À la première ouverture, l'app demande maintenant quel instrument vous accordez : harpe celtique, harpe à pédales ou autre instrument.
+Les touches de l'accordeur sont plus fines, et la touche de démarrage est plus lisible avec les thèmes Mahogany et Walnut.

@@ -1,0 +1,3 @@
+Auf dem iPhone erklingt jetzt der Ton, wenn du auf eine Saite tippst.
+Neu bei Harpie? Beim ersten Öffnen fragt die App jetzt, welches Instrument du stimmst: Hakenharfe, Pedalharfe oder ein anderes Instrument.
+Die Tasten des Stimmgeräts sind flacher gestaltet, und die Starttaste ist in den Designs Mahogany und Walnut besser lesbar.
