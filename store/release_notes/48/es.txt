@@ -1,0 +1,3 @@
+En iPhone, al tocar una cuerda ahora se oye su sonido.
+¿Es tu primera vez con Harpie? Al abrirla, la app ahora pregunta qué instrumento afinas: arpa de palancas, arpa de pedales u otro instrumento.
+Las teclas del afinador son más finas y la tecla de inicio se lee mejor en los temas Mahogany y Walnut.

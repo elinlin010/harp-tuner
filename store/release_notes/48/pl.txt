@@ -1,0 +1,3 @@
+Na iPhonie stuknięcie struny odtwarza teraz jej dźwięk.
+Pierwszy raz z Harpie? Przy pierwszym otwarciu aplikacja pyta teraz, jaki instrument stroisz: harfę haczykową, harfę pedałową czy inny instrument.
+Przyciski stroika są smuklejsze, a przycisk Start jest czytelniejszy w motywach Mahogany i Walnut.

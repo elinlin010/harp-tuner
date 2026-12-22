@@ -2,6 +2,20 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.0.2+48] - 2026-12-22
+
+### Added
+- New installs are asked once which instrument they tune (Lever Harp, Pedal Harp or Another instrument), then shown where to change it: the HARP key or Settings. Until now everyone started on the lever harp. Updates, and installs from 2.0.0 or 2.0.1, are not asked.
+- Usage stats: the theme in use, at most once a day when the app opens (`theme_in_use`), and the answers to the instrument question.
+- Releases now attach the App Store header and search results art to the iOS version they submit.
+
+### Changed
+- Tuner layout: the raised keys are shallower, with a softer shadow. Store screenshots and App Store header and search art show the new keys.
+
+### Fixed
+- iPhone: tapping a string plays its tone. The tone was handed to iOS as a file it couldn't open, so every tap was silent, listening or not. A tone that fails to play is now reported to Crashlytics.
+- Mahogany and Walnut: the Start key's label is light gold instead of dark ink on a dark key.
+
 ## [2.0.1+47] - 2026-12-21
 
 ### Fixed

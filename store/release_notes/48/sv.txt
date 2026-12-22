@@ -1,0 +1,3 @@
+På iPhone hörs nu tonen när du trycker på en sträng.
+Ny med Harpie? Första gången du öppnar appen frågar den nu vilket instrument du stämmer: spakharpa, pedalharpa eller ett annat instrument.
+Stämapparatens knappar är tunnare, och Start-knappen är lättare att läsa i temana Mahogany och Walnut.
