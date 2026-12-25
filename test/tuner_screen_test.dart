@@ -652,38 +652,45 @@ void main() {
       expect(find.byType(NoticeDialog), findsOneWidget);
     });
 
-    testWidgets('fits a small phone in every language',
+    testWidgets('every problem fits a small phone in every language',
         (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+      const problems = <({bool permissionDenied, MicErrorKind? error})>[
+        (permissionDenied: true, error: null),
+        (permissionDenied: false, error: MicErrorKind.busy),
+        (permissionDenied: false, error: MicErrorKind.failed),
+      ];
       for (final locale in AppLocalizations.supportedLocales) {
         final l10n = await AppLocalizations.delegate.load(locale);
-        await tester.pumpWidget(ProviderScope(
-          key: ValueKey(locale),
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: locale,
-            home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () =>
-                    showMicAlert(context, permissionDenied: false),
-                child: const Text('open'),
+        for (final problem in problems) {
+          await tester.pumpWidget(ProviderScope(
+            key: ValueKey((locale, problem)),
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showMicAlert(context,
+                      permissionDenied: problem.permissionDenied,
+                      error: problem.error),
+                  child: const Text('open'),
+                ),
               ),
             ),
-          ),
-        ));
-        await tester.tap(find.text('open'));
-        await settle(tester);
-        expect(tester.takeException(), isNull, reason: '$locale');
-        // The buttons are on screen without scrolling.
-        expect(
-            tester.getBottomLeft(find.text(l10n.feedbackCancelBtn)).dy,
-            lessThan(640),
-            reason: '$locale');
-        await tester.tap(find.text(l10n.errorMicRetryBtn));
-        await settle(tester);
+          ));
+          await tester.tap(find.text('open'));
+          await settle(tester);
+          expect(tester.takeException(), isNull, reason: '$locale $problem');
+          // The buttons are on screen without scrolling.
+          expect(tester.getBottomLeft(find.text(l10n.feedbackCancelBtn)).dy,
+              lessThan(640),
+              reason: '$locale $problem');
+          await tester.tap(find.text(l10n.feedbackCancelBtn));
+          await settle(tester);
+        }
       }
     });
   });

@@ -20,9 +20,9 @@ class NoticeChoice {
 /// surface, 16px corners, 20/600 title, a message, an optional [preview], one
 /// full-width main button in `inTune` (tinted fill, 1px border) and an
 /// optional quiet text button under it, 44pt tall. An alert names its problem
-/// with an [icon] in `sharp` on top, and centres its text under it. A notice that asks a question has
-/// [choices] in place of the main button: one such button per answer, all of
-/// equal weight.
+/// with an [icon] in `sharp` on top, and centres its text under it. A notice
+/// that asks a question has [choices] in place of the main button: one such
+/// button per answer, all of equal weight.
 class NoticeDialog extends ConsumerWidget {
   final IconData? icon;
   final String title;

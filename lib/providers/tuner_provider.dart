@@ -452,10 +452,6 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  void clearMicError() {
-    state = state.copyWith(clearMicError: true);
-  }
-
   // ── Tone precomputation ────────────────────────────────────────────────────
 
   void _precomputeHarpTones(HarpType harp) {
