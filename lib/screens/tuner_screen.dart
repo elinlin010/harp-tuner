@@ -70,11 +70,19 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(tunerProvider.notifier).prewarmDetector();
-      unawaited(ref.read(tunerThemeProvider.notifier).reportInUse());
+      unawaited(_reportLook());
       // Prefs usually finish loading after this, and the listeners in
       // build() catch it then; this covers them having loaded first.
       _showNextNotice();
     });
+  }
+
+  // The look in use, for the dashboard. The layout goes first, so the
+  // `theme_in_use` event already carries it.
+  Future<void> _reportLook() async {
+    final theme = ref.read(tunerThemeProvider.notifier);
+    await ref.read(layoutProvider.notifier).reportInUse();
+    await theme.reportInUse();
   }
 
   // One-time notices (usage stats, the instrument question, the device
@@ -298,7 +306,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     if (lifecycleState == AppLifecycleState.resumed) {
       ref.read(tunerProvider.notifier).reassertScreenWake();
       _tuningAnalytics.resume(ref.read(tunerProvider));
-      unawaited(ref.read(tunerThemeProvider.notifier).reportInUse());
+      unawaited(_reportLook());
     } else if (lifecycleState == AppLifecycleState.paused) {
       // Closing the app mid-tuning ends the analytics session; otherwise it
       // would never send tuning_end and its mode would go uncounted.
