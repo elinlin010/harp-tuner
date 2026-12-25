@@ -315,7 +315,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get instrumentQuestionOther => 'Inny instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Pokazuje najbliższy dźwięk';
+  String get leverSetupTitle => 'Ustaw swoją harfę haczykową';
+
+  @override
+  String get leverSetupMsg => 'Dopasuj liczbę strun i zakres do swojej harfy.';
+
+  @override
+  String get leverSetupSaveBtn => 'Zapisz ustawienia';
 
   @override
   String instrumentChangeSnack(String key) {

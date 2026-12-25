@@ -315,7 +315,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get instrumentQuestionOther => 'Jiný nástroj';
 
   @override
-  String get instrumentQuestionOtherHint => 'Ukazuje nejbližší tón';
+  String get leverSetupTitle => 'Nastavte svou páčkovou harfu';
+
+  @override
+  String get leverSetupMsg => 'Upravte počet strun a rozsah podle své harfy.';
+
+  @override
+  String get leverSetupSaveBtn => 'Uložit nastavení';
 
   @override
   String instrumentChangeSnack(String key) {

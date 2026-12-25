@@ -306,7 +306,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get instrumentQuestionOther => '其他乐器';
 
   @override
-  String get instrumentQuestionOtherHint => '显示最接近的音';
+  String get leverSetupTitle => '设置拨键竖琴';
+
+  @override
+  String get leverSetupMsg => '根据你的竖琴调整弦数和音域。';
+
+  @override
+  String get leverSetupSaveBtn => '保存设置';
 
   @override
   String instrumentChangeSnack(String key) {
@@ -616,7 +622,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get instrumentQuestionOther => '其他樂器';
 
   @override
-  String get instrumentQuestionOtherHint => '顯示最接近的音';
+  String get leverSetupTitle => '設定撥鍵豎琴';
+
+  @override
+  String get leverSetupMsg => '依你的豎琴調整弦數與音域。';
+
+  @override
+  String get leverSetupSaveBtn => '儲存設定';
 
   @override
   String instrumentChangeSnack(String key) {

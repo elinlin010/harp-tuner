@@ -122,7 +122,9 @@
   "stringTapHint": "deze snaar afspelen",
   "instrumentQuestionMsg": "Harpie toont dan de juiste snaren om te stemmen.",
   "instrumentQuestionOther": "Ander instrument",
-  "instrumentQuestionOtherHint": "Toont de dichtstbijzijnde noot",
+  "leverSetupTitle": "Stel je hendelharp in",
+  "leverSetupMsg": "Stel het aantal snaren en het bereik van je harp in.",
+  "leverSetupSaveBtn": "Instellingen opslaan",
   "instrumentChangeSnack": "Altijd te wijzigen met de toets {key} of in Instellingen.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

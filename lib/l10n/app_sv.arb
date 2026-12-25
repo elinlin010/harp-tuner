@@ -95,7 +95,9 @@
   "stringTapHint": "spela den här strängen",
   "instrumentQuestionMsg": "Harpie visar då rätt strängar att stämma.",
   "instrumentQuestionOther": "Annat instrument",
-  "instrumentQuestionOtherHint": "Visar närmaste ton",
+  "leverSetupTitle": "Ställ in din spakharpa",
+  "leverSetupMsg": "Anpassa antalet strängar och omfånget till din harpa.",
+  "leverSetupSaveBtn": "Spara inställningar",
   "instrumentChangeSnack": "Byt när som helst med knappen {key} eller i Inställningar.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

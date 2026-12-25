@@ -109,7 +109,9 @@
   "stringTapHint": "suonare questa corda",
   "instrumentQuestionMsg": "Harpie ti mostrerà le corde giuste da accordare.",
   "instrumentQuestionOther": "Altro strumento",
-  "instrumentQuestionOtherHint": "Mostra la nota più vicina",
+  "leverSetupTitle": "Configura la tua arpa celtica",
+  "leverSetupMsg": "Imposta il numero di corde e l'ambito della tua arpa.",
+  "leverSetupSaveBtn": "Salva impostazioni",
   "instrumentChangeSnack": "Puoi cambiarlo quando vuoi con il tasto {key} o in Impostazioni.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

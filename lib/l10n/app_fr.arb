@@ -109,7 +109,9 @@
   "stringTapHint": "jouer cette corde",
   "instrumentQuestionMsg": "Harpie affichera les bonnes cordes à accorder.",
   "instrumentQuestionOther": "Autre instrument",
-  "instrumentQuestionOtherHint": "Affiche la note la plus proche",
+  "leverSetupTitle": "Réglez votre harpe celtique",
+  "leverSetupMsg": "Indiquez le nombre de cordes et la tessiture de votre harpe.",
+  "leverSetupSaveBtn": "Enregistrer les réglages",
   "instrumentChangeSnack": "Modifiable avec la touche {key} ou dans Paramètres.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

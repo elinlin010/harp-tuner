@@ -22,6 +22,7 @@ import '../widgets/feedback_dialog.dart';
 import '../widgets/instrument_question.dart';
 import '../widgets/layout_offer.dart';
 import '../widgets/layout_preview.dart';
+import '../widgets/lever_layout_controls.dart';
 import '../widgets/mic_alert.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
@@ -129,11 +130,35 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final tuner = ref.read(tunerProvider.notifier);
     final analytics = AnalyticsService.instance;
     unawaited(analytics.log('instrument_question_shown'));
-    final answer = await showInstrumentQuestion(context);
+    final before = ref.read(tunerProvider);
+    // Not when Settings, opened from the usage stats notice, already set it.
+    final askLeverSetup =
+        before.leverStringCount == HarpPresets.leverStringDefault &&
+            before.leverTopIndex == null;
+    final setup =
+        await showInstrumentQuestion(context, askLeverSetup: askLeverSetup);
+    final answer = setup?.answer;
+    final lever = setup?.lever;
     // choice: lever / pedal / other / dismissed (Android back gesture).
     unawaited(analytics.log('instrument_question_answered',
         {'choice': answer?.name ?? 'dismissed'}));
+    if (lever != null) {
+      // choice: default (saved as it was) / changed (the string count is in
+      // lever_strings).
+      final isDefault = lever.count == HarpPresets.leverStringDefault &&
+          lever.topIndex == null;
+      unawaited(analytics.log('lever_setup_answered',
+          {'choice': isDefault ? 'default' : 'changed'}));
+    }
     if (answer != null) {
+      // The strings first: setSelectedHarp marks the question answered, so
+      // the app closing in between can't lose them.
+      if (lever != null) {
+        final top = lever.topIndex;
+        await (top == null
+            ? tuner.setLeverStringCount(lever.count)
+            : tuner.setLeverRange(top - lever.count + 1, top));
+      }
       await tuner.setSelectedHarp(answer.harp);
     } else {
       await tuner.closeInstrumentQuestion();
@@ -1109,7 +1134,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                     _pulseWrap(
                       SettingsSection.stringCount,
                       theme,
-                      _LeverStringCountRow(
+                      LeverStringCountRow(
                         key: _stringCountKey,
                         count: tuner.leverStringCount,
                         onChanged: (v) => ref
@@ -1120,7 +1145,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                     ),
                   if (type == HarpType.leverHarp &&
                       tuner.selectedHarp == HarpType.leverHarp)
-                    _LeverRangeRow(
+                    LeverRangeRow(
                       count: tuner.leverStringCount,
                       topIndex: tuner.leverTopIndex,
                       onChanged: (bottom, top) => ref
@@ -1662,7 +1687,7 @@ class _A4StepperRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _StepBtn(
+              StepButton(
                 pointRight: false,
                 onTap: atMin ? null : onDecrement,
                 theme: theme,
@@ -1676,7 +1701,7 @@ class _A4StepperRow extends StatelessWidget {
                   style: theme.sans(16, weight: FontWeight.w600),
                 ),
               ),
-              _StepBtn(
+              StepButton(
                 pointRight: true,
                 onTap: atMax ? null : onIncrement,
                 theme: theme,
@@ -1702,236 +1727,6 @@ class _A4StepperRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StepBtn extends StatelessWidget {
-  final bool pointRight;
-  final VoidCallback? onTap;
-  final TunerThemeData theme;
-
-  const _StepBtn({required this.pointRight, required this.onTap, required this.theme});
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 36,
-        height: 48,
-        child: CustomPaint(
-          painter: _TrianglePainter(
-            pointRight: pointRight,
-            color: enabled ? theme.textPrimary : theme.textDim,
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-}
-
-class _TrianglePainter extends CustomPainter {
-  final bool pointRight;
-  final Color color;
-
-  _TrianglePainter({required this.pointRight, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    const h = 14.0; // triangle height
-    const w = 12.0; // triangle half-width
-
-    final path = Path();
-    if (pointRight) {
-      path.moveTo(cx + h / 2, cy);
-      path.lineTo(cx - h / 2, cy - w);
-      path.lineTo(cx - h / 2, cy + w);
-    } else {
-      path.moveTo(cx - h / 2, cy);
-      path.lineTo(cx + h / 2, cy - w);
-      path.lineTo(cx + h / 2, cy + w);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_TrianglePainter old) =>
-      old.pointRight != pointRight || old.color != color;
-}
-
-
-// ── Lever string count slider ─────────────────────────────────────────────────
-
-/// Label, slider and value on one line.
-class _LeverStringCountRow extends StatelessWidget {
-  final int count;
-  final ValueChanged<int> onChanged;
-  final TunerThemeData theme;
-
-  const _LeverStringCountRow({
-    super.key,
-    required this.count,
-    required this.onChanged,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final label = l10n.settingsLeverStringCountLabel;
-    return Row(
-      children: [
-        Flexible(
-          flex: 0,
-          child: Text(
-            label,
-            style: theme.sans(16,
-                weight: FontWeight.w600, color: theme.textPrimary),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-        ),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: theme.inTune,
-              inactiveTrackColor: theme.surfaceRim,
-              thumbColor: theme.inTune,
-              overlayColor: theme.inTune.withValues(alpha: 0.12),
-              trackHeight: 2,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-            ),
-            child: Slider(
-              value: count.toDouble(),
-              min: HarpPresets.leverStringMin.toDouble(),
-              max: HarpPresets.leverStringMax.toDouble(),
-              divisions:
-                  HarpPresets.leverStringMax - HarpPresets.leverStringMin,
-              semanticFormatterCallback: (v) =>
-                  '$label ${l10n.settingsLeverStringCountValue(v.round())}',
-              onChanged: (v) => onChanged(v.round()),
-            ),
-          ),
-        ),
-        Text(
-          l10n.settingsLeverStringCountValue(count),
-          style: theme.sans(16, weight: FontWeight.w600, color: theme.inTune),
-          maxLines: 1,
-        ),
-      ],
-    );
-  }
-}
-
-// ── Lever range (lowest – highest string) ─────────────────────────────────────
-
-/// One row: label, then the lowest and highest string, each with ◀ ▶ that
-/// move it one diatonic string. The string count follows the span (19–40).
-class _LeverRangeRow extends StatelessWidget {
-  final int count;
-  final int? topIndex;
-  final void Function(int bottomIndex, int topIndex) onChanged;
-  final TunerThemeData theme;
-
-  const _LeverRangeRow({
-    required this.count,
-    required this.topIndex,
-    required this.onChanged,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final (c, top) = HarpPresets.leverRange(count, topIndex);
-    final bottom = top - c + 1;
-    final pool = HarpPresets.leverPool;
-    final canGrow = c < HarpPresets.leverStringMax;
-    final canShrink = c > HarpPresets.leverStringMin;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.settingsLeverRangeLabel,
-            style: theme.sans(16,
-                weight: FontWeight.w600, color: theme.textPrimary),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-        ),
-        _LeverNoteStepper(
-          key: const ValueKey('lever-lowest'),
-          semanticLabel: l10n.settingsLeverLowestLabel,
-          string: pool[bottom],
-          onDown: bottom > 0 && canGrow
-              ? () => onChanged(bottom - 1, top)
-              : null,
-          onUp: canShrink ? () => onChanged(bottom + 1, top) : null,
-          theme: theme,
-        ),
-        Text('–', style: theme.sans(16, color: theme.textSecondary)),
-        _LeverNoteStepper(
-          key: const ValueKey('lever-highest'),
-          semanticLabel: l10n.settingsLeverHighestLabel,
-          string: pool[top],
-          onDown: canShrink ? () => onChanged(bottom, top - 1) : null,
-          onUp: top < pool.length - 1 && canGrow
-              ? () => onChanged(bottom, top + 1)
-              : null,
-          theme: theme,
-        ),
-      ],
-    );
-  }
-}
-
-class _LeverNoteStepper extends StatelessWidget {
-  final String semanticLabel;
-  final HarpStringModel string;
-  final VoidCallback? onDown;
-  final VoidCallback? onUp;
-  final TunerThemeData theme;
-
-  const _LeverNoteStepper({
-    super.key,
-    required this.semanticLabel,
-    required this.string,
-    required this.onDown,
-    required this.onUp,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _StepBtn(pointRight: false, onTap: onDown, theme: theme),
-        SizedBox(
-          width: 44,
-          child: Semantics(
-            label: '$semanticLabel ${string.label}',
-            excludeSemantics: true,
-            child: NoteText(
-              string.label,
-              textAlign: TextAlign.center,
-              style: theme.sans(16,
-                  weight: FontWeight.w600, color: theme.inTune),
-            ),
-          ),
-        ),
-        _StepBtn(pointRight: true, onTap: onUp, theme: theme),
-      ],
     );
   }
 }
