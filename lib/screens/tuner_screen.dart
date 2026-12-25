@@ -26,6 +26,7 @@ import '../widgets/lever_layout_controls.dart';
 import '../widgets/mic_alert.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
+import '../widgets/pick_tile.dart';
 import '../widgets/settings_display.dart';
 import '../widgets/string_visualizer.dart';
 import '../widgets/tuner_gauge.dart';
@@ -123,12 +124,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final analytics = AnalyticsService.instance;
     unawaited(analytics.log('instrument_question_shown'));
     final before = ref.read(tunerProvider);
-    // Not when Settings, opened from the usage stats notice, already set it.
-    final askLeverSetup =
-        before.leverStringCount == HarpPresets.leverStringDefault &&
-            before.leverTopIndex == null;
-    final setup =
-        await showInstrumentQuestion(context, askLeverSetup: askLeverSetup);
+    // The default strings, unless Settings, opened from the usage stats
+    // notice, already changed them.
+    final setup = await showInstrumentQuestion(context, lever: (
+      count: before.leverStringCount,
+      topIndex: before.leverTopIndex,
+    ));
     final answer = setup?.answer;
     final lever = setup?.lever;
     // choice: lever / pedal / other / dismissed (Android back gesture).
@@ -1872,9 +1873,6 @@ class _LayoutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = theme.inTune;
-    final rim = (theme.wood != null ? WoodMaterials.goldRim : theme.surfaceRim)
-        .withValues(alpha: 0.6);
     return Semantics(
       label: name,
       selected: selected,
@@ -1885,25 +1883,10 @@ class _LayoutTile extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Column(
           children: [
-            AnimatedContainer(
-              duration: animDuration,
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected ? accent : rim,
-                  width: selected ? 2.5 : 1.5,
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : null,
-              ),
+            PickFrame(
+              selected: selected,
+              theme: theme,
+              animDuration: animDuration,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LayoutPreview(
@@ -1920,7 +1903,7 @@ class _LayoutTile extends StatelessWidget {
                 if (selected) ...[
                   Icon(Icons.check_rounded,
                       size: 18,
-                      color: theme.wood?.swatchCheck ?? accent),
+                      color: theme.wood?.swatchCheck ?? theme.inTune),
                   const SizedBox(width: 4),
                 ],
                 Flexible(

@@ -681,35 +681,17 @@ abstract class AppLocalizations {
   /// **'play this string'**
   String get stringTapHint;
 
-  /// Body of the one-time dialog a new install gets (title: selectYourInstrument): why it asks. The answers are harpTypeLeverHarp, harpTypePedalHarp and instrumentQuestionOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Harpie will show the right strings to tune.'**
-  String get instrumentQuestionMsg;
-
   /// Last answer in that dialog: the user plays neither harp. Same as settingsInstrumentNone.
   ///
   /// In en, this message translates to:
   /// **'Another instrument'**
   String get instrumentQuestionOther;
 
-  /// Title of the second step of the instrument question, after harpTypeLeverHarp: the user sets how many strings their harp has and its lowest and highest string.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up your lever harp'**
-  String get leverSetupTitle;
-
-  /// Body of that step, above a string count slider (settingsLeverStringCountLabel) and the lowest and highest string (settingsLeverLowestLabel, settingsLeverHighestLabel).
-  ///
-  /// In en, this message translates to:
-  /// **'Match the string count and range to your harp.'**
-  String get leverSetupMsg;
-
-  /// The only button of that step: save the string count and range as shown (34 strings until the user changes them).
+  /// The only button of the instrument question (title: selectYourInstrument; answers: harpTypeLeverHarp, harpTypePedalHarp, instrumentQuestionOther), greyed out until one is picked. For a lever harp it also saves the string count and range shown (34 strings until the user changes them).
   ///
   /// In en, this message translates to:
   /// **'Save settings'**
-  String get leverSetupSaveBtn;
+  String get instrumentQuestionSaveBtn;
 
   /// Note at the bottom of the screen after the instrument question: where to change it later. {key} is the caption on the instrument key (settingsDisplayLabelInstrument), which glows meanwhile. Its button opens Settings (settingsTitle).
   ///

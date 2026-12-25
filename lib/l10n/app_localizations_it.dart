@@ -310,21 +310,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get stringTapHint => 'suonare questa corda';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie ti mostrerà le corde giuste da accordare.';
-
-  @override
   String get instrumentQuestionOther => 'Altro strumento';
 
   @override
-  String get leverSetupTitle => 'Configura la tua arpa celtica';
-
-  @override
-  String get leverSetupMsg =>
-      'Imposta il numero di corde e l\'ambito della tua arpa.';
-
-  @override
-  String get leverSetupSaveBtn => 'Salva impostazioni';
+  String get instrumentQuestionSaveBtn => 'Salva impostazioni';
 
   @override
   String instrumentChangeSnack(String key) {

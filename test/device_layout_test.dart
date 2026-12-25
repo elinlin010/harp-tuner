@@ -815,7 +815,6 @@ void main() {
     const title = 'Select your instrument';
     const note = 'Change your instrument anytime with the HARP key '
         'or in Settings.';
-    const leverTitle = 'Set up your lever harp';
     const save = 'Save settings';
 
     // The real notifier: the question comes from prefs and its answer is
@@ -866,12 +865,14 @@ void main() {
 
         await tester.tap(find.text(label));
         await _settle(tester);
-        if (harp == HarpType.leverHarp) {
-          await tester.tap(find.text(save));
-          await _settle(tester);
-        }
+        // Only the lever harp has strings to set.
+        expect(find.text('34 strings'),
+            harp == HarpType.leverHarp ? findsOneWidget : findsNothing);
+        // Nothing is saved before the button.
+        expect((await prefs()).containsKey('tuner_harp_type'), isFalse);
+        await tester.tap(find.text(save));
+        await _settle(tester);
         expect(find.text(title), findsNothing);
-        expect(find.text(leverTitle), findsNothing);
         expect(c.read(tunerProvider).selectedHarp, harp);
         expect((await prefs()).getString('tuner_harp_type'), saved);
         expect((await prefs()).containsKey(kInstrumentQuestionDueKey), isFalse);
@@ -892,10 +893,38 @@ void main() {
       await launch(tester);
       await tester.tap(find.text('Pedal Harp'));
       await _settle(tester);
+      await tester.tap(find.text(save));
+      await _settle(tester);
       await tester.tap(find.descendant(
           of: find.byType(SnackBar), matching: find.text('Settings')));
       await _settle(tester);
       expect(find.text('Instrument').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('nothing is picked beforehand, so Save waits for an answer',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      final c = await launch(tester);
+      await tester.tap(find.text(save));
+      await _settle(tester);
+      expect(find.text(title), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+      expect(sink.names, isNot(contains('instrument_question_answered')));
+
+      // Screen readers can pick too, and hear what is picked.
+      for (final name in ['Lever Harp', 'Pedal Harp']) {
+        tester.semantics.tap(find.semantics.byLabel(name));
+        await _settle(tester);
+        expect(tester.getSemantics(find.bySemanticsLabel(name)),
+            isSemantics(isSelected: true, isButton: true));
+        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      }
+      expect(tester.getSemantics(find.bySemanticsLabel('Lever Harp')),
+          isSemantics(isSelected: false));
+      tester.semantics.tap(find.semantics.byLabel(save));
+      await _settle(tester);
+      expect(c.read(tunerProvider).selectedHarp, HarpType.pedalHarp);
+      semantics.dispose();
     });
 
     group('lever harp setup', () {
@@ -903,7 +932,6 @@ void main() {
         final c = await launch(tester);
         await tester.tap(find.text('Lever Harp'));
         await _settle(tester);
-        expect(find.text(leverTitle), findsOneWidget);
         expect(find.text('34 strings'), findsOneWidget);
         return c;
       }
@@ -985,37 +1013,40 @@ void main() {
         expect(sink.last('lever_setup_answered'), {'choice': 'default'});
       });
 
-      for (final gesture in [true, false]) {
-        testWidgets(
-            '${gesture ? 'back gesture' : 'back arrow'} returns to the '
-            'instruments', (tester) async {
-          final c = await openSetup(tester);
-          if (gesture) {
-            await tester.binding.handlePopRoute();
-          } else {
-            await tester.tap(find.byIcon(Icons.arrow_back_rounded));
-          }
-          await _settle(tester);
-          expect(find.text(title), findsOneWidget);
-          await tester.tap(find.text('Pedal Harp'));
-          await _settle(tester);
-          expect(c.read(tunerProvider).selectedHarp, HarpType.pedalHarp);
-          expect(sink.names, isNot(contains('lever_setup_answered')));
-        });
-      }
-
-      testWidgets('left out when Settings already set the strings',
+      testWidgets('another pick closes it, and coming back keeps what was set',
           (tester) async {
+        final c = await openSetup(tester);
+        await setSlider(tester, 22);
+        await tester.tap(find.text('Pedal Harp'));
+        await _settle(tester);
+        expect(find.byType(Slider), findsNothing);
+        await tester.tap(find.text('Lever Harp'));
+        await _settle(tester);
+        expect(find.text('22 strings'), findsOneWidget);
+        await tester.tap(find.text('Another instrument'));
+        await _settle(tester);
+        await tester.tap(find.text(save));
+        await _settle(tester);
+        // The strings belong to the lever harp only.
+        expect(c.read(tunerProvider).selectedHarp, isNull);
+        expect(c.read(tunerProvider).leverStringCount, 34);
+        expect(sink.names, isNot(contains('lever_setup_answered')));
+      });
+
+      testWidgets('starts at the strings Settings already set', (tester) async {
         final c = await launch(tester, prefs: {
           kInstrumentQuestionDueKey: true,
           'tuner_usage_stats_notice_seen': true,
           'tuner_lever_string_count': 26,
+          'tuner_lever_top_index': 37,
         });
         await tester.tap(find.text('Lever Harp'));
         await _settle(tester);
-        expect(find.text(leverTitle), findsNothing);
+        expect(find.text('26 strings'), findsOneWidget);
+        await tester.tap(find.text(save));
+        await _settle(tester);
         expect(c.read(tunerProvider).leverStringCount, 26);
-        expect(sink.names, isNot(contains('lever_setup_answered')));
+        expect(c.read(tunerProvider).leverTopIndex, 37);
       });
     });
 
@@ -1146,12 +1177,15 @@ void main() {
               AppLocalizations.of(tester.element(find.byType(TunerScreen)))!;
           expect(find.text(l10n.selectYourInstrument), findsOneWidget);
 
-          // The lever harp's step fits too, every label in full.
+          // With the lever harp's strings open too, every label in full.
           await tester.ensureVisible(find.text(l10n.harpTypeLeverHarp));
           await tester.tap(find.text(l10n.harpTypeLeverHarp));
           await _settle(tester);
           expect(tester.takeException(), isNull);
           for (final label in [
+            l10n.harpTypeLeverHarp,
+            l10n.harpTypePedalHarp,
+            l10n.instrumentQuestionOther,
             l10n.settingsLeverStringCountLabel,
             l10n.settingsLeverLowestLabel,
             l10n.settingsLeverHighestLabel,
@@ -1160,12 +1194,20 @@ void main() {
                 of: find.text(label), matching: find.byType(RichText)));
             expect(text.didExceedMaxLines, isFalse, reason: label);
           }
-          await tester.ensureVisible(find.text(l10n.leverSetupSaveBtn));
-          await tester.binding.handlePopRoute();
+          await tester
+              .ensureVisible(find.text(l10n.instrumentQuestionSaveBtn));
           await _settle(tester);
-
+          if (scale == 1.0) {
+            // No scrolling needed at the normal text size.
+            expect(find.text(l10n.harpTypeLeverHarp).hitTestable(),
+                findsOneWidget);
+          }
           await tester.ensureVisible(find.text(l10n.harpTypePedalHarp));
           await tester.tap(find.text(l10n.harpTypePedalHarp));
+          await _settle(tester);
+          await tester
+              .ensureVisible(find.text(l10n.instrumentQuestionSaveBtn));
+          await tester.tap(find.text(l10n.instrumentQuestionSaveBtn));
           await _settle(tester);
           expect(tester.takeException(), isNull);
 

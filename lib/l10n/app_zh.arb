@@ -107,11 +107,8 @@
   "deviceScaleUnit": "音分",
   "deviceBrand": "HARPIE",
   "stringTapHint": "播放这根弦",
-  "instrumentQuestionMsg": "Harpie 将根据所选乐器显示对应的琴弦。",
   "instrumentQuestionOther": "其他乐器",
-  "leverSetupTitle": "设置拨键竖琴",
-  "leverSetupMsg": "根据你的竖琴调整弦数和音域。",
-  "leverSetupSaveBtn": "保存设置",
+  "instrumentQuestionSaveBtn": "保存设置",
   "instrumentChangeSnack": "可随时按「{key}」键或前往设置更换乐器。",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

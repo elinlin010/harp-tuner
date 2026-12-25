@@ -311,21 +311,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get stringTapHint => 'spela den här strängen';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie visar då rätt strängar att stämma.';
-
-  @override
   String get instrumentQuestionOther => 'Annat instrument';
 
   @override
-  String get leverSetupTitle => 'Ställ in din spakharpa';
-
-  @override
-  String get leverSetupMsg =>
-      'Anpassa antalet strängar och omfånget till din harpa.';
-
-  @override
-  String get leverSetupSaveBtn => 'Spara inställningar';
+  String get instrumentQuestionSaveBtn => 'Spara inställningar';
 
   @override
   String instrumentChangeSnack(String key) {
