@@ -39,14 +39,16 @@
 //                        kind `switch` = layout_changed by layout picked × source
 //                        (offer | settings | switch_back); kind `offer` =
 //                        layout_offer_answered by choice (try | not_now | dismissed)
-//   data/themes.json     the last 28 days × platform × theme: which themes people use; replaced
+//   data/app_themes.json the last 28 days × platform × theme: which themes people use; replaced
 //                        by every --daily run that reaches yesterday, leaves out versions still
 //                        in testing. kind `opened` = users who opened the app with the theme
 //                        (event theme_in_use, once a day per user); kind `tuned` = users who tuned with it
 //                        (user property `theme`, set at every tuning start, app 1.5.3+);
 //                        kind `switch` = theme_changed by theme picked, theme left (`from`)
 //                        and `source` (picker | dark_mode). Someone who used two themes in
-//                        the 28 days counts once in each, so don't add users up across themes
+//                        the 28 days counts once in each, so don't add users up across themes.
+//                        `automated` (kinds opened, switch) = probably not a person: see
+//                        isAutomatedModel. Tuning is something only people do, so `tuned` has all
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users; `testing` = the
 //                        version is newer than the newest v<version> tag, so not in the
@@ -1478,29 +1480,42 @@ if (DAILY) {
     }
   });
 
-  // Which themes people use, over the last 28 days (data/themes.json). Each query on its own, so
+  // Android devices that open the app but never tune, in far larger numbers than Play sells copies:
+  // a "8 Pro" (OnePlus) and devices that report no model. Probably Google's automated checks of each
+  // Play upload (not proven, and a few people may be among the ones without a model).
+  const isAutomatedModel = (r) => PLATFORM[r.platform] === 'android' && ['8 Pro', '(not set)'].includes(
+    [r.mobileDeviceMarketingName, r.mobileDeviceModel].find((v) => v && v !== '(not set)') || '(not set)');
+
+  // Which themes people use, over the last 28 days (data/app_themes.json). Each query on its own, so
   // one unregistered GA4 dimension doesn't hide the others; a kind that failed keeps its old rows.
   let themeRows = null;
   const themeKindsOk = new Set();
   if (TO === addDays(today, -1)) await step('themes', async (notes) => {
     const released = await releasedOnly(MODEL_FROM, notes);
     const queries = [
-      ['opened', 'theme_in_use', ['customEvent:theme'], (r) => ({ theme: r['customEvent:theme'] })],
-      ['tuned', 'tuning_start', ['customUser:theme'], (r) => ({ theme: r['customUser:theme'] })],
-      ['switch', 'theme_changed', ['customEvent:theme', 'customEvent:from', 'customEvent:source'],
+      ['opened', 'theme_in_use', ['customEvent:theme'], true, (r) => ({ theme: r['customEvent:theme'] })],
+      ['tuned', 'tuning_start', ['customUser:theme'], false, (r) => ({ theme: r['customUser:theme'] })],
+      ['switch', 'theme_changed', ['customEvent:theme', 'customEvent:from', 'customEvent:source'], true,
         (r) => ({ theme: r['customEvent:theme'], from_theme: r['customEvent:from'], source: r['customEvent:source'] })],
     ];
     themeRows = [];
-    for (const [kind, event, dims, fields] of queries) {
+    for (const [kind, event, dims, byModel, fields] of queries) {
       try {
         const res = await ga4({ dateRanges: [{ startDate: MODEL_FROM, endDate: TO }],
-          dimensions: [{ name: 'platform' }, ...dims.map((name) => ({ name }))],
+          dimensions: [{ name: 'platform' }, ...dims.map((name) => ({ name })),
+            ...(byModel ? [{ name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' }] : [])],
           metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
-          dimensionFilter: all(onlyEvents([event]), released), limit: 1000 });
+          dimensionFilter: all(onlyEvents([event]), released), limit: 10000 });
+        // One row per theme; a user has one device, so users add up across models.
+        const rows = new Map();
         for (const r of res) {
           if (!PLATFORM[r.platform]) continue;
-          themeRows.push({ from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, ...fields(r), events: r.eventCount, users: r.totalUsers });
+          const id = { from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, ...fields(r), automated: byModel && isAutomatedModel(r) };
+          const row = rows.get(JSON.stringify(id)) || { ...id, events: 0, users: 0 };
+          row.events += r.eventCount; row.users += r.totalUsers;
+          rows.set(JSON.stringify(id), row);
         }
+        themeRows.push(...rows.values());
         themeKindsOk.add(kind);
       } catch (e) { notes.push(`Themes ${kind} needs ${dims.join(', ')} registered in GA4: ${String(e.message).slice(0, 300)}`); }
     }
@@ -1530,8 +1545,8 @@ if (DAILY) {
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
 
-  if (themeRows && themeKindsOk.size) writeJson(path.join(DATA, 'themes.json'),
-    [...readJson(path.join(DATA, 'themes.json'), []).filter((r) => !themeKindsOk.has(r.kind)), ...themeRows]
+  if (themeRows && themeKindsOk.size) writeJson(path.join(DATA, 'app_themes.json'),
+    [...readJson(path.join(DATA, 'app_themes.json'), []).filter((r) => !themeKindsOk.has(r.kind)), ...themeRows]
       .sort((a, b) => a.kind.localeCompare(b.kind) || a.platform.localeCompare(b.platform) || b.users - a.users));
 
   const onlyDeviceFields = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['day', 'platform', 'device', ...DEVICE_FIELDS].includes(k)));
