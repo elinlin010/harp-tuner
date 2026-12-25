@@ -15,8 +15,6 @@ import '../providers/tuner_provider.dart';
 import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
 import '../services/tuning_analytics.dart';
-import '../services/pitch_detection_service.dart' show MicErrorKind;
-import '../widgets/mic_alert_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import '../widgets/device_tuner.dart';
@@ -25,6 +23,7 @@ import '../widgets/instrument_question.dart';
 import '../widgets/layout_offer.dart';
 import '../widgets/layout_preview.dart';
 import '../widgets/lever_layout_controls.dart';
+import '../widgets/mic_alert.dart';
 import '../widgets/mode_toggle.dart';
 import '../widgets/note_text.dart';
 import '../widgets/settings_display.dart';
@@ -569,31 +568,27 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     );
   }
 
-  // One alert at a time, all in the same card: icon for the problem, what
-  // happened, how to fix it, and a button that does the fix. Permission
-  // comes first: nothing else can work until it's granted.
-  Widget _micAlert(
-      TunerState tuner, AppLocalizations l10n, TunerThemeData theme) {
-    if (tuner.permissionDenied) {
-      return MicAlertBanner(
-        icon: Icons.mic_off_rounded,
-        title: l10n.errorMicDeniedTitle,
-        message: l10n.errorMicDeniedMsg,
-        actionLabel: l10n.errorMicDeniedBtn,
-        onAction: openAppSettings,
-        theme: theme,
-      );
+  // One mic problem at a time, over the whole tuner. Closing it clears the
+  // problem from the state, so the next failed start is a new one and shows
+  // the alert again.
+  bool _micAlertOpen = false;
+  Future<void> _showMicAlert() async {
+    if (_micAlertOpen) return;
+    _micAlertOpen = true;
+    final notifier = ref.read(tunerProvider.notifier);
+    final tuner = ref.read(tunerProvider);
+    final permissionDenied = tuner.permissionDenied;
+    final fix = await showMicAlert(context,
+        permissionDenied: permissionDenied, error: tuner.micError);
+    _micAlertOpen = false;
+    if (!mounted) return;
+    notifier.clearMicProblem();
+    if (fix != true) return;
+    if (permissionDenied) {
+      unawaited(openAppSettings());
+    } else {
+      unawaited(notifier.startListening());
     }
-    final busy = tuner.micError == MicErrorKind.busy;
-    return MicAlertBanner(
-      // A call is the usual reason iOS/Android won't hand over the mic.
-      icon: busy ? Icons.phone_in_talk_rounded : Icons.warning_amber_rounded,
-      title: busy ? l10n.errorMicBusyTitle : l10n.errorMicStartFailedTitle,
-      message: busy ? l10n.errorMicBusyMsg : l10n.errorMicStartFailedMsg,
-      actionLabel: l10n.errorMicRetryBtn,
-      onAction: () => ref.read(tunerProvider.notifier).startListening(),
-      theme: theme,
-    );
   }
 
   @override
@@ -603,6 +598,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
 
     ref.listen<TunerState>(tunerProvider, (prev, next) {
       _tuningAnalytics.observe(prev, next);
+      final hadMicProblem = prev != null &&
+          (prev.permissionDenied || prev.micError != null);
+      if ((next.permissionDenied || next.micError != null) && !hadMicProblem) {
+        _showMicAlert();
+      }
       if ((next.usageStatsNoticeDue && !(prev?.usageStatsNoticeDue ?? false)) ||
           (next.instrumentQuestionDue &&
               !(prev?.instrumentQuestionDue ?? false))) {
@@ -838,15 +838,6 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                 ),
               ),
 
-              // ── Mic alert (permission off, mic busy, mic failed) ───────────
-              if (tuner.permissionDenied || tuner.micError != null) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: _micAlert(tuner, AppLocalizations.of(context)!, theme),
-                ),
-              ],
-
               const SizedBox(height: 16),
             ],
         ),
@@ -910,12 +901,6 @@ extension on _TunerScreenState {
                   ),
                 ),
               ),
-              if (tuner.permissionDenied || tuner.micError != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-                  child:
-                      _micAlert(tuner, AppLocalizations.of(context)!, theme),
-                ),
             ],
           ),
         ),

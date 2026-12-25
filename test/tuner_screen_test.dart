@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harp_tuner/l10n/app_localizations.dart';
@@ -9,7 +10,8 @@ import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
 import 'package:harp_tuner/services/pitch_detection_service.dart';
-import 'package:harp_tuner/widgets/mic_alert_banner.dart';
+import 'package:harp_tuner/widgets/mic_alert.dart';
+import 'package:harp_tuner/widgets/notice_dialog.dart';
 import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
@@ -42,37 +44,30 @@ Widget _screenWith(TunerNotifier Function() factory) {
   );
 }
 
-class _MicErrNotifier extends TunerNotifier {
-  _MicErrNotifier([this.kind = MicErrorKind.busy]);
-  final MicErrorKind kind;
+// Idle, then every start fails the given way, as on a phone: the state gets
+// the problem and the tuner stays stopped.
+class _MicProblemNotifier extends TunerNotifier {
+  _MicProblemNotifier({this.error, this.permissionDenied = false});
+  final MicErrorKind? error;
+  final bool permissionDenied;
 
+  /// Set once the mic is free: the next start works.
+  bool fixed = false;
   int startCalls = 0;
 
   @override
-  TunerState build() => TunerState(
-        selectedHarp: HarpType.leverHarp,
-        micError: kind,
-      );
-
-  @override
-  Future<void> startListening() async => startCalls++;
-}
-
-class _BothNotifier extends TunerNotifier {
-  @override
   TunerState build() => const TunerState(
         selectedHarp: HarpType.leverHarp,
-        permissionDenied: true,
-        micError: MicErrorKind.busy,
+        showTuningReminder: false,
       );
-}
 
-class _PermDeniedNotifier extends TunerNotifier {
   @override
-  TunerState build() => const TunerState(
-        selectedHarp: HarpType.leverHarp,
-        permissionDenied: true,
-      );
+  Future<void> startListening() async {
+    startCalls++;
+    setStateForTest(fixed
+        ? state.copyWith(isListening: true)
+        : state.copyWith(permissionDenied: permissionDenied, micError: error));
+  }
 }
 
 class _ListeningNotifier extends TunerNotifier {
@@ -538,54 +533,46 @@ void main() {
     });
   });
 
-  // ── Mic error banner ──────────────────────────────────────────────────────────
+  // ── Mic alert ─────────────────────────────────────────────────────────────────
 
-  group('TunerScreen — mic error banner', () {
-    testWidgets('renders the mic alert when micError is set', (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  group('TunerScreen — mic alert', () {
+    // Lets the alert finish opening or closing (the Start button pulses
+    // forever, so pumpAndSettle can't).
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
 
-      await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+    Future<_MicProblemNotifier> start(WidgetTester tester,
+        {MicErrorKind? error, bool permissionDenied = false}) async {
+      final notifier = _MicProblemNotifier(
+          error: error, permissionDenied: permissionDenied);
+      await tester.pumpWidget(_screenWith(() => notifier));
+      await settle(tester);
+      expect(find.byType(NoticeDialog), findsNothing);
+      await tester.tap(find.text('Start Tuning'));
+      await settle(tester);
+      return notifier;
+    }
 
-      expect(find.byType(MicAlertBanner), findsOneWidget);
-      expect(find.byIcon(Icons.phone_in_talk_rounded), findsOneWidget);
-      expect(find.text('Try Again'), findsOneWidget);
-    });
-
-    testWidgets('mic busy banner says what to do, without raw errors',
+    testWidgets('mic busy: covers the tuner and says what to do',
         (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      await start(tester, error: MicErrorKind.busy);
 
-      await tester.pumpWidget(_screenWith(() => _MicErrNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
+      expect(find.byType(NoticeDialog), findsOneWidget);
+      expect(find.byIcon(Icons.phone_in_talk_rounded), findsOneWidget);
       expect(find.text('Another app or a call is using the microphone.'),
           findsOneWidget);
-      expect(
-          find.text('End the call or close the app, then tap Try Again.'),
+      expect(find.text('End the call or close the app, then tap Try Again.'),
           findsOneWidget);
+      expect(find.text('Try Again'), findsOneWidget);
       expect(find.textContaining('PlatformException'), findsNothing);
     });
 
     testWidgets('other mic errors show the generic fix-it message',
         (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(
-          _screenWith(() => _MicErrNotifier(MicErrorKind.failed)));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await start(tester, error: MicErrorKind.failed);
 
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.text("The microphone couldn't start."), findsOneWidget);
@@ -593,74 +580,118 @@ void main() {
       expect(find.text('Try Again'), findsOneWidget);
     });
 
-    testWidgets('Try Again restarts the mic', (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('permission off wins over a mic error', (tester) async {
+      await start(tester, error: MicErrorKind.busy, permissionDenied: true);
 
-      final notifier = _MicErrNotifier();
-      await tester.pumpWidget(_screenWith(() => notifier));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      await tester.tap(find.text('Try Again'));
-      await tester.pump();
-
-      expect(notifier.startCalls, 1);
-    });
-
-    testWidgets('permission alert wins over a mic error', (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_screenWith(() => _BothNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byType(MicAlertBanner), findsOneWidget);
-      expect(find.text('Microphone access is off.'), findsOneWidget);
-    });
-  });
-
-  // ── Permission denied banner ──────────────────────────────────────────────────
-
-  group('TunerScreen — permission denied banner', () {
-    testWidgets('renders the permission alert when permissionDenied is true',
-        (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_screenWith(() => _PermDeniedNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
+      expect(find.byType(NoticeDialog), findsOneWidget);
       expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget);
       expect(find.text('Microphone access is off.'), findsOneWidget);
-    });
-
-    testWidgets('permission banner shows message and open-settings button',
-        (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_screenWith(() => _PermDeniedNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.text('Open Settings'), findsOneWidget);
       expect(
           find.text('Tap Open Settings, turn on Microphone, then come back '
               'and tap Start Tuning.'),
           findsOneWidget);
-      // The old text pointed at a "Tuner" entry that doesn't exist.
-      expect(find.textContaining('Tuner'), findsNothing);
+      expect(find.text('Open Settings'), findsOneWidget);
+      expect(find.text('Try Again'), findsNothing);
+    });
+
+    testWidgets('Open Settings opens the app settings and closes the alert',
+        (tester) async {
+      const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+          (call) async {
+        calls.add(call.method);
+        return true;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null));
+      final notifier = await start(tester, permissionDenied: true);
+
+      await tester.tap(find.text('Open Settings'));
+      await settle(tester);
+
+      expect(calls, ['openAppSettings']);
+      expect(find.byType(NoticeDialog), findsNothing);
+      expect(notifier.startCalls, 1);
+    });
+
+    testWidgets('Try Again shows the alert again while the mic is still busy, '
+        'and starts once it is free', (tester) async {
+      final notifier = await start(tester, error: MicErrorKind.busy);
+
+      await tester.tap(find.text('Try Again'));
+      await settle(tester);
+      expect(notifier.startCalls, 2);
+      expect(find.byType(NoticeDialog), findsOneWidget);
+
+      notifier.fixed = true;
+      await tester.tap(find.text('Try Again'));
+      await settle(tester);
+      expect(notifier.startCalls, 3);
+      expect(find.byType(NoticeDialog), findsNothing);
+      expect(find.text('Stop'), findsOneWidget);
+    });
+
+    testWidgets('Cancel leaves the tuner stopped, and the next failed start '
+        'shows the alert again', (tester) async {
+      final notifier = await start(tester, permissionDenied: true);
+
+      // Outside the card: stays up.
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+      expect(find.byType(NoticeDialog), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(find.byType(NoticeDialog), findsNothing);
+      expect(notifier.startCalls, 1);
+      expect(find.text('Start Tuning'), findsOneWidget);
+
+      await tester.tap(find.text('Start Tuning'));
+      await settle(tester);
+      expect(find.byType(NoticeDialog), findsOneWidget);
+    });
+
+    testWidgets('every problem fits a small phone in every language',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      const problems = <({bool permissionDenied, MicErrorKind? error})>[
+        (permissionDenied: true, error: null),
+        (permissionDenied: false, error: MicErrorKind.busy),
+        (permissionDenied: false, error: MicErrorKind.failed),
+      ];
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = await AppLocalizations.delegate.load(locale);
+        for (final problem in problems) {
+          await tester.pumpWidget(ProviderScope(
+            key: ValueKey((locale, problem)),
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              home: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showMicAlert(context,
+                      permissionDenied: problem.permissionDenied,
+                      error: problem.error),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ));
+          await tester.tap(find.text('open'));
+          await settle(tester);
+          expect(tester.takeException(), isNull, reason: '$locale $problem');
+          // The buttons are on screen without scrolling.
+          expect(tester.getBottomLeft(find.text(l10n.feedbackCancelBtn)).dy,
+              lessThan(640),
+              reason: '$locale $problem');
+          await tester.tap(find.text(l10n.feedbackCancelBtn));
+          await settle(tester);
+        }
+      }
     });
   });
 
@@ -1328,31 +1359,6 @@ void main() {
         await tester.pump();
       }
       expect(tester.takeException(), isNull);
-    });
-  });
-
-  // ── TunerScreen — permission denied: tap Open Settings (line 922) ────────
-
-  group('TunerScreen — permission banner Open Settings tap', () {
-    testWidgets('tapping Open Settings calls openAppSettings (line 922)',
-        (tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_screenWith(() => _PermDeniedNotifier()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      // Tap the 'Open Settings' button — fires openAppSettings() (line 922).
-      final btn = find.text('Open Settings');
-      if (btn.evaluate().isNotEmpty) {
-        await tester.tap(btn.first, warnIfMissed: false);
-        await tester.pump();
-      }
-      // openAppSettings() uses a platform channel that returns null in tests.
-      tester.takeException(); // consume any MissingPluginException
     });
   });
 

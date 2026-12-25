@@ -13,15 +13,17 @@ class NoticeChoice {
 }
 
 /// The one shell for Harpie's one-time notices (usage stats, the device
-/// layout offer, the instrument question): theme surface, 16px corners, 20/600
-/// title, a message, an optional [preview] above it or [controls] below it,
-/// one full-width main button (the [MicAlertBanner]
-/// action button in `inTune`: tinted fill, 1px border) and an optional quiet
-/// text button under it, 44pt tall. A notice that asks a question has
-/// [choices] in place of the main button: one such button per answer, all of
-/// equal weight. [onBack] puts a back arrow before the title, for a notice's
-/// second step; [contentWidth] keeps the steps equally wide.
+/// layout offer, the instrument question) and its microphone alert: theme
+/// surface, 16px corners, 20/600 title, a message, an optional [preview] above
+/// it or [controls] below it, one full-width main button in `inTune` (tinted
+/// fill, 1px border) and an optional quiet text button under it, 44pt tall. An
+/// alert names its problem with an [icon] in `sharp` on top, and centres its
+/// text under it. A notice that asks a question has [choices] in place of the
+/// main button: one such button per answer, all of equal weight. [onBack] puts
+/// a back arrow before the title, for a notice's second step; [contentWidth]
+/// keeps the steps equally wide.
 class NoticeDialog extends ConsumerWidget {
+  final IconData? icon;
   final String title;
   final String message;
   final Widget? preview;
@@ -38,6 +40,7 @@ class NoticeDialog extends ConsumerWidget {
 
   const NoticeDialog({
     super.key,
+    this.icon,
     required this.title,
     required this.message,
     this.preview,
@@ -65,6 +68,9 @@ class NoticeDialog extends ConsumerWidget {
       scrollable: true,
       backgroundColor: theme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      icon: icon == null
+          ? null
+          : ExcludeSemantics(child: Icon(icon, size: 36, color: theme.sharp)),
       title: onBack == null
           ? titleText
           : Row(children: [
@@ -99,6 +105,7 @@ class NoticeDialog extends ConsumerWidget {
             ],
             Text(
               message,
+              textAlign: icon == null ? null : TextAlign.center,
               style: theme.sans(16, color: theme.textSecondary),
             ),
             const SizedBox(height: 20),
