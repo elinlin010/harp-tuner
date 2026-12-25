@@ -309,20 +309,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stringTapHint => 'play this string';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie will show the right strings to tune.';
-
-  @override
   String get instrumentQuestionOther => 'Another instrument';
 
   @override
-  String get leverSetupTitle => 'Set up your lever harp';
-
-  @override
-  String get leverSetupMsg => 'Match the string count and range to your harp.';
-
-  @override
-  String get leverSetupSaveBtn => 'Save settings';
+  String get instrumentQuestionSaveBtn => 'Save settings';
 
   @override
   String instrumentChangeSnack(String key) {

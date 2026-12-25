@@ -309,20 +309,10 @@ class AppLocalizationsSr extends AppLocalizations {
   String get stringTapHint => 'odsviraj ovu žicu';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie će vam prikazati prave žice za štimovanje.';
-
-  @override
   String get instrumentQuestionOther => 'Drugi instrument';
 
   @override
-  String get leverSetupTitle => 'Podesite harfu sa polugicama';
-
-  @override
-  String get leverSetupMsg => 'Uskladite broj žica i opseg sa svojom harfom.';
-
-  @override
-  String get leverSetupSaveBtn => 'Sačuvaj podešavanja';
+  String get instrumentQuestionSaveBtn => 'Sačuvaj podešavanja';
 
   @override
   String instrumentChangeSnack(String key) {

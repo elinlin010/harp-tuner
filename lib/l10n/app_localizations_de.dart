@@ -310,21 +310,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stringTapHint => 'diese Saite abspielen';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie zeigt dir dann die passenden Saiten zum Stimmen.';
-
-  @override
   String get instrumentQuestionOther => 'Anderes Instrument';
 
   @override
-  String get leverSetupTitle => 'Hakenharfe einrichten';
-
-  @override
-  String get leverSetupMsg =>
-      'Passe Saitenanzahl und Umfang an deine Harfe an.';
-
-  @override
-  String get leverSetupSaveBtn => 'Einstellungen speichern';
+  String get instrumentQuestionSaveBtn => 'Einstellungen speichern';
 
   @override
   String instrumentChangeSnack(String key) {

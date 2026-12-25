@@ -310,21 +310,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get stringTapHint => 'deze snaar afspelen';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie toont dan de juiste snaren om te stemmen.';
-
-  @override
   String get instrumentQuestionOther => 'Ander instrument';
 
   @override
-  String get leverSetupTitle => 'Stel je hendelharp in';
-
-  @override
-  String get leverSetupMsg =>
-      'Stel het aantal snaren en het bereik van je harp in.';
-
-  @override
-  String get leverSetupSaveBtn => 'Instellingen opslaan';
+  String get instrumentQuestionSaveBtn => 'Instellingen opslaan';
 
   @override
   String instrumentChangeSnack(String key) {

@@ -107,11 +107,8 @@
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
   "stringTapHint": "diese Saite abspielen",
-  "instrumentQuestionMsg": "Harpie zeigt dir dann die passenden Saiten zum Stimmen.",
   "instrumentQuestionOther": "Anderes Instrument",
-  "leverSetupTitle": "Hakenharfe einrichten",
-  "leverSetupMsg": "Passe Saitenanzahl und Umfang an deine Harfe an.",
-  "leverSetupSaveBtn": "Einstellungen speichern",
+  "instrumentQuestionSaveBtn": "Einstellungen speichern",
   "instrumentChangeSnack": "Änderbar mit der Taste {key} oder in den Einstellungen.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

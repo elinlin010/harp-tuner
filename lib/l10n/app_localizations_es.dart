@@ -310,21 +310,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stringTapHint => 'tocar esta cuerda';
 
   @override
-  String get instrumentQuestionMsg =>
-      'Harpie te mostrará las cuerdas que debes afinar.';
-
-  @override
   String get instrumentQuestionOther => 'Otro instrumento';
 
   @override
-  String get leverSetupTitle => 'Configura tu arpa de palancas';
-
-  @override
-  String get leverSetupMsg =>
-      'Ajusta el número de cuerdas y el registro de tu arpa.';
-
-  @override
-  String get leverSetupSaveBtn => 'Guardar ajustes';
+  String get instrumentQuestionSaveBtn => 'Guardar ajustes';
 
   @override
   String instrumentChangeSnack(String key) {

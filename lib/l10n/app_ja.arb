@@ -120,11 +120,8 @@
   "deviceScaleUnit": "セント",
   "deviceBrand": "HARPIE",
   "stringTapHint": "この弦を鳴らす",
-  "instrumentQuestionMsg": "選んだ楽器に合わせて弦を表示します。",
   "instrumentQuestionOther": "その他の楽器",
-  "leverSetupTitle": "レバーハープの設定",
-  "leverSetupMsg": "お使いのハープに合わせて、弦の数と音域を設定してください。",
-  "leverSetupSaveBtn": "設定を保存",
+  "instrumentQuestionSaveBtn": "設定を保存",
   "instrumentChangeSnack": "「{key}」キーか設定から、いつでも変更できます。",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

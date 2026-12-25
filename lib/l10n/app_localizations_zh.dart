@@ -300,19 +300,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stringTapHint => '播放这根弦';
 
   @override
-  String get instrumentQuestionMsg => 'Harpie 将根据所选乐器显示对应的琴弦。';
-
-  @override
   String get instrumentQuestionOther => '其他乐器';
 
   @override
-  String get leverSetupTitle => '设置拨键竖琴';
-
-  @override
-  String get leverSetupMsg => '根据你的竖琴调整弦数和音域。';
-
-  @override
-  String get leverSetupSaveBtn => '保存设置';
+  String get instrumentQuestionSaveBtn => '保存设置';
 
   @override
   String instrumentChangeSnack(String key) {
@@ -616,19 +607,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get stringTapHint => '播放這根弦';
 
   @override
-  String get instrumentQuestionMsg => 'Harpie 將依所選樂器顯示對應的琴弦。';
-
-  @override
   String get instrumentQuestionOther => '其他樂器';
 
   @override
-  String get leverSetupTitle => '設定撥鍵豎琴';
-
-  @override
-  String get leverSetupMsg => '依你的豎琴調整弦數與音域。';
-
-  @override
-  String get leverSetupSaveBtn => '儲存設定';
+  String get instrumentQuestionSaveBtn => '儲存設定';
 
   @override
   String instrumentChangeSnack(String key) {

@@ -120,11 +120,8 @@
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",
   "stringTapHint": "tocar esta cuerda",
-  "instrumentQuestionMsg": "Harpie te mostrará las cuerdas que debes afinar.",
   "instrumentQuestionOther": "Otro instrumento",
-  "leverSetupTitle": "Configura tu arpa de palancas",
-  "leverSetupMsg": "Ajusta el número de cuerdas y el registro de tu arpa.",
-  "leverSetupSaveBtn": "Guardar ajustes",
+  "instrumentQuestionSaveBtn": "Guardar ajustes",
   "instrumentChangeSnack": "Cámbialo cuando quieras con la tecla {key} o en Ajustes.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }
