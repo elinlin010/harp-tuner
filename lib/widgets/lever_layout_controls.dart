@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/harp_presets.dart';
 import '../l10n/app_localizations.dart';
-import '../models/harp_string_model.dart';
 import '../theme/app_theme.dart';
 import 'note_text.dart';
 
@@ -76,7 +75,6 @@ class _TrianglePainter extends CustomPainter {
   bool shouldRepaint(_TrianglePainter old) =>
       old.pointRight != pointRight || old.color != color;
 }
-
 
 // ── Lever string count slider ─────────────────────────────────────────────────
 
@@ -188,7 +186,7 @@ class LeverRangeRow extends StatelessWidget {
     final lowest = _LeverNoteStepper(
       key: const ValueKey('lever-lowest'),
       semanticLabel: l10n.settingsLeverLowestLabel,
-      string: pool[bottom],
+      index: bottom,
       onDown: bottom > 0 && canGrow ? () => onChanged(bottom - 1, top) : null,
       onUp: canShrink ? () => onChanged(bottom + 1, top) : null,
       theme: theme,
@@ -196,31 +194,32 @@ class LeverRangeRow extends StatelessWidget {
     final highest = _LeverNoteStepper(
       key: const ValueKey('lever-highest'),
       semanticLabel: l10n.settingsLeverHighestLabel,
-      string: pool[top],
+      index: top,
       onDown: canShrink ? () => onChanged(bottom, top - 1) : null,
       onUp: top < pool.length - 1 && canGrow
           ? () => onChanged(bottom, top + 1)
           : null,
       theme: theme,
     );
-    Widget label(String text, {int maxLines = 1}) => Expanded(
-          child: Text(
-            text,
-            style: theme.sans(16,
-                weight: FontWeight.w600, color: theme.textPrimary),
-            overflow: TextOverflow.ellipsis,
-            maxLines: maxLines,
-          ),
+    Text label(String text, {int maxLines = 1}) => Text(
+          text,
+          style: theme.sans(16,
+              weight: FontWeight.w600, color: theme.textPrimary),
+          overflow: TextOverflow.ellipsis,
+          maxLines: maxLines,
         );
+    // The stepper beside it says the same name to screen readers.
+    Widget stringLabel(String text) =>
+        Expanded(child: ExcludeSemantics(child: label(text, maxLines: 2)));
     if (stacked) {
       return Column(
         children: [
           Row(children: [
-            label(l10n.settingsLeverLowestLabel, maxLines: 2),
+            stringLabel(l10n.settingsLeverLowestLabel),
             lowest,
           ]),
           Row(children: [
-            label(l10n.settingsLeverHighestLabel, maxLines: 2),
+            stringLabel(l10n.settingsLeverHighestLabel),
             highest,
           ]),
         ],
@@ -228,7 +227,7 @@ class LeverRangeRow extends StatelessWidget {
     }
     return Row(
       children: [
-        label(l10n.settingsLeverRangeLabel),
+        Expanded(child: label(l10n.settingsLeverRangeLabel)),
         lowest,
         Text('–', style: theme.sans(16, color: theme.textSecondary)),
         highest,
@@ -239,7 +238,9 @@ class LeverRangeRow extends StatelessWidget {
 
 class _LeverNoteStepper extends StatelessWidget {
   final String semanticLabel;
-  final HarpStringModel string;
+
+  /// The string shown, as a [HarpPresets.leverPool] index.
+  final int index;
   final VoidCallback? onDown;
   final VoidCallback? onUp;
   final TunerThemeData theme;
@@ -247,7 +248,7 @@ class _LeverNoteStepper extends StatelessWidget {
   const _LeverNoteStepper({
     super.key,
     required this.semanticLabel,
-    required this.string,
+    required this.index,
     required this.onDown,
     required this.onUp,
     required this.theme,
@@ -255,25 +256,34 @@ class _LeverNoteStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        StepButton(pointRight: false, onTap: onDown, theme: theme),
-        SizedBox(
-          width: 44,
-          child: Semantics(
-            label: '$semanticLabel ${string.label}',
-            excludeSemantics: true,
+    final pool = HarpPresets.leverPool;
+    // One adjustable control to a screen reader, like the slider: the arrows
+    // alone would be two buttons with no name.
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: semanticLabel,
+      value: pool[index].label,
+      decreasedValue: onDown == null ? null : pool[index - 1].label,
+      increasedValue: onUp == null ? null : pool[index + 1].label,
+      onDecrease: onDown,
+      onIncrease: onUp,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StepButton(pointRight: false, onTap: onDown, theme: theme),
+          SizedBox(
+            width: 44,
             child: NoteText(
-              string.label,
+              pool[index].label,
               textAlign: TextAlign.center,
               style: theme.sans(16,
                   weight: FontWeight.w600, color: theme.inTune),
             ),
           ),
-        ),
-        StepButton(pointRight: true, onTap: onUp, theme: theme),
-      ],
+          StepButton(pointRight: true, onTap: onUp, theme: theme),
+        ],
+      ),
     );
   }
 }

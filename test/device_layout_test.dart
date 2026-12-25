@@ -953,6 +953,27 @@ void main() {
         expect((await prefs()).getInt('tuner_lever_top_index'), 38);
       });
 
+      testWidgets('screen readers adjust each end of the range by name',
+          (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openSetup(tester);
+        final lowest = find.semantics.byLabel('Lowest string');
+        expect(lowest.evaluate().single.value, '5G');
+        tester.semantics.increase(lowest);
+        await _settle(tester);
+        expect(lowest.evaluate().single.value, '5A♭');
+        expect(find.text('33 strings'), findsOneWidget);
+        // E♭7 is the top of the pool: down only.
+        final top = find.semantics
+            .byLabel('Highest string')
+            .evaluate()
+            .single
+            .getSemanticsData();
+        expect(top.hasAction(SemanticsAction.decrease), isTrue);
+        expect(top.hasAction(SemanticsAction.increase), isFalse);
+        semantics.dispose();
+      });
+
       testWidgets('"Use default" drops what was changed', (tester) async {
         final c = await openSetup(tester);
         await setSlider(tester, 22);

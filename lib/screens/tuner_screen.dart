@@ -141,13 +141,15 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           {'choice': lever == null ? 'default' : 'done'}));
     }
     if (answer != null) {
-      await tuner.setSelectedHarp(answer.harp);
+      // The strings first: setSelectedHarp marks the question answered, so
+      // the app closing in between can't lose them.
       if (lever != null) {
         final top = lever.topIndex;
         await (top == null
             ? tuner.setLeverStringCount(lever.count)
             : tuner.setLeverRange(top - lever.count + 1, top));
       }
+      await tuner.setSelectedHarp(answer.harp);
     } else {
       await tuner.closeInstrumentQuestion();
     }
