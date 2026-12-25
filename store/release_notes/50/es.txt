@@ -1,0 +1,2 @@
+Cuando Harpie no puede usar el micrófono, por una llamada, otra app o el permiso, ahora un mensaje claro te explica por qué y cómo solucionarlo.
+¿Es tu primera vez con Harpie? Al abrirla, ahora eliges tu instrumento con imágenes. Con el arpa de palancas puedes ajustar enseguida el número de cuerdas y el registro.

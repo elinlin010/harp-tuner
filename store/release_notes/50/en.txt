@@ -1,0 +1,2 @@
+When Harpie can't use the microphone, because of a call, another app or the permission, a clear message now tells you why and how to fix it.
+New to Harpie? You now pick your instrument from pictures the first time you open it, and lever harp players can set their number of strings and range right away.

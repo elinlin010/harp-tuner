@@ -2,6 +2,13 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.0.4+50] - 2026-12-25
+
+### Changed
+- When the microphone can't be used (a call or another app has it, its permission is off, or it couldn't start), one alert over the tuner says what happened and how to fix it, in both layouts. It replaces the card that squeezed the tuner.
+- New installs pick their instrument from pictures: Lever Harp, Pedal Harp or Another instrument. Lever Harp opens its string count and lowest / highest string in the same dialog, starting at 34 strings. One button, **Save settings**, saves it all, and nothing is picked beforehand. As before, updates never see it.
+- Usage stats: the layout and whether the install is new or an update are now set when the app opens, not only when tuning starts.
+
 ## [2.0.3+49] - 2026-12-22
 
 ### Fixed

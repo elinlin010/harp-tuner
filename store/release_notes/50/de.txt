@@ -1,0 +1,2 @@
+Wenn Harpie das Mikrofon nicht nutzen kann, etwa wegen eines Anrufs, einer anderen App oder der Berechtigung, sagt dir jetzt eine klare Meldung, woran es liegt und was hilft.
+Neu bei Harpie? Beim ersten Öffnen wählst du dein Instrument jetzt anhand von Bildern aus. Für die Hakenharfe kannst du gleich Saitenanzahl und Umfang einstellen.

@@ -1,0 +1,2 @@
+När Harpie inte kan använda mikrofonen, på grund av ett samtal, en annan app eller behörigheten, förklarar nu ett tydligt meddelande varför och vad du kan göra.
+Ny med Harpie? Första gången du öppnar appen väljer du nu ditt instrument bland bilder. För spakharpa kan du direkt ställa in antalet strängar och omfånget.

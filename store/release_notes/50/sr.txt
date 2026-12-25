@@ -1,0 +1,2 @@
+Kada Harpie ne može da koristi mikrofon zbog poziva, druge aplikacije ili dozvole, jasna poruka sada objašnjava zašto i šta da uradite.
+Prvi put koristite Harpie? Pri prvom otvaranju sada birate instrument pomoću slika. Za harfu sa polugicama odmah možete da podesite broj žica i opseg.
