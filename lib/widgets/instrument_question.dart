@@ -1,11 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/harp_presets.dart';
 import '../l10n/app_localizations.dart';
 import '../models/harp_type.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
-import 'harp_picture.dart';
+import 'instrument_picture.dart';
 import 'lever_layout_controls.dart';
 import 'notice_dialog.dart';
 import 'pick_tile.dart';
@@ -29,11 +32,12 @@ typedef LeverSetup = ({int count, int? topIndex});
 /// The answer, and for a lever harp (only) its strings.
 typedef InstrumentSetup = ({InstrumentAnswer answer, LeverSetup? lever});
 
-/// The one-time question a new install gets: which instrument to tune. The two
-/// harps are pictures to pick from; picking the lever harp opens its string
-/// count and range in the same dialog, starting at [lever]. Nothing is picked
-/// beforehand, so nobody saves an instrument they didn't choose. Null (Android
-/// back gesture) means no answer. Tapping outside doesn't close it.
+/// The one-time question a new install gets: which instrument to tune. The
+/// three answers are equal picture tiles, each with a circle that turns into a
+/// tick; picking the lever harp opens its string count and range in the same
+/// dialog, starting at [lever]. Nothing is picked beforehand, so nobody saves
+/// an instrument they didn't choose. Null (Android back gesture) means no
+/// answer. Tapping outside doesn't close it.
 Future<InstrumentSetup?> showInstrumentQuestion(
   BuildContext context, {
   required LeverSetup lever,
@@ -54,6 +58,10 @@ class _InstrumentQuestion extends ConsumerStatefulWidget {
 }
 
 class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
+  static const _contentWidth = 320.0;
+  static const _tileGap = 8.0;
+  static const _tilePadding = 3.0;
+
   InstrumentAnswer? _picked;
   late int _count = widget.lever.count;
   late int? _topIndex = widget.lever.topIndex;
@@ -82,6 +90,35 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
     _topIndex = top;
   });
 
+  /// The tiles' names at 14, or as much smaller as the longest word needs to
+  /// stay in one piece on a narrow phone or with large text ("Hakenharfe").
+  TextStyle _nameStyle(TunerThemeData theme, List<String> names) {
+    // The spacing is set so that what is measured here is what is drawn: the
+    // dialog's own text style would add some.
+    final style = theme
+        .sans(14, weight: FontWeight.w600, color: theme.textPrimary)
+        .copyWith(letterSpacing: 0);
+    // The dialog's insets and padding are 24 each; a tile also has its frame.
+    final content = min(
+      _contentWidth,
+      MediaQuery.sizeOf(context).width - 4 * 24,
+    );
+    final room = (content - 2 * _tileGap) / 3 - 2 * (_tilePadding + 2.5) - 0.5;
+    var longest = 0.0;
+    for (final word in names.expand((name) => name.split(' '))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      longest = max(longest, painter.width);
+      painter.dispose();
+    }
+    return longest <= room
+        ? style
+        : style.copyWith(fontSize: 14 * room / longest);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -89,82 +126,67 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
     final still = MediaQuery.disableAnimationsOf(context);
     final duration = still ? Duration.zero : const Duration(milliseconds: 200);
 
+    final nameStyle = _nameStyle(theme, [
+      l10n.harpTypeLeverHarp,
+      l10n.harpTypePedalHarp,
+      l10n.instrumentQuestionOther,
+    ]);
     Widget tile(InstrumentAnswer answer, String name) {
-      final harp = answer.harp;
       final selected = answer == _picked;
-      return Semantics(
-        button: true,
-        inMutuallyExclusiveGroup: true,
-        selected: selected,
-        label: name,
-        onTap: () => _pick(answer),
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+      return Expanded(
+        child: Semantics(
+          button: true,
+          inMutuallyExclusiveGroup: true,
+          selected: selected,
+          label: name,
           onTap: () => _pick(answer),
-          child: PickFrame(
-            selected: selected,
-            theme: theme,
-            animDuration: duration,
-            color: theme.surfaceHi,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            // The tick sits in the corner: beside the name it would push a
-            // long one onto another line.
-            child: Stack(
-              alignment: harp == null
-                  ? AlignmentDirectional.centerEnd
-                  : AlignmentDirectional.topEnd,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (harp != null) ...[
-                        HarpPicture(harp: harp, theme: theme, height: 112),
-                        const SizedBox(height: 10),
-                      ],
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (harp == null) ...[
-                            Icon(
-                              Icons.music_note_rounded,
-                              size: 20,
-                              color: theme.textSecondary,
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              name,
-                              textAlign: TextAlign.center,
-                              style: theme.sans(
-                                15,
-                                weight: FontWeight.w600,
-                                color: theme.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pick(answer),
+            child: PickFrame(
+              selected: selected,
+              theme: theme,
+              animDuration: duration,
+              color: theme.surfaceHi,
+              padding: const EdgeInsets.fromLTRB(
+                _tilePadding,
+                5,
+                _tilePadding,
+                8,
+              ),
+              child: Column(
+                children: [
+                  // Always there: an empty circle says it can be picked.
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 2),
+                      child: Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        size: 20,
+                        color: selected ? theme.inTune : theme.textSecondary,
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                if (selected)
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 20,
-                    color: theme.inTune,
+                  InstrumentPicture(
+                    harp: answer.harp,
+                    theme: theme,
+                    height: 92,
                   ),
-              ],
+                  const SizedBox(height: 8),
+                  Text(name, textAlign: TextAlign.center, style: nameStyle),
+                ],
+              ),
             ),
           ),
         ),
       );
     }
 
-    // Opens under the harps once the lever harp is picked.
+    // Opens under the tiles once the lever harp is picked.
     final leverSetup = _picked == InstrumentAnswer.lever
         ? Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -196,7 +218,7 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
 
     return NoticeDialog(
       title: l10n.selectYourInstrument,
-      contentWidth: 320,
+      contentWidth: _contentWidth,
       controls: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -204,13 +226,11 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: tile(InstrumentAnswer.lever, l10n.harpTypeLeverHarp),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: tile(InstrumentAnswer.pedal, l10n.harpTypePedalHarp),
-                ),
+                tile(InstrumentAnswer.lever, l10n.harpTypeLeverHarp),
+                const SizedBox(width: _tileGap),
+                tile(InstrumentAnswer.pedal, l10n.harpTypePedalHarp),
+                const SizedBox(width: _tileGap),
+                tile(InstrumentAnswer.other, l10n.instrumentQuestionOther),
               ],
             ),
           ),
@@ -223,8 +243,6 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
               alignment: Alignment.topCenter,
               child: leverSetup,
             ),
-          const SizedBox(height: 12),
-          tile(InstrumentAnswer.other, l10n.instrumentQuestionOther),
         ],
       ),
       primaryLabel: l10n.instrumentQuestionSaveBtn,

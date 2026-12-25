@@ -908,6 +908,7 @@ void main() {
       await tester.tap(find.text(save));
       await _settle(tester);
       expect(find.text(title), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNWidgets(3));
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       expect(sink.names, isNot(contains('instrument_question_answered')));
 
@@ -918,6 +919,7 @@ void main() {
         expect(tester.getSemantics(find.bySemanticsLabel(name)),
             isSemantics(isSelected: true, isButton: true));
         expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNWidgets(2));
       }
       expect(tester.getSemantics(find.bySemanticsLabel('Lever Harp')),
           isSemantics(isSelected: false));
@@ -1183,9 +1185,6 @@ void main() {
           await _settle(tester);
           expect(tester.takeException(), isNull);
           for (final label in [
-            l10n.harpTypeLeverHarp,
-            l10n.harpTypePedalHarp,
-            l10n.instrumentQuestionOther,
             l10n.settingsLeverStringCountLabel,
             l10n.settingsLeverLowestLabel,
             l10n.settingsLeverHighestLabel,
@@ -1193,6 +1192,24 @@ void main() {
             final text = tester.renderObject<RenderParagraph>(find.descendant(
                 of: find.text(label), matching: find.byType(RichText)));
             expect(text.didExceedMaxLines, isFalse, reason: label);
+          }
+          // No name on the three narrow tiles is broken inside a word.
+          for (final name in [
+            l10n.harpTypeLeverHarp,
+            l10n.harpTypePedalHarp,
+            l10n.instrumentQuestionOther,
+          ]) {
+            final text = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.text(name), matching: find.byType(RichText)));
+            for (final word in name.split(' ')) {
+              final painter = TextPainter(
+                text: TextSpan(text: word, style: text.text.style),
+                textScaler: text.textScaler,
+                textDirection: TextDirection.ltr,
+              )..layout();
+              expect(painter.width, lessThanOrEqualTo(text.constraints.maxWidth),
+                  reason: word);
+            }
           }
           await tester
               .ensureVisible(find.text(l10n.instrumentQuestionSaveBtn));

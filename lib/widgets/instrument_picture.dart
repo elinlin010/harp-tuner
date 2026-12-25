@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 import '../models/harp_type.dart';
 import '../theme/app_theme.dart';
 
-/// A small drawing of a lever or a pedal harp in the theme's own wood and
-/// string colours, for telling the two apart at a glance: levers under the
-/// neck and a bowed pillar, or a crowned column with pedals at its foot. It
-/// shows fewer strings than the real harp has. Decorative: no semantics.
-class HarpPicture extends StatelessWidget {
-  final HarpType harp;
+/// A small drawing of an instrument in the theme's own wood and string
+/// colours, for telling the choices apart at a glance: a lever harp (levers
+/// under the neck, a bowed pillar), a pedal harp (a crowned column with pedals
+/// at its foot), or, for no harp, a violin and a flute. It shows fewer strings
+/// than the real harp has. Decorative: no semantics.
+class InstrumentPicture extends StatelessWidget {
+  final HarpType? harp;
   final TunerThemeData theme;
   final double height;
 
-  const HarpPicture({
+  const InstrumentPicture({
     super.key,
     required this.harp,
     required this.theme,
@@ -22,21 +23,21 @@ class HarpPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: Size(height * _HarpPainter.width / _HarpPainter.height, height),
-      painter: _HarpPainter(harp, theme),
+      size: Size(height * _InstrumentPainter.width / _InstrumentPainter.height, height),
+      painter: _InstrumentPainter(harp, theme),
     ),
   );
 }
 
 /// Drawn on a 104 × 150 board, scaled to the widget.
-class _HarpPainter extends CustomPainter {
+class _InstrumentPainter extends CustomPainter {
   static const width = 104.0;
   static const height = 150.0;
 
-  final HarpType harp;
+  final HarpType? harp;
   final TunerThemeData theme;
 
-  const _HarpPainter(this.harp, this.theme);
+  const _InstrumentPainter(this.harp, this.theme);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -47,6 +48,8 @@ class _HarpPainter extends CustomPainter {
         _paintLever(canvas, _edge(k));
       case HarpType.pedalHarp:
         _paintPedal(canvas, _edge(k));
+      case null:
+        _paintOther(canvas, _edge(k));
     }
   }
 
@@ -271,7 +274,107 @@ class _HarpPainter extends CustomPainter {
     _block(canvas, edge, 10, 134, 63, 144, 3);
   }
 
+  void _paintOther(Canvas canvas, Paint edge) {
+    // The flute, behind the violin.
+    canvas
+      ..save()
+      ..translate(74, 82)
+      ..rotate(0.2);
+    void metal(RRect shape) {
+      canvas.drawRRect(shape, Paint()..color = _metal);
+      canvas.drawRRect(shape, edge);
+    }
+
+    metal(RRect.fromLTRBR(-3.5, -62, 3.5, 62, const Radius.circular(2)));
+    metal(RRect.fromLTRBR(-4.5, -30, 4.5, -26, const Radius.circular(1.5)));
+    for (final y in const [-8.0, 2.0, 12.0, 26.0, 36.0, 46.0]) {
+      canvas.drawCircle(Offset(0, y), 2.2, edge);
+    }
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, -46), width: 3.4, height: 5),
+        edge);
+    canvas.restore();
+
+    // The violin, leaning the other way.
+    canvas
+      ..save()
+      ..translate(44, 0)
+      ..translate(0, 100)
+      ..rotate(-0.14)
+      ..translate(0, -100);
+    final body = Path()
+      ..moveTo(0, 62)
+      ..cubicTo(14, 60, 23, 68, 20, 81)
+      ..quadraticBezierTo(19, 86, 21, 88)
+      ..cubicTo(13, 92, 13, 101, 22, 105)
+      ..quadraticBezierTo(21, 107, 23, 110)
+      ..cubicTo(31, 124, 22, 143, 0, 143)
+      ..cubicTo(-22, 143, -31, 124, -23, 110)
+      ..quadraticBezierTo(-21, 107, -22, 105)
+      ..cubicTo(-13, 101, -13, 92, -21, 88)
+      ..quadraticBezierTo(-19, 86, -20, 81)
+      ..cubicTo(-23, 68, -14, 60, 0, 62)
+      ..close();
+    _part(canvas, body, edge);
+    // f-holes.
+    for (final s in const [1.0, -1.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(8 * s, 93)
+          ..cubicTo(12 * s, 97, 7 * s, 104, 12 * s, 109),
+        edge,
+      );
+    }
+    // Pegs, scroll and neck, then the dark fingerboard and tailpiece.
+    for (final (y, s) in const [(19.0, 1.0), (24.0, -1.0), (29.0, 1.0)]) {
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(8.5 * s, y - 1),
+        Paint()
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round
+          ..color = edge.color,
+      );
+    }
+    _part(canvas, Path()..addOval(const Rect.fromLTRB(-5.5, 5, 5.5, 16)), edge);
+    _block(canvas, edge, -3.2, 14, 3.2, 66, 1);
+    final dark = Paint()..color = edge.color;
+    canvas.drawPath(
+      Path()
+        ..moveTo(-2.6, 34)
+        ..lineTo(2.6, 34)
+        ..lineTo(4, 88)
+        ..lineTo(-4, 88)
+        ..close(),
+      dark,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-4.5, 115)
+        ..lineTo(4.5, 115)
+        ..lineTo(2.4, 137)
+        ..lineTo(-2.4, 137)
+        ..close(),
+      dark,
+    );
+    for (final x in const [-2.4, -0.8, 0.8, 2.4]) {
+      canvas.drawLine(
+        Offset(x * 0.7, 34),
+        Offset(x * 1.4, 116),
+        Paint()
+          ..strokeWidth = 0.6
+          ..color = theme.surfaceHi,
+      );
+    }
+    canvas.drawLine(const Offset(-7, 104), const Offset(7, 104),
+        Paint()
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = edge.color);
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(_HarpPainter old) =>
+  bool shouldRepaint(_InstrumentPainter old) =>
       old.harp != harp || old.theme != theme;
 }
