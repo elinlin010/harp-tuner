@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/harp_type.dart';
 import '../theme/app_theme.dart';
 
-/// A small drawing of an instrument in the theme's own wood and string
-/// colours, for telling the choices apart at a glance: a lever harp (levers
-/// under the neck, a bowed pillar), a pedal harp (a crowned column with pedals
-/// at its foot), or, for no harp, a violin and a flute. It shows fewer strings
-/// than the real harp has. Decorative: no semantics.
+/// A small drawing of an instrument, for telling the choices apart at a
+/// glance: a lever harp (levers under the neck, a bowed pillar), a pedal harp
+/// (a crowned column with pedals at its foot), or, for no harp, a violin and a
+/// flute. In the theme's own wood (light maple on dark themes) and string
+/// colours. It shows fewer strings than the real harp has. Decorative: no
+/// semantics.
 class InstrumentPicture extends StatelessWidget {
   final HarpType? harp;
   final TunerThemeData theme;
@@ -56,27 +57,22 @@ class _InstrumentPainter extends CustomPainter {
     }
   }
 
-  // Outline: about 1.4 px on screen at any size.
-  Paint _edge(double k) {
-    final dark = theme.brightness == Brightness.dark;
-    return Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4 / k
-      ..strokeJoin = StrokeJoin.round
-      ..color = Color.lerp(
-        theme.neck.colors.last,
-        dark ? Colors.white : Colors.black,
-        dark ? 0.35 : 0.45,
-      )!;
-  }
+  // The wood. A dark theme's own neck is as dark as the card behind it, and
+  // needs a pale outline that turns the picture into a photo negative, so
+  // there the instruments are light maple.
+  TunerThemeData get _wood =>
+      theme.brightness == Brightness.dark ? TunerThemes.maple : theme;
 
-  Color get _metal => theme.isWood || theme.brightness == Brightness.light
-      ? WoodMaterials.goldRim
-      : theme.textSecondary;
+  // Outline: about 1.4 px on screen at any size.
+  Paint _edge(double k) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4 / k
+    ..strokeJoin = StrokeJoin.round
+    ..color = Color.lerp(_wood.neck.colors.last, Colors.black, 0.45)!;
 
   /// A wooden part: the neck rail's gradient with an outline.
   void _part(Canvas canvas, Path path, Paint edge) {
-    final colors = theme.neck.colors;
+    final colors = _wood.neck.colors;
     canvas.drawPath(
       path,
       Paint()
@@ -259,7 +255,7 @@ class _InstrumentPainter extends CustomPainter {
       (12.5, 126.0, 24.5, 130.0),
     ]) {
       final band = RRect.fromLTRBR(l, t, r, b, const Radius.circular(1.6));
-      canvas.drawRRect(band, Paint()..color = _metal);
+      canvas.drawRRect(band, Paint()..color = WoodMaterials.goldRim);
       canvas.drawRRect(band, edge);
     }
     // Pedals, coming out from under the pedestal.
@@ -271,7 +267,7 @@ class _InstrumentPainter extends CustomPainter {
         Paint()
           ..strokeWidth = 2.6
           ..strokeCap = StrokeCap.round
-          ..color = _metal,
+          ..color = WoodMaterials.goldRim,
       );
     }
     _block(canvas, edge, 10, 134, 63, 144, 3);
@@ -284,7 +280,7 @@ class _InstrumentPainter extends CustomPainter {
       ..translate(74, 82)
       ..rotate(0.2);
     void metal(RRect shape) {
-      canvas.drawRRect(shape, Paint()..color = _metal);
+      canvas.drawRRect(shape, Paint()..color = WoodMaterials.goldRim);
       canvas.drawRRect(shape, edge);
     }
 
@@ -367,7 +363,7 @@ class _InstrumentPainter extends CustomPainter {
         Offset(x * 1.4, 116),
         Paint()
           ..strokeWidth = 0.6
-          ..color = theme.surfaceHi,
+          ..color = _wood.surfaceHi,
       );
     }
     canvas.drawLine(
