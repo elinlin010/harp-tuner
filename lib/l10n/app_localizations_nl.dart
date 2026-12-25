@@ -317,7 +317,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get instrumentQuestionOther => 'Ander instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Toont de dichtstbijzijnde noot';
+  String get leverSetupTitle => 'Stel je hendelharp in';
+
+  @override
+  String get leverSetupMsg =>
+      'Stel het aantal snaren en het bereik van je harp in.';
+
+  @override
+  String get leverSetupSaveBtn => 'Instellingen opslaan';
 
   @override
   String instrumentChangeSnack(String key) {

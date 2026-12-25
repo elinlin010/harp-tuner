@@ -109,7 +109,9 @@
   "stringTapHint": "播放這根弦",
   "instrumentQuestionMsg": "Harpie 將依所選樂器顯示對應的琴弦。",
   "instrumentQuestionOther": "其他樂器",
-  "instrumentQuestionOtherHint": "顯示最接近的音",
+  "leverSetupTitle": "設定撥鍵豎琴",
+  "leverSetupMsg": "依你的豎琴調整弦數與音域。",
+  "leverSetupSaveBtn": "儲存設定",
   "instrumentChangeSnack": "可隨時按「{key}」鍵或前往設定更換樂器。",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

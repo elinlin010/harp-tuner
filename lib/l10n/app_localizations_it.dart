@@ -317,7 +317,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get instrumentQuestionOther => 'Altro strumento';
 
   @override
-  String get instrumentQuestionOtherHint => 'Mostra la nota più vicina';
+  String get leverSetupTitle => 'Configura la tua arpa celtica';
+
+  @override
+  String get leverSetupMsg =>
+      'Imposta il numero di corde e l\'ambito della tua arpa.';
+
+  @override
+  String get leverSetupSaveBtn => 'Salva impostazioni';
 
   @override
   String instrumentChangeSnack(String key) {

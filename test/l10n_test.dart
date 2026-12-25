@@ -31,7 +31,9 @@ void _allKeys(AppLocalizations l) {
   expect(l.selectYourInstrument, isNotEmpty);
   expect(l.instrumentQuestionMsg, isNotEmpty);
   expect(l.instrumentQuestionOther, isNotEmpty);
-  expect(l.instrumentQuestionOtherHint, isNotEmpty);
+  expect(l.leverSetupTitle, isNotEmpty);
+  expect(l.leverSetupMsg, isNotEmpty);
+  expect(l.leverSetupSaveBtn, isNotEmpty);
   // The note must name the key as the key itself is printed.
   expect(l.instrumentChangeSnack(l.settingsDisplayLabelInstrument),
       contains(l.settingsDisplayLabelInstrument));

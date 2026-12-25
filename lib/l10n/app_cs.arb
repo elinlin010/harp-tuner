@@ -95,7 +95,9 @@
   "stringTapHint": "zahrát tuto strunu",
   "instrumentQuestionMsg": "Harpie vám pak ukáže správné struny k ladění.",
   "instrumentQuestionOther": "Jiný nástroj",
-  "instrumentQuestionOtherHint": "Ukazuje nejbližší tón",
+  "leverSetupTitle": "Nastavte svou páčkovou harfu",
+  "leverSetupMsg": "Upravte počet strun a rozsah podle své harfy.",
+  "leverSetupSaveBtn": "Uložit nastavení",
   "instrumentChangeSnack": "Kdykoli ho změníte tlačítkem {key} nebo v Nastavení.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

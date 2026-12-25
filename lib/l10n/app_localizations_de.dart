@@ -317,7 +317,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get instrumentQuestionOther => 'Anderes Instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Zeigt den nächstgelegenen Ton';
+  String get leverSetupTitle => 'Hakenharfe einrichten';
+
+  @override
+  String get leverSetupMsg =>
+      'Passe Saitenanzahl und Umfang an deine Harfe an.';
+
+  @override
+  String get leverSetupSaveBtn => 'Einstellungen speichern';
 
   @override
   String instrumentChangeSnack(String key) {

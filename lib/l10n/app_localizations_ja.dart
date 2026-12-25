@@ -308,7 +308,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get instrumentQuestionOther => 'その他の楽器';
 
   @override
-  String get instrumentQuestionOtherHint => 'いちばん近い音を表示します';
+  String get leverSetupTitle => 'レバーハープの設定';
+
+  @override
+  String get leverSetupMsg => 'お使いのハープに合わせて、弦の数と音域を設定してください。';
+
+  @override
+  String get leverSetupSaveBtn => '設定を保存';
 
   @override
   String instrumentChangeSnack(String key) {

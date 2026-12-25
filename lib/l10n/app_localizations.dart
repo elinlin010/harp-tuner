@@ -693,11 +693,23 @@ abstract class AppLocalizations {
   /// **'Another instrument'**
   String get instrumentQuestionOther;
 
-  /// Small line under instrumentQuestionOther: with no harp selected the tuner shows the note nearest to what it hears.
+  /// Title of the second step of the instrument question, after harpTypeLeverHarp: the user sets how many strings their harp has and its lowest and highest string.
   ///
   /// In en, this message translates to:
-  /// **'Shows the nearest note'**
-  String get instrumentQuestionOtherHint;
+  /// **'Set up your lever harp'**
+  String get leverSetupTitle;
+
+  /// Body of that step, above a string count slider (settingsLeverStringCountLabel) and the lowest and highest string (settingsLeverLowestLabel, settingsLeverHighestLabel).
+  ///
+  /// In en, this message translates to:
+  /// **'Match the string count and range to your harp.'**
+  String get leverSetupMsg;
+
+  /// The only button of that step: save the string count and range as shown (34 strings until the user changes them).
+  ///
+  /// In en, this message translates to:
+  /// **'Save settings'**
+  String get leverSetupSaveBtn;
 
   /// Note at the bottom of the screen after the instrument question: where to change it later. {key} is the caption on the instrument key (settingsDisplayLabelInstrument), which glows meanwhile. Its button opens Settings (settingsTitle).
   ///

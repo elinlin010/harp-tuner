@@ -122,7 +122,9 @@
   "stringTapHint": "odsviraj ovu žicu",
   "instrumentQuestionMsg": "Harpie će vam prikazati prave žice za štimovanje.",
   "instrumentQuestionOther": "Drugi instrument",
-  "instrumentQuestionOtherHint": "Prikazuje najbliži ton",
+  "leverSetupTitle": "Podesite harfu sa polugicama",
+  "leverSetupMsg": "Uskladite broj žica i opseg sa svojom harfom.",
+  "leverSetupSaveBtn": "Sačuvaj podešavanja",
   "instrumentChangeSnack": "Promenite ga bilo kada tasterom {key} ili u Podešavanjima.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

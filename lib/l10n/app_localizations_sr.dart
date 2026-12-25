@@ -316,7 +316,13 @@ class AppLocalizationsSr extends AppLocalizations {
   String get instrumentQuestionOther => 'Drugi instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Prikazuje najbliži ton';
+  String get leverSetupTitle => 'Podesite harfu sa polugicama';
+
+  @override
+  String get leverSetupMsg => 'Uskladite broj žica i opseg sa svojom harfom.';
+
+  @override
+  String get leverSetupSaveBtn => 'Sačuvaj podešavanja';
 
   @override
   String instrumentChangeSnack(String key) {
