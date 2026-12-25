@@ -376,8 +376,7 @@ class TunerNotifier extends Notifier<TunerState> {
       return;
     }
 
-    // clearPitch also clears micError: a successful start (Start Tuning or
-    // the alert's Try Again) takes the mic alert down.
+    // clearPitch also clears micError.
     state = state.copyWith(
       isListening: true,
       permissionDenied: false,
@@ -408,6 +407,11 @@ class TunerNotifier extends Notifier<TunerState> {
       cancelOnError: false,
     );
   }
+
+  /// The user closed the mic alert: forget the problem, so the next failed
+  /// start is a new one.
+  void clearMicProblem() =>
+      state = state.copyWith(permissionDenied: false, clearMicError: true);
 
   void stopListening() {
     _micRestartTimer?.cancel();
@@ -446,10 +450,6 @@ class TunerNotifier extends Notifier<TunerState> {
     } else {
       startListening();
     }
-  }
-
-  void clearMicError() {
-    state = state.copyWith(clearMicError: true);
   }
 
   // ── Tone precomputation ────────────────────────────────────────────────────
