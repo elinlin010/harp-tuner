@@ -39,14 +39,19 @@
 //                        kind `switch` = layout_changed by layout picked × source
 //                        (offer | settings | switch_back); kind `offer` =
 //                        layout_offer_answered by choice (try | not_now | dismissed)
-//   data/themes.json     the last 28 days × platform × theme: which themes people use; replaced
-//                        by every --daily run that reaches yesterday, leaves out versions still
-//                        in testing. kind `opened` = users who opened the app with the theme
-//                        (event theme_in_use, once a day per user); kind `tuned` = users who tuned with it
-//                        (user property `theme`, set at every tuning start, app 1.5.3+);
-//                        kind `switch` = theme_changed by theme picked, theme left (`from`)
-//                        and `source` (picker | dark_mode). Someone who used two themes in
-//                        the 28 days counts once in each, so don't add users up across themes
+//   data/app_themes.json the last 28 days × platform × theme: which themes people use and pick;
+//                        replaced by every --daily run that reaches yesterday, leaves out versions
+//                        still in testing. Row: from, to, platform, kind, by, value, theme,
+//                        automated, users. kind `use` = active users whose app had the theme (user
+//                        property `theme`: set at app open from 2.0.2, at tuning start from 1.5.3);
+//                        `tuned` = users who tuned with it; `picked` / `left` = users who changed to
+//                        / away from it in the theme picker (theme_changed, every try counts);
+//                        `dark_switch` = users who got it from the dark-mode switch. by `all` for
+//                        every kind; `use` and `picked` also by `version`, `language` (device
+//                        language) and `country`, named in `value`. Someone with two themes counts
+//                        once in each, so don't add users up. `automated` = probably not a person:
+//                        see isAutomatedModel. Nobody chose Maple (new installs) or Linen (installs
+//                        from before the wood themes) just by having it: those are the defaults
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users; `testing` = the
 //                        version is newer than the newest v<version> tag, so not in the
@@ -1478,31 +1483,61 @@ if (DAILY) {
     }
   });
 
-  // Which themes people use, over the last 28 days (data/themes.json). Each query on its own, so
-  // one unregistered GA4 dimension doesn't hide the others; a kind that failed keeps its old rows.
+  // Android devices that open the app but never tune, in far larger numbers than Play sells copies:
+  // a "8 Pro" (OnePlus) and devices that report no model. Probably Google's automated checks of each
+  // Play upload (not proven, and a few people may be among the ones without a model).
+  const isAutomatedModel = (r) => PLATFORM[r.platform] === 'android' && ['8 Pro', '(not set)'].includes(
+    [r.mobileDeviceMarketingName, r.mobileDeviceModel].find((v) => v && v !== '(not set)') || '(not set)');
+
+  // Which themes people use, over the last 28 days (data/app_themes.json). Each query on its own, so
+  // one that fails doesn't hide the others; what failed keeps its old rows. Users can't be added up
+  // across themes or groups, so every breakdown is asked from GA4 separately.
   let themeRows = null;
-  const themeKindsOk = new Set();
+  const themeQueriesOk = new Set(); // `${kind}|${by}`
   if (TO === addDays(today, -1)) await step('themes', async (notes) => {
     const released = await releasedOnly(MODEL_FROM, notes);
-    const queries = [
-      ['opened', 'theme_in_use', ['customEvent:theme'], (r) => ({ theme: r['customEvent:theme'] })],
-      ['tuned', 'tuning_start', ['customUser:theme'], (r) => ({ theme: r['customUser:theme'] })],
-      ['switch', 'theme_changed', ['customEvent:theme', 'customEvent:from', 'customEvent:source'],
-        (r) => ({ theme: r['customEvent:theme'], from_theme: r['customEvent:from'], source: r['customEvent:source'] })],
-    ];
+    const changedBy = (source) => all(onlyEvents(['theme_changed']), { filter: { fieldName: 'customEvent:source', stringFilter: { value: source } } });
+    // The theme is a user property set on every app open (2.0.2+) and tuning start (1.5.3+), so any
+    // event shows it. `picked` and `left` are the two ends of a change made in the theme picker.
+    const kinds = {
+      use: { theme: 'customUser:theme', filter: null },
+      tuned: { theme: 'customUser:theme', filter: onlyEvents(['tuning_start']) },
+      picked: { theme: 'customEvent:theme', filter: changedBy('picker') },
+      left: { theme: 'customEvent:from', filter: changedBy('picker') },
+      dark_switch: { theme: 'customEvent:theme', filter: changedBy('dark_mode') },
+    };
+    const breakdowns = {
+      all: null,
+      version: { name: 'appVersion', value: (r) => r.appVersion },
+      language: { name: 'languageCode', value: (r) => String(r.languageCode || '').toLowerCase() },
+      country: { name: 'countryId', value: (r) => countryCode(r.countryId) },
+    };
+    const wanted = Object.keys(kinds).flatMap((kind) =>
+      (kind === 'use' || kind === 'picked' ? Object.keys(breakdowns) : ['all']).map((by) => [kind, by]));
     themeRows = [];
-    for (const [kind, event, dims, fields] of queries) {
+    for (const [kind, by] of wanted) {
+      const { theme, filter } = kinds[kind];
+      const group = breakdowns[by];
+      // Everyone who sent the event, not only those GA4 calls active at that moment.
+      const metric = filter ? 'totalUsers' : 'activeUsers';
       try {
         const res = await ga4({ dateRanges: [{ startDate: MODEL_FROM, endDate: TO }],
-          dimensions: [{ name: 'platform' }, ...dims.map((name) => ({ name }))],
-          metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
-          dimensionFilter: all(onlyEvents([event]), released), limit: 1000 });
+          dimensions: [{ name: 'platform' }, { name: theme }, { name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' },
+            ...(group ? [{ name: group.name }] : [])],
+          metrics: [{ name: metric }], dimensionFilter: all(filter, released), limit: 100000 });
+        // One row per theme and group; a user has one device, so users add up across models.
+        const rows = new Map();
         for (const r of res) {
-          if (!PLATFORM[r.platform]) continue;
-          themeRows.push({ from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, ...fields(r), events: r.eventCount, users: r.totalUsers });
+          // "(not set)": events from before the theme was known, or before GA4 kept it (Dec 22, 2026).
+          if (!PLATFORM[r.platform] || !r[theme] || r[theme] === '(not set)') continue;
+          const id = { from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, by, value: group ? group.value(r) || '(not set)' : 'all',
+            theme: r[theme], automated: isAutomatedModel(r) };
+          const key = JSON.stringify(id);
+          rows.set(key, { ...id, users: (rows.get(key)?.users || 0) + r[metric] });
         }
-        themeKindsOk.add(kind);
-      } catch (e) { notes.push(`Themes ${kind} needs ${dims.join(', ')} registered in GA4: ${String(e.message).slice(0, 300)}`); }
+        themeRows.push(...[...rows.values()].filter((r) => r.users));
+        themeQueriesOk.add(`${kind}|${by}`);
+      } catch (e) { notes.push(`Themes ${kind} by ${by}: ${String(e.message).slice(0, 300)}`); }
     }
   });
 
@@ -1530,9 +1565,10 @@ if (DAILY) {
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
 
-  if (themeRows && themeKindsOk.size) writeJson(path.join(DATA, 'themes.json'),
-    [...readJson(path.join(DATA, 'themes.json'), []).filter((r) => !themeKindsOk.has(r.kind)), ...themeRows]
-      .sort((a, b) => a.kind.localeCompare(b.kind) || a.platform.localeCompare(b.platform) || b.users - a.users));
+  if (themeRows && themeQueriesOk.size) writeJson(path.join(DATA, 'app_themes.json'),
+    [...readJson(path.join(DATA, 'app_themes.json'), []).filter((r) => r.by && !themeQueriesOk.has(`${r.kind}|${r.by}`)), ...themeRows]
+      .sort((a, b) => a.kind.localeCompare(b.kind) || a.by.localeCompare(b.by) || a.platform.localeCompare(b.platform)
+        || String(a.value).localeCompare(String(b.value)) || b.users - a.users || a.theme.localeCompare(b.theme)));
 
   const onlyDeviceFields = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['day', 'platform', 'device', ...DEVICE_FIELDS].includes(k)));
   writeJson(path.join(DATA, 'devices_daily.json'), [...oldDevices.filter((r) => !deviceRows.has(`${r.day}|${r.platform}|${r.device}`)).map(onlyDeviceFields), ...deviceRows.values()]
