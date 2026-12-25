@@ -324,12 +324,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ajusta el número de cuerdas y el registro de tu arpa.';
 
   @override
-  String get leverSetupDoneBtn => 'Listo';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Usar predeterminado ($count cuerdas)';
-  }
+  String get leverSetupSaveBtn => 'Guardar ajustes';
 
   @override
   String instrumentChangeSnack(String key) {

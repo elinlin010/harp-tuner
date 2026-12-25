@@ -312,12 +312,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leverSetupMsg => '根据你的竖琴调整弦数和音域。';
 
   @override
-  String get leverSetupDoneBtn => '完成';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return '使用默认（$count 弦）';
-  }
+  String get leverSetupSaveBtn => '保存设置';
 
   @override
   String instrumentChangeSnack(String key) {
@@ -633,12 +628,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get leverSetupMsg => '依你的豎琴調整弦數與音域。';
 
   @override
-  String get leverSetupDoneBtn => '完成';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return '使用預設（$count 弦）';
-  }
+  String get leverSetupSaveBtn => '儲存設定';
 
   @override
   String instrumentChangeSnack(String key) {

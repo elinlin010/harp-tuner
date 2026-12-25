@@ -325,12 +325,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Anpassa antalet strängar och omfånget till din harpa.';
 
   @override
-  String get leverSetupDoneBtn => 'Klar';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Använd standard ($count strängar)';
-  }
+  String get leverSetupSaveBtn => 'Spara inställningar';
 
   @override
   String instrumentChangeSnack(String key) {

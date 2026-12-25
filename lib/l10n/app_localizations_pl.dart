@@ -321,12 +321,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get leverSetupMsg => 'Dopasuj liczbę strun i zakres do swojej harfy.';
 
   @override
-  String get leverSetupDoneBtn => 'Gotowe';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Ustawienie domyślne (strun: $count)';
-  }
+  String get leverSetupSaveBtn => 'Zapisz ustawienia';
 
   @override
   String instrumentChangeSnack(String key) {

@@ -324,12 +324,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Passe Saitenanzahl und Umfang an deine Harfe an.';
 
   @override
-  String get leverSetupDoneBtn => 'Fertig';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Standard verwenden ($count Saiten)';
-  }
+  String get leverSetupSaveBtn => 'Einstellungen speichern';
 
   @override
   String instrumentChangeSnack(String key) {

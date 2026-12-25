@@ -322,12 +322,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get leverSetupMsg => 'Uskladite broj žica i opseg sa svojom harfom.';
 
   @override
-  String get leverSetupDoneBtn => 'Gotovo';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Podrazumevano (žica: $count)';
-  }
+  String get leverSetupSaveBtn => 'Sačuvaj podešavanja';
 
   @override
   String instrumentChangeSnack(String key) {

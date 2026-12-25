@@ -314,12 +314,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get leverSetupMsg => '사용 중인 하프에 맞게 현의 수와 음역을 조정하세요.';
 
   @override
-  String get leverSetupDoneBtn => '완료';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return '기본값 사용 ($count현)';
-  }
+  String get leverSetupSaveBtn => '설정 저장';
 
   @override
   String instrumentChangeSnack(String key) {

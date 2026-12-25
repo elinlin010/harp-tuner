@@ -124,9 +124,7 @@
   "instrumentQuestionOther": "Drugi instrument",
   "leverSetupTitle": "Podesite harfu sa polugicama",
   "leverSetupMsg": "Uskladite broj žica i opseg sa svojom harfom.",
-  "leverSetupDoneBtn": "Gotovo",
-  "leverSetupDefaultBtn": "Podrazumevano (žica: {count})",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Sačuvaj podešavanja",
   "instrumentChangeSnack": "Promenite ga bilo kada tasterom {key} ili u Podešavanjima.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

@@ -322,12 +322,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leverSetupMsg => 'Match the string count and range to your harp.';
 
   @override
-  String get leverSetupDoneBtn => 'Done';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Use default ($count strings)';
-  }
+  String get leverSetupSaveBtn => 'Save settings';
 
   @override
   String instrumentChangeSnack(String key) {

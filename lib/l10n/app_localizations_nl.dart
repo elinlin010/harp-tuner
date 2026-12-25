@@ -324,12 +324,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Stel het aantal snaren en het bereik van je harp in.';
 
   @override
-  String get leverSetupDoneBtn => 'Klaar';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Standaard gebruiken ($count snaren)';
-  }
+  String get leverSetupSaveBtn => 'Instellingen opslaan';
 
   @override
   String instrumentChangeSnack(String key) {

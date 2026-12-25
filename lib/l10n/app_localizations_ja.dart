@@ -314,12 +314,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get leverSetupMsg => 'お使いのハープに合わせて、弦の数と音域を設定してください。';
 
   @override
-  String get leverSetupDoneBtn => '完了';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return '標準設定を使う（$count弦）';
-  }
+  String get leverSetupSaveBtn => '設定を保存';
 
   @override
   String instrumentChangeSnack(String key) {

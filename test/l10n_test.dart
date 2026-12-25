@@ -33,8 +33,7 @@ void _allKeys(AppLocalizations l) {
   expect(l.instrumentQuestionOther, isNotEmpty);
   expect(l.leverSetupTitle, isNotEmpty);
   expect(l.leverSetupMsg, isNotEmpty);
-  expect(l.leverSetupDoneBtn, isNotEmpty);
-  expect(l.leverSetupDefaultBtn(34), contains('34'));
+  expect(l.leverSetupSaveBtn, isNotEmpty);
   // The note must name the key as the key itself is printed.
   expect(l.instrumentChangeSnack(l.settingsDisplayLabelInstrument),
       contains(l.settingsDisplayLabelInstrument));

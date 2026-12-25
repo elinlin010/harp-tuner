@@ -97,9 +97,7 @@
   "instrumentQuestionOther": "Annat instrument",
   "leverSetupTitle": "Ställ in din spakharpa",
   "leverSetupMsg": "Anpassa antalet strängar och omfånget till din harpa.",
-  "leverSetupDoneBtn": "Klar",
-  "leverSetupDefaultBtn": "Använd standard ({count} strängar)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Spara inställningar",
   "instrumentChangeSnack": "Byt när som helst med knappen {key} eller i Inställningar.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

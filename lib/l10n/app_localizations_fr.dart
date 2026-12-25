@@ -325,12 +325,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Indiquez le nombre de cordes et la tessiture de votre harpe.';
 
   @override
-  String get leverSetupDoneBtn => 'Terminé';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Réglage par défaut ($count cordes)';
-  }
+  String get leverSetupSaveBtn => 'Enregistrer les réglages';
 
   @override
   String instrumentChangeSnack(String key) {

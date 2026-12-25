@@ -124,9 +124,7 @@
   "instrumentQuestionOther": "Otro instrumento",
   "leverSetupTitle": "Configura tu arpa de palancas",
   "leverSetupMsg": "Ajusta el número de cuerdas y el registro de tu arpa.",
-  "leverSetupDoneBtn": "Listo",
-  "leverSetupDefaultBtn": "Usar predeterminado ({count} cuerdas)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Guardar ajustes",
   "instrumentChangeSnack": "Cámbialo cuando quieras con la tecla {key} o en Ajustes.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

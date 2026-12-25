@@ -111,9 +111,7 @@
   "instrumentQuestionOther": "其他樂器",
   "leverSetupTitle": "設定撥鍵豎琴",
   "leverSetupMsg": "依你的豎琴調整弦數與音域。",
-  "leverSetupDoneBtn": "完成",
-  "leverSetupDefaultBtn": "使用預設（{count} 弦）",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "儲存設定",
   "instrumentChangeSnack": "可隨時按「{key}」鍵或前往設定更換樂器。",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

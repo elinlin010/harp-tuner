@@ -135,10 +135,13 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     // choice: lever / pedal / other / dismissed (Android back gesture).
     unawaited(analytics.log('instrument_question_answered',
         {'choice': answer?.name ?? 'dismissed'}));
-    if (answer == InstrumentAnswer.lever && askLeverSetup) {
-      // choice: done (its string count is in lever_strings) / default.
+    if (lever != null) {
+      // choice: default (saved as it was) / changed (the string count is in
+      // lever_strings).
+      final isDefault = lever.count == HarpPresets.leverStringDefault &&
+          lever.topIndex == null;
       unawaited(analytics.log('lever_setup_answered',
-          {'choice': lever == null ? 'default' : 'done'}));
+          {'choice': isDefault ? 'default' : 'changed'}));
     }
     if (answer != null) {
       // The strings first: setSelectedHarp marks the question answered, so

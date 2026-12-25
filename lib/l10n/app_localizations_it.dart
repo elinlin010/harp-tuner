@@ -324,12 +324,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Imposta il numero di corde e l\'ambito della tua arpa.';
 
   @override
-  String get leverSetupDoneBtn => 'Fatto';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Usa predefinito ($count corde)';
-  }
+  String get leverSetupSaveBtn => 'Salva impostazioni';
 
   @override
   String instrumentChangeSnack(String key) {

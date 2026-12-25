@@ -321,12 +321,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get leverSetupMsg => 'Upravte počet strun a rozsah podle své harfy.';
 
   @override
-  String get leverSetupDoneBtn => 'Hotovo';
-
-  @override
-  String leverSetupDefaultBtn(int count) {
-    return 'Použít výchozí ($count strun)';
-  }
+  String get leverSetupSaveBtn => 'Uložit nastavení';
 
   @override
   String instrumentChangeSnack(String key) {

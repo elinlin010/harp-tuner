@@ -705,17 +705,11 @@ abstract class AppLocalizations {
   /// **'Match the string count and range to your harp.'**
   String get leverSetupMsg;
 
-  /// Main button of that step: use the string count and range as set.
+  /// The only button of that step: save the string count and range as shown (34 strings until the user changes them).
   ///
   /// In en, this message translates to:
-  /// **'Done'**
-  String get leverSetupDoneBtn;
-
-  /// Quiet button of that step: skip it and tune with the default lever harp. {count} is its number of strings, 34.
-  ///
-  /// In en, this message translates to:
-  /// **'Use default ({count} strings)'**
-  String leverSetupDefaultBtn(int count);
+  /// **'Save settings'**
+  String get leverSetupSaveBtn;
 
   /// Note at the bottom of the screen after the instrument question: where to change it later. {key} is the caption on the instrument key (settingsDisplayLabelInstrument), which glows meanwhile. Its button opens Settings (settingsTitle).
   ///

@@ -111,9 +111,7 @@
   "instrumentQuestionOther": "Altro strumento",
   "leverSetupTitle": "Configura la tua arpa celtica",
   "leverSetupMsg": "Imposta il numero di corde e l'ambito della tua arpa.",
-  "leverSetupDoneBtn": "Fatto",
-  "leverSetupDefaultBtn": "Usa predefinito ({count} corde)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Salva impostazioni",
   "instrumentChangeSnack": "Puoi cambiarlo quando vuoi con il tasto {key} o in Impostazioni.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

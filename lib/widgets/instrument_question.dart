@@ -24,14 +24,14 @@ enum InstrumentAnswer {
 /// (a [HarpPresets.leverPool] index; null = the count's default range).
 typedef LeverSetup = ({int count, int? topIndex});
 
-/// The answer, and for a lever harp what the user set up. A null [lever] means
-/// the default lever harp stays.
+/// The answer, and for a lever harp what the user set up. [lever] is null when
+/// that step was left out.
 typedef InstrumentSetup = ({InstrumentAnswer answer, LeverSetup? lever});
 
 /// The one-time question a new install gets: which instrument to tune. One
 /// tap answers it, except that a lever harp then gets a second step for its
-/// string count and range, which can be skipped ([askLeverSetup] false leaves
-/// it out). Null (Android back gesture) means no answer. Tapping outside
+/// string count and range, starting at the default ([askLeverSetup] false
+/// leaves it out). Null (Android back gesture) means no answer. Tapping outside
 /// doesn't close it.
 Future<InstrumentSetup?> showInstrumentQuestion(
   BuildContext context, {
@@ -135,12 +135,9 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
             ),
           ],
         ),
-        primaryLabel: l10n.leverSetupDoneBtn,
+        primaryLabel: l10n.leverSetupSaveBtn,
         onPrimary: () => _answer(InstrumentAnswer.lever,
             lever: (count: _count, topIndex: _topIndex)),
-        secondaryLabel:
-            l10n.leverSetupDefaultBtn(HarpPresets.leverStringDefault),
-        onSecondary: () => _answer(InstrumentAnswer.lever),
       ),
     );
   }

@@ -111,9 +111,7 @@
   "instrumentQuestionOther": "Autre instrument",
   "leverSetupTitle": "Réglez votre harpe celtique",
   "leverSetupMsg": "Indiquez le nombre de cordes et la tessiture de votre harpe.",
-  "leverSetupDoneBtn": "Terminé",
-  "leverSetupDefaultBtn": "Réglage par défaut ({count} cordes)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Enregistrer les réglages",
   "instrumentChangeSnack": "Modifiable avec la touche {key} ou dans Paramètres.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

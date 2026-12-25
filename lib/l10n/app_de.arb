@@ -111,9 +111,7 @@
   "instrumentQuestionOther": "Anderes Instrument",
   "leverSetupTitle": "Hakenharfe einrichten",
   "leverSetupMsg": "Passe Saitenanzahl und Umfang an deine Harfe an.",
-  "leverSetupDoneBtn": "Fertig",
-  "leverSetupDefaultBtn": "Standard verwenden ({count} Saiten)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Einstellungen speichern",
   "instrumentChangeSnack": "Änderbar mit der Taste {key} oder in den Einstellungen.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

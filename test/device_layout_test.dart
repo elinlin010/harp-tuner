@@ -816,7 +816,7 @@ void main() {
     const note = 'Change your instrument anytime with the HARP key '
         'or in Settings.';
     const leverTitle = 'Set up your lever harp';
-    const useDefault = 'Use default (34 strings)';
+    const save = 'Save settings';
 
     // The real notifier: the question comes from prefs and its answer is
     // saved there.
@@ -867,7 +867,7 @@ void main() {
         await tester.tap(find.text(label));
         await _settle(tester);
         if (harp == HarpType.leverHarp) {
-          await tester.tap(find.text(useDefault));
+          await tester.tap(find.text(save));
           await _settle(tester);
         }
         expect(find.text(title), findsNothing);
@@ -923,16 +923,16 @@ void main() {
         final c = await openSetup(tester);
         await setSlider(tester, 27);
         expect(find.text('27 strings'), findsOneWidget);
-        // Nothing is saved before Done.
+        // Nothing is saved before the button.
         expect(c.read(tunerProvider).leverStringCount, 34);
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.text(save));
         await _settle(tester);
         expect(c.read(tunerProvider).selectedHarp, HarpType.leverHarp);
         expect(c.read(tunerProvider).leverStringCount, 27);
         expect(c.read(tunerProvider).leverTopIndex, isNull);
         expect((await prefs()).getInt('tuner_lever_string_count'), 27);
         expect((await prefs()).containsKey('tuner_lever_top_index'), isFalse);
-        expect(sink.last('lever_setup_answered'), {'choice': 'done'});
+        expect(sink.last('lever_setup_answered'), {'choice': 'changed'});
         expect(find.text(note), findsOneWidget);
       });
 
@@ -946,7 +946,7 @@ void main() {
         expect(find.text('32 strings'), findsOneWidget);
         // The slider then keeps the picked top string, as in Settings.
         await setSlider(tester, 30);
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.text(save));
         await _settle(tester);
         expect(c.read(tunerProvider).leverStringCount, 30);
         expect(c.read(tunerProvider).leverTopIndex, 38);
@@ -974,14 +974,14 @@ void main() {
         semantics.dispose();
       });
 
-      testWidgets('"Use default" drops what was changed', (tester) async {
+      testWidgets('saved as it was, it is the default lever harp',
+          (tester) async {
         final c = await openSetup(tester);
-        await setSlider(tester, 22);
-        await tester.tap(find.text(useDefault));
+        await tester.tap(find.text(save));
         await _settle(tester);
         expect(c.read(tunerProvider).selectedHarp, HarpType.leverHarp);
         expect(c.read(tunerProvider).leverStringCount, 34);
-        expect((await prefs()).containsKey('tuner_lever_string_count'), isFalse);
+        expect(c.read(tunerProvider).leverTopIndex, isNull);
         expect(sink.last('lever_setup_answered'), {'choice': 'default'});
       });
 
@@ -1160,8 +1160,7 @@ void main() {
                 of: find.text(label), matching: find.byType(RichText)));
             expect(text.didExceedMaxLines, isFalse, reason: label);
           }
-          await tester
-              .ensureVisible(find.text(l10n.leverSetupDefaultBtn(34)));
+          await tester.ensureVisible(find.text(l10n.leverSetupSaveBtn));
           await tester.binding.handlePopRoute();
           await _settle(tester);
 

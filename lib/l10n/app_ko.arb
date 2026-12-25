@@ -124,9 +124,7 @@
   "instrumentQuestionOther": "다른 악기",
   "leverSetupTitle": "레버 하프 설정",
   "leverSetupMsg": "사용 중인 하프에 맞게 현의 수와 음역을 조정하세요.",
-  "leverSetupDoneBtn": "완료",
-  "leverSetupDefaultBtn": "기본값 사용 ({count}현)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "설정 저장",
   "instrumentChangeSnack": "‘{key}’ 키나 설정에서 언제든지 바꿀 수 있습니다.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

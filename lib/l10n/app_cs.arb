@@ -97,9 +97,7 @@
   "instrumentQuestionOther": "Jiný nástroj",
   "leverSetupTitle": "Nastavte svou páčkovou harfu",
   "leverSetupMsg": "Upravte počet strun a rozsah podle své harfy.",
-  "leverSetupDoneBtn": "Hotovo",
-  "leverSetupDefaultBtn": "Použít výchozí ({count} strun)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Uložit nastavení",
   "instrumentChangeSnack": "Kdykoli ho změníte tlačítkem {key} nebo v Nastavení.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

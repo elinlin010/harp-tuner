@@ -124,9 +124,7 @@
   "instrumentQuestionOther": "Ander instrument",
   "leverSetupTitle": "Stel je hendelharp in",
   "leverSetupMsg": "Stel het aantal snaren en het bereik van je harp in.",
-  "leverSetupDoneBtn": "Klaar",
-  "leverSetupDefaultBtn": "Standaard gebruiken ({count} snaren)",
-  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
+  "leverSetupSaveBtn": "Instellingen opslaan",
   "instrumentChangeSnack": "Altijd te wijzigen met de toets {key} of in Instellingen.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }
