@@ -1518,11 +1518,13 @@ if (DAILY) {
     for (const [kind, by] of wanted) {
       const { theme, filter } = kinds[kind];
       const group = breakdowns[by];
+      // Everyone who sent the event, not only those GA4 calls active at that moment.
+      const metric = filter ? 'totalUsers' : 'activeUsers';
       try {
         const res = await ga4({ dateRanges: [{ startDate: MODEL_FROM, endDate: TO }],
           dimensions: [{ name: 'platform' }, { name: theme }, { name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' },
             ...(group ? [{ name: group.name }] : [])],
-          metrics: [{ name: 'activeUsers' }], dimensionFilter: all(filter, released), limit: 100000 });
+          metrics: [{ name: metric }], dimensionFilter: all(filter, released), limit: 100000 });
         // One row per theme and group; a user has one device, so users add up across models.
         const rows = new Map();
         for (const r of res) {
@@ -1531,7 +1533,7 @@ if (DAILY) {
           const id = { from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], kind, by, value: group ? group.value(r) || '(not set)' : 'all',
             theme: r[theme], automated: isAutomatedModel(r) };
           const key = JSON.stringify(id);
-          rows.set(key, { ...id, users: (rows.get(key)?.users || 0) + r.activeUsers });
+          rows.set(key, { ...id, users: (rows.get(key)?.users || 0) + r[metric] });
         }
         themeRows.push(...[...rows.values()].filter((r) => r.users));
         themeQueriesOk.add(`${kind}|${by}`);
