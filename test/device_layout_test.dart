@@ -31,9 +31,14 @@ class _RecordingSink implements AnalyticsSink {
   final events = <(String, Map<String, Object>)>[];
   final props = <String, String?>{};
 
+  /// The user properties each event was last sent with.
+  final propsAt = <String, Map<String, String?>>{};
+
   @override
-  Future<void> logEvent(String name, Map<String, Object> params) async =>
-      events.add((name, params));
+  Future<void> logEvent(String name, Map<String, Object> params) async {
+    events.add((name, params));
+    propsAt[name] = {...props};
+  }
 
   @override
   Future<void> setUserProperty(String name, String? value) async =>
@@ -277,6 +282,18 @@ void main() {
       await _settle(tester);
       expect(sink.last('theme_in_use'), {'theme': 'walnut'});
       expect(sink.props['theme'], 'walnut');
+      expect(sink.names, isNot(contains('tuning_start')));
+    });
+
+    testWidgets('it carries the saved layout and the cohort', (tester) async {
+      await tester.pumpWidget(_screen(
+          theme: TunerThemes.maple,
+          prefs: {'ui_device_layout': true, 'install_cohort': 'upgrade'}));
+      await _settle(tester);
+      expect(sink.names, contains('theme_in_use'));
+      expect(sink.propsAt['theme_in_use'], containsPair('layout', 'device'));
+      expect(sink.propsAt['theme_in_use'],
+          containsPair('install_cohort', 'upgrade'));
       expect(sink.names, isNot(contains('tuning_start')));
     });
 

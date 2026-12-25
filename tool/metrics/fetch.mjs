@@ -48,10 +48,12 @@
 //                        / away from it in the theme picker (theme_changed, every try counts);
 //                        `dark_switch` = users who got it from the dark-mode switch. by `all` for
 //                        every kind; `use` and `picked` also by `version`, `language` (device
-//                        language) and `country`, named in `value`. Someone with two themes counts
-//                        once in each, so don't add users up. `automated` = probably not a person:
-//                        see isAutomatedModel. Nobody chose Maple (new installs) or Linen (installs
-//                        from before the wood themes) just by having it: those are the defaults
+//                        language), `country` and `layout` (classic | device; up to 2.0.3 it is
+//                        "(not set)" until the user has tuned or switched layout), named in
+//                        `value`. Someone with two themes counts once in each, so don't add users
+//                        up. `automated` = probably not a person: see isAutomatedModel. Nobody
+//                        chose Maple (new installs) or Linen (installs from before the wood
+//                        themes) just by having it: those are the defaults
 //   data/retention.json  cohort week × platform × weeks later
 //   data/versions.json   week × platform × app version: active users; `testing` = the
 //                        version is newer than the newest v<version> tag, so not in the
@@ -1511,6 +1513,7 @@ if (DAILY) {
       version: { name: 'appVersion', value: (r) => r.appVersion },
       language: { name: 'languageCode', value: (r) => String(r.languageCode || '').toLowerCase() },
       country: { name: 'countryId', value: (r) => countryCode(r.countryId) },
+      layout: { name: 'customUser:layout', value: (r) => r['customUser:layout'] },
     };
     const wanted = Object.keys(kinds).flatMap((kind) =>
       (kind === 'use' || kind === 'picked' ? Object.keys(breakdowns) : ['all']).map((by) => [kind, by]));
