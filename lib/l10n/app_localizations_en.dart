@@ -316,7 +316,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get instrumentQuestionOther => 'Another instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Shows the nearest note';
+  String get leverSetupTitle => 'Set up your lever harp';
+
+  @override
+  String get leverSetupMsg => 'Match the string count and range to your harp.';
+
+  @override
+  String get leverSetupDoneBtn => 'Done';
+
+  @override
+  String leverSetupDefaultBtn(int count) {
+    return 'Use default ($count strings)';
+  }
 
   @override
   String instrumentChangeSnack(String key) {

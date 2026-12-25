@@ -109,7 +109,11 @@
   "stringTapHint": "diese Saite abspielen",
   "instrumentQuestionMsg": "Harpie zeigt dir dann die passenden Saiten zum Stimmen.",
   "instrumentQuestionOther": "Anderes Instrument",
-  "instrumentQuestionOtherHint": "Zeigt den nächstgelegenen Ton",
+  "leverSetupTitle": "Hakenharfe einrichten",
+  "leverSetupMsg": "Passe Saitenanzahl und Umfang an deine Harfe an.",
+  "leverSetupDoneBtn": "Fertig",
+  "leverSetupDefaultBtn": "Standard verwenden ({count} Saiten)",
+  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
   "instrumentChangeSnack": "Änderbar mit der Taste {key} oder in den Einstellungen.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

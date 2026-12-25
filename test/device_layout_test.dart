@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,6 +16,7 @@ import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/device_finish.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/widgets/device_tuner.dart';
+import 'package:harp_tuner/widgets/lever_layout_controls.dart';
 import 'package:harp_tuner/widgets/note_text.dart';
 import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
@@ -813,6 +815,8 @@ void main() {
     const title = 'Select your instrument';
     const note = 'Change your instrument anytime with the HARP key '
         'or in Settings.';
+    const leverTitle = 'Set up your lever harp';
+    const useDefault = 'Use default (34 strings)';
 
     // The real notifier: the question comes from prefs and its answer is
     // saved there.
@@ -862,7 +866,12 @@ void main() {
 
         await tester.tap(find.text(label));
         await _settle(tester);
+        if (harp == HarpType.leverHarp) {
+          await tester.tap(find.text(useDefault));
+          await _settle(tester);
+        }
         expect(find.text(title), findsNothing);
+        expect(find.text(leverTitle), findsNothing);
         expect(c.read(tunerProvider).selectedHarp, harp);
         expect((await prefs()).getString('tuner_harp_type'), saved);
         expect((await prefs()).containsKey(kInstrumentQuestionDueKey), isFalse);
@@ -887,6 +896,106 @@ void main() {
           of: find.byType(SnackBar), matching: find.text('Settings')));
       await _settle(tester);
       expect(find.text('Instrument').hitTestable(), findsOneWidget);
+    });
+
+    group('lever harp setup', () {
+      Future<ProviderContainer> openSetup(WidgetTester tester) async {
+        final c = await launch(tester);
+        await tester.tap(find.text('Lever Harp'));
+        await _settle(tester);
+        expect(find.text(leverTitle), findsOneWidget);
+        expect(find.text('34 strings'), findsOneWidget);
+        return c;
+      }
+
+      Finder step(String which, int button) => find
+          .descendant(
+              of: find.byKey(ValueKey('lever-$which')),
+              matching: find.byType(StepButton))
+          .at(button);
+
+      Future<void> setSlider(WidgetTester tester, int count) async {
+        tester.widget<Slider>(find.byType(Slider)).onChanged!(count.toDouble());
+        await _settle(tester);
+      }
+
+      testWidgets('the slider sets the string count', (tester) async {
+        final c = await openSetup(tester);
+        await setSlider(tester, 27);
+        expect(find.text('27 strings'), findsOneWidget);
+        // Nothing is saved before Done.
+        expect(c.read(tunerProvider).leverStringCount, 34);
+        await tester.tap(find.text('Done'));
+        await _settle(tester);
+        expect(c.read(tunerProvider).selectedHarp, HarpType.leverHarp);
+        expect(c.read(tunerProvider).leverStringCount, 27);
+        expect(c.read(tunerProvider).leverTopIndex, isNull);
+        expect((await prefs()).getInt('tuner_lever_string_count'), 27);
+        expect((await prefs()).containsKey('tuner_lever_top_index'), isFalse);
+        expect(sink.last('lever_setup_answered'), {'choice': 'done'});
+        expect(find.text(note), findsOneWidget);
+      });
+
+      testWidgets('the arrows set the range, and the count follows',
+          (tester) async {
+        final c = await openSetup(tester);
+        await tester.tap(step('highest', 0)); // E♭7 down to D7
+        await _settle(tester);
+        await tester.tap(step('lowest', 1)); // G2 up to A♭2
+        await _settle(tester);
+        expect(find.text('32 strings'), findsOneWidget);
+        // The slider then keeps the picked top string, as in Settings.
+        await setSlider(tester, 30);
+        await tester.tap(find.text('Done'));
+        await _settle(tester);
+        expect(c.read(tunerProvider).leverStringCount, 30);
+        expect(c.read(tunerProvider).leverTopIndex, 38);
+        expect((await prefs()).getInt('tuner_lever_top_index'), 38);
+      });
+
+      testWidgets('"Use default" drops what was changed', (tester) async {
+        final c = await openSetup(tester);
+        await setSlider(tester, 22);
+        await tester.tap(find.text(useDefault));
+        await _settle(tester);
+        expect(c.read(tunerProvider).selectedHarp, HarpType.leverHarp);
+        expect(c.read(tunerProvider).leverStringCount, 34);
+        expect((await prefs()).containsKey('tuner_lever_string_count'), isFalse);
+        expect(sink.last('lever_setup_answered'), {'choice': 'default'});
+      });
+
+      for (final gesture in [true, false]) {
+        testWidgets(
+            '${gesture ? 'back gesture' : 'back arrow'} returns to the '
+            'instruments', (tester) async {
+          final c = await openSetup(tester);
+          if (gesture) {
+            await tester.binding.handlePopRoute();
+          } else {
+            await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+          }
+          await _settle(tester);
+          expect(find.text(title), findsOneWidget);
+          await tester.tap(find.text('Pedal Harp'));
+          await _settle(tester);
+          expect(c.read(tunerProvider).selectedHarp, HarpType.pedalHarp);
+          expect(sink.names, isNot(contains('lever_setup_answered')));
+        });
+      }
+
+      testWidgets('left out when Settings already set the strings',
+          (tester) async {
+        final c = await launch(tester, prefs: {
+          kInstrumentQuestionDueKey: true,
+          'tuner_usage_stats_notice_seen': true,
+          'tuner_lever_string_count': 26,
+        });
+        await tester.tap(find.text('Lever Harp'));
+        await _settle(tester);
+        expect(find.text(leverTitle), findsNothing);
+        expect(c.read(tunerProvider).leverStringCount, 26);
+        expect(sink.names, isNot(contains('lever_setup_answered')));
+      });
     });
 
     testWidgets('back gesture keeps the lever harp and does not ask again',
@@ -1015,6 +1124,26 @@ void main() {
           final l10n =
               AppLocalizations.of(tester.element(find.byType(TunerScreen)))!;
           expect(find.text(l10n.selectYourInstrument), findsOneWidget);
+
+          // The lever harp's step fits too, every label in full.
+          await tester.ensureVisible(find.text(l10n.harpTypeLeverHarp));
+          await tester.tap(find.text(l10n.harpTypeLeverHarp));
+          await _settle(tester);
+          expect(tester.takeException(), isNull);
+          for (final label in [
+            l10n.settingsLeverStringCountLabel,
+            l10n.settingsLeverLowestLabel,
+            l10n.settingsLeverHighestLabel,
+          ]) {
+            final text = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.text(label), matching: find.byType(RichText)));
+            expect(text.didExceedMaxLines, isFalse, reason: label);
+          }
+          await tester
+              .ensureVisible(find.text(l10n.leverSetupDefaultBtn(34)));
+          await tester.binding.handlePopRoute();
+          await _settle(tester);
+
           await tester.ensureVisible(find.text(l10n.harpTypePedalHarp));
           await tester.tap(find.text(l10n.harpTypePedalHarp));
           await _settle(tester);

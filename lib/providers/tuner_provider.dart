@@ -73,7 +73,7 @@ class TunerState {
     this.preferFlats = false,
     this.showScientificOctave = false,
     this.a4Hz = 440,
-    this.leverStringCount = 34,
+    this.leverStringCount = HarpPresets.leverStringDefault,
     this.leverTopIndex,
     this.selectedHarp,
     this.tunerMode = TunerMode.auto,

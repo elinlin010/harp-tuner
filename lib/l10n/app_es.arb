@@ -122,7 +122,11 @@
   "stringTapHint": "tocar esta cuerda",
   "instrumentQuestionMsg": "Harpie te mostrará las cuerdas que debes afinar.",
   "instrumentQuestionOther": "Otro instrumento",
-  "instrumentQuestionOtherHint": "Muestra la nota más cercana",
+  "leverSetupTitle": "Configura tu arpa de palancas",
+  "leverSetupMsg": "Ajusta el número de cuerdas y el registro de tu arpa.",
+  "leverSetupDoneBtn": "Listo",
+  "leverSetupDefaultBtn": "Usar predeterminado ({count} cuerdas)",
+  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
   "instrumentChangeSnack": "Cámbialo cuando quieras con la tecla {key} o en Ajustes.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

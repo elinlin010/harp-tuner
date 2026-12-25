@@ -308,7 +308,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get instrumentQuestionOther => '다른 악기';
 
   @override
-  String get instrumentQuestionOtherHint => '가장 가까운 음을 표시합니다';
+  String get leverSetupTitle => '레버 하프 설정';
+
+  @override
+  String get leverSetupMsg => '사용 중인 하프에 맞게 현의 수와 음역을 조정하세요.';
+
+  @override
+  String get leverSetupDoneBtn => '완료';
+
+  @override
+  String leverSetupDefaultBtn(int count) {
+    return '기본값 사용 ($count현)';
+  }
 
   @override
   String instrumentChangeSnack(String key) {

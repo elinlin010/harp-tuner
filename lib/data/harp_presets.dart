@@ -33,6 +33,7 @@ class HarpPresets {
 
   static const leverStringMin = 19;
   static const leverStringMax = 40;
+  static const leverStringDefault = 34;
 
   /// Every string a lever harp layout can use: 40 strings, A♭1–E♭7, tuned to
   /// E♭ major (levers disengaged). A layout is a contiguous window of it.

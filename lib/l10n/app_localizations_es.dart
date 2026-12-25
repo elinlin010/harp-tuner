@@ -317,7 +317,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get instrumentQuestionOther => 'Otro instrumento';
 
   @override
-  String get instrumentQuestionOtherHint => 'Muestra la nota más cercana';
+  String get leverSetupTitle => 'Configura tu arpa de palancas';
+
+  @override
+  String get leverSetupMsg =>
+      'Ajusta el número de cuerdas y el registro de tu arpa.';
+
+  @override
+  String get leverSetupDoneBtn => 'Listo';
+
+  @override
+  String leverSetupDefaultBtn(int count) {
+    return 'Usar predeterminado ($count cuerdas)';
+  }
 
   @override
   String instrumentChangeSnack(String key) {

@@ -122,7 +122,11 @@
   "stringTapHint": "zagraj tę strunę",
   "instrumentQuestionMsg": "Harpie pokaże właściwe struny do strojenia.",
   "instrumentQuestionOther": "Inny instrument",
-  "instrumentQuestionOtherHint": "Pokazuje najbliższy dźwięk",
+  "leverSetupTitle": "Ustaw swoją harfę haczykową",
+  "leverSetupMsg": "Dopasuj liczbę strun i zakres do swojej harfy.",
+  "leverSetupDoneBtn": "Gotowe",
+  "leverSetupDefaultBtn": "Ustawienie domyślne (strun: {count})",
+  "@leverSetupDefaultBtn": {"placeholders": {"count": {"type": "int"}}},
   "instrumentChangeSnack": "Zmienisz go w każdej chwili przyciskiem {key} lub w Ustawieniach.",
   "@instrumentChangeSnack": {"placeholders": {"key": {"type": "String"}}}
 }

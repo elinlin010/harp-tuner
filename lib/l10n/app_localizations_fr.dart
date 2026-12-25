@@ -318,7 +318,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get instrumentQuestionOther => 'Autre instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Affiche la note la plus proche';
+  String get leverSetupTitle => 'Réglez votre harpe celtique';
+
+  @override
+  String get leverSetupMsg =>
+      'Indiquez le nombre de cordes et la tessiture de votre harpe.';
+
+  @override
+  String get leverSetupDoneBtn => 'Terminé';
+
+  @override
+  String leverSetupDefaultBtn(int count) {
+    return 'Réglage par défaut ($count cordes)';
+  }
 
   @override
   String instrumentChangeSnack(String key) {

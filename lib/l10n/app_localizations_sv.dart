@@ -318,7 +318,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get instrumentQuestionOther => 'Annat instrument';
 
   @override
-  String get instrumentQuestionOtherHint => 'Visar närmaste ton';
+  String get leverSetupTitle => 'Ställ in din spakharpa';
+
+  @override
+  String get leverSetupMsg =>
+      'Anpassa antalet strängar och omfånget till din harpa.';
+
+  @override
+  String get leverSetupDoneBtn => 'Klar';
+
+  @override
+  String leverSetupDefaultBtn(int count) {
+    return 'Använd standard ($count strängar)';
+  }
 
   @override
   String instrumentChangeSnack(String key) {
