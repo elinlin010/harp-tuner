@@ -73,7 +73,9 @@
 //                        rate can be read without the few phones that retry again and again, and one
 //                        phone can be compared before and after an update. A `phone` is a number
 //                        given to each device model + country + day of first use (GA4 has no user
-//                        id), numbered afresh every run. Replaced like tuning_versions.json
+//                        id), numbered afresh every run. `tester` = the phone tuned on a build that
+//                        never reached the stores (TestFlight, Play internal testing). Replaced
+//                        like tuning_versions.json
 //   data/crashes_daily.json  day × platform: Crashlytics crash-free users and sessions, crashes,
 //                        non-fatal errors and ANRs (written by --daily; Crashlytics keeps 90 days)
 //   data/crash_versions_daily.json  day × platform × app version: Crashlytics crashes, crashed
@@ -179,6 +181,8 @@ const NEWEST_RELEASE = (() => {
 // Marks app versions that aren't in the stores yet, so the dashboard doesn't read their users as customers.
 const markTesting = (rows) => (NEWEST_RELEASE ? rows.map((r) => ({ ...r,
   testing: isStoreVersion(r.version) && versionCmp(String(r.version), NEWEST_RELEASE) > 0 })) : rows);
+// Went to TestFlight and Play's internal testing, then shipped as 2.0.0. A tag can't tell.
+const TESTING_ONLY = ['1.6.0'];
 const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 // Device type from a store's or Firebase's device name: App Store "iPhone" / "iPad" / "Desktop"
 // (Mac), Firebase deviceCategory "mobile" / "tablet" / "desktop", Crashlytics form factor.
@@ -1568,7 +1572,9 @@ if (DAILY) {
         if (!phones.has(who)) phones.set(who, phones.size + 1);
         tally(found, { from: TUNING_FROM, to: TO, platform: PLATFORM[r.platform], phone: phones.get(who), version: r.appVersion, harp: r['customEvent:harp'] || '(not set)' }, r);
       }
-      tuningPhoneRows = [...found.values()];
+      const rows = markTesting([...found.values()]);
+      const testers = new Set(rows.filter((r) => r.testing || TESTING_ONLY.includes(r.version)).map((r) => r.phone));
+      tuningPhoneRows = rows.map((r) => ({ ...r, tester: testers.has(r.phone) }));
     } catch (e) { notes.push(`Tuning by phone: ${String(e.message).slice(0, 200)}`); }
   });
 
@@ -1665,7 +1671,7 @@ if (DAILY) {
     markTesting([...readJson(path.join(DATA, 'tuning_versions.json'), []).filter((r) => !tuningVersionsOk.has(r.by)), ...tuningVersionRows])
       .sort((a, b) => a.by.localeCompare(b.by) || a.platform.localeCompare(b.platform) || a.version.localeCompare(b.version, 'en', { numeric: true })
         || String(a.value).localeCompare(String(b.value))));
-  if (tuningPhoneRows) writeJson(path.join(DATA, 'tuning_phones.json'), markTesting(tuningPhoneRows)
+  if (tuningPhoneRows) writeJson(path.join(DATA, 'tuning_phones.json'), tuningPhoneRows
     .sort((a, b) => a.phone - b.phone || a.version.localeCompare(b.version, 'en', { numeric: true }) || a.harp.localeCompare(b.harp)));
 
   if (themeRows && themeQueriesOk.size) writeJson(path.join(DATA, 'app_themes.json'),
