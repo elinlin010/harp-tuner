@@ -416,7 +416,7 @@ class TunerNotifier extends Notifier<TunerState> {
   void stopListening() {
     _micRestartTimer?.cancel();
     _micRestartTimer = null;
-    // On iOS, the restart timer's target is _tonePlayer.stop(); cancel the
+    // On iOS, the restart timer fades the tone out; cancelling the
     // timer above means the tone must be stopped explicitly here too.
     if (Platform.isIOS) _tonePlayer.stop();
     _pitchSub?.cancel();
@@ -549,17 +549,20 @@ class TunerNotifier extends Notifier<TunerState> {
       // Keep the mic running. Suppress BEFORE play starts so YIN
       // ignores the reference tone during and immediately after playback.
       //
-      // The synthesised tone is 2 s long. For bass notes (F♭3 and below) the
-      // slow-decay envelope is still ~12% amplitude at 1.5 s — loud enough for
-      // YIN to lock onto the tone itself. We stop the tone at 1.1 s (user has
-      // heard enough to identify the pitch) and let the remaining 0.4 s of
-      // suppression clear room acoustics before detection resumes.
+      // The synthesised tone is 2 s long, and bass strings still ring at
+      // 1.5 s — loud enough for YIN to lock onto the tone itself. While
+      // listening we fade the tone out at 1.1 s (user has heard enough to
+      // identify the pitch) and let the remaining 0.4 s of suppression clear
+      // room acoustics before detection resumes. With the mic off nothing
+      // listens, so the string rings out in full.
       _suppressUntil = DateTime.now().add(const Duration(milliseconds: 1500));
-      _micRestartTimer = Timer(const Duration(milliseconds: 1100), () {
-        _micRestartTimer = null;
-        if (_disposed) return;
-        _tonePlayer.stop();
-      });
+      if (state.isListening) {
+        _micRestartTimer = Timer(const Duration(milliseconds: 1100), () {
+          _micRestartTimer = null;
+          if (_disposed) return;
+          _tonePlayer.fadeOutAndStop();
+        });
+      }
     } else {
       // Android: AudioRecord + MediaPlayer active simultaneously reroutes
       // speaker output to the earpiece. Pause the mic BEFORE play starts to
@@ -597,7 +600,7 @@ class TunerNotifier extends Notifier<TunerState> {
         _micRestartTimer = null;
         if (_disposed || !state.isListening || _pitchSub != null) return;
         try {
-          await _tonePlayer.stop();
+          await _tonePlayer.fadeOutAndStop();
         } catch (e) {
           debugPrint('TunerNotifier: failed to stop tone in restart timer: $e');
         }
