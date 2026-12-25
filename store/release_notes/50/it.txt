@@ -1,0 +1,2 @@
+Quando Harpie non può usare il microfono, per una chiamata, un'altra app o l'autorizzazione, ora un messaggio chiaro ti spiega perché e come risolvere.
+Prima volta con Harpie? Alla prima apertura ora scegli lo strumento dalle immagini. Per l'arpa celtica puoi impostare subito il numero di corde e l'ambito.

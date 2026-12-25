@@ -1,0 +1,2 @@
+Když Harpie nemůže použít mikrofon kvůli hovoru, jiné aplikaci nebo oprávnění, jasná zpráva teď vysvětlí proč a co s tím.
+Jste v Harpie poprvé? Při prvním otevření si teď vyberete nástroj podle obrázků. U páčkové harfy můžete rovnou nastavit počet strun a rozsah.

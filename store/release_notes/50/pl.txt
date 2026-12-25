@@ -1,0 +1,2 @@
+Gdy Harpie nie może użyć mikrofonu z powodu połączenia, innej aplikacji lub braku uprawnienia, czytelny komunikat wyjaśnia teraz, dlaczego i co zrobić.
+Pierwszy raz z Harpie? Przy pierwszym otwarciu wybierasz teraz instrument z obrazków. Dla harfy haczykowej od razu ustawisz liczbę strun i zakres.

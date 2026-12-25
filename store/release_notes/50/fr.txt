@@ -1,0 +1,2 @@
+Quand Harpie ne peut pas utiliser le micro, à cause d'un appel, d'une autre app ou de l'autorisation, un message clair vous explique maintenant pourquoi et comment y remédier.
+Nouveau sur Harpie ? À la première ouverture, vous choisissez votre instrument en images. Pour la harpe celtique, vous pouvez régler tout de suite le nombre de cordes et la tessiture.
