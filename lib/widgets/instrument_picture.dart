@@ -23,7 +23,10 @@ class InstrumentPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: Size(height * _InstrumentPainter.width / _InstrumentPainter.height, height),
+      size: Size(
+        height * _InstrumentPainter.width / _InstrumentPainter.height,
+        height,
+      ),
       painter: _InstrumentPainter(harp, theme),
     ),
   );
@@ -291,8 +294,9 @@ class _InstrumentPainter extends CustomPainter {
       canvas.drawCircle(Offset(0, y), 2.2, edge);
     }
     canvas.drawOval(
-        Rect.fromCenter(center: const Offset(0, -46), width: 3.4, height: 5),
-        edge);
+      Rect.fromCenter(center: const Offset(0, -46), width: 3.4, height: 5),
+      edge,
+    );
     canvas.restore();
 
     // The violin, leaning the other way.
@@ -366,11 +370,14 @@ class _InstrumentPainter extends CustomPainter {
           ..color = theme.surfaceHi,
       );
     }
-    canvas.drawLine(const Offset(-7, 104), const Offset(7, 104),
-        Paint()
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..color = edge.color);
+    canvas.drawLine(
+      const Offset(-7, 104),
+      const Offset(7, 104),
+      Paint()
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..color = edge.color,
+    );
     canvas.restore();
   }
 

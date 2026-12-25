@@ -1179,16 +1179,21 @@ void main() {
     });
 
     // A small phone, in every language, at the normal and at the largest text
-    // size the app allows.
+    // size the app allows, and with iOS's Bold Text on.
     for (final locale in AppLocalizations.supportedLocales) {
-      for (final scale in [1.0, 1.3]) {
-        testWidgets('fits a 360×640 phone in $locale at $scale×',
+      for (final (scale, bold) in [(1.0, false), (1.3, false), (1.0, true)]) {
+        testWidgets(
+            'fits a 360×640 phone in $locale at $scale×'
+            '${bold ? ', bold' : ''}',
             (tester) async {
           tester.view.physicalSize = const Size(360, 640);
           tester.view.devicePixelRatio = 1;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              FakeAccessibilityFeatures(boldText: bold);
           addTearDown(() {
             tester.view.reset();
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
             tester.platformDispatcher.clearTextScaleFactorTestValue();
           });
           await launch(tester, locale: locale);
