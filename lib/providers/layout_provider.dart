@@ -133,11 +133,12 @@ class LayoutNotifier extends Notifier<LayoutState> {
   static bool offerEnabled = true;
 
   SharedPreferences? _prefs;
+  Future<void>? _loading;
 
   @override
   LayoutState build() {
     final cohort = ref.read(startupCohortProvider);
-    _load(cohort);
+    _loading = _load(cohort);
     // A new install opens straight onto the device layout: it has no saved
     // layout to wait for (no picker to save one).
     return cohort == InstallCohort.fresh
@@ -166,10 +167,23 @@ class LayoutNotifier extends Notifier<LayoutState> {
     }
   }
 
+  /// Sets the `layout` and `install_cohort` user properties. `TunerScreen`
+  /// calls it when the app opens and when it comes back to the foreground, so
+  /// both are known for everyone who opens Harpie, not only for those who tune.
+  Future<void> reportInUse() async {
+    // Before the saved layout is in, the state is only a placeholder.
+    await _loading;
+    if (!ref.mounted) return;
+    final analytics = AnalyticsService.instance;
+    final LayoutState(:layout, :cohort) = state;
+    await analytics.setUserProperty('layout', layout.name);
+    await analytics.setUserProperty('install_cohort', cohort.param);
+  }
+
   /// Applies [layout] and saves it. A real change logs `layout_changed`
   /// (`layout`: the one picked; `source`: offer, settings or switch_back)
-  /// and updates the `layout` user property, which is also set at every
-  /// tuning start, so active users split by layout.
+  /// and updates the `layout` user property, which is also set at app
+  /// open ([reportInUse]) and at every tuning start.
   Future<void> setLayout(
     TunerLayout layout, {
     LayoutChangeSource source = LayoutChangeSource.settings,
