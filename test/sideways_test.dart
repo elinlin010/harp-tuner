@@ -14,7 +14,9 @@ import 'package:harp_tuner/services/pitch_detection_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
 import 'package:harp_tuner/widgets/device_tuner.dart';
+import 'package:harp_tuner/widgets/mode_toggle.dart';
 import 'package:harp_tuner/widgets/note_text.dart';
+import 'package:harp_tuner/widgets/settings_display.dart';
 import 'package:harp_tuner/widgets/string_visualizer.dart';
 import 'package:harp_tuner/widgets/tuner_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -186,6 +188,19 @@ double _railX(WidgetTester tester, HarpStringModel string) => tester
     )
     .dx;
 
+// The settings key says what it is, whole, and not by its icon alone.
+void _expectSettingsWord(WidgetTester tester, AppLocalizations l10n) {
+  final word = find.text(l10n.settingsTitle);
+  expect(word.hitTestable(), findsOneWidget);
+  final text = tester.renderObject<RenderParagraph>(
+    find.descendant(of: word, matching: find.byType(RichText)),
+  );
+  expect(
+    text.getMaxIntrinsicWidth(double.infinity),
+    lessThanOrEqualTo(text.size.width + 0.01),
+  );
+}
+
 void main() {
   group('Tuner layout', () {
     List<String> keyLabels(AppLocalizations l10n, {required bool listening}) =>
@@ -287,6 +302,7 @@ void main() {
           for (final label in keyLabels(l10n, listening: false)) {
             expect(find.bySemanticsLabel(label), findsOneWidget);
           }
+          _expectSettingsWord(tester, l10n);
           tuner.toggleListening();
           await _settle(tester);
           expect(tester.takeException(), isNull, reason: '$harp');
@@ -336,33 +352,41 @@ void main() {
               final where = '${device.name}, $scale×, ${state.selectedHarp}';
               expect(tester.takeException(), isNull, reason: where);
 
-              // The gauge is the biggest thing on it, and nothing is cut off.
-              final gauge = tester.getRect(find.byType(TunerGauge));
-              expect(gauge.height, greaterThan(150), reason: where);
+              // Laid out like the Tuner layout: the cards that open
+              // settings on the left, Start / Stop alone on the right, both
+              // as tall as the gauge with the mode toggle under it.
               final l10n = _l10n(tester);
               final safe = device.insets.deflateRect(
                 Offset.zero & device.size,
               );
-              // Settings shows its whole word or only its icon.
-              final settings = find.text(l10n.settingsTitle);
-              if (settings.evaluate().isNotEmpty) {
-                final text = tester.renderObject<RenderParagraph>(
-                  find.descendant(of: settings, matching: find.byType(RichText)),
-                );
-                expect(
-                  text.getMaxIntrinsicWidth(double.infinity),
-                  lessThanOrEqualTo(text.size.width + 0.01),
-                  reason: where,
-                );
-              }
-              for (final button in [
-                tester.getRect(
-                  find.text(
-                    state.isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
-                  ),
-                ),
-                tester.getRect(find.byIcon(Icons.tune_rounded)),
-              ]) {
+              final gauge = tester.getRect(find.byType(TunerGauge));
+              expect(gauge.height, greaterThan(100), reason: where);
+              final cards = [
+                for (final card in find
+                    .descendant(
+                      of: find.byType(SettingsDisplay),
+                      matching: find.byType(InkWell),
+                    )
+                    .evaluate())
+                  tester.getRect(find.byWidget(card.widget)),
+              ];
+              expect(cards, hasLength(3), reason: where);
+              final listen = tester.getRect(
+                find
+                    .ancestor(
+                      of: find.text(
+                        state.isListening
+                            ? l10n.tunerStopBtn
+                            : l10n.tunerStartBtn,
+                      ),
+                      matching: find.byType(GestureDetector),
+                    )
+                    .first,
+              );
+              expect(cards.first.top, moreOrLessEquals(listen.top));
+              expect(cards.last.bottom, moreOrLessEquals(listen.bottom));
+              for (final button in [...cards, listen]) {
+                expect(button.shortestSide, greaterThanOrEqualTo(44));
                 expect(safe.contains(button.topLeft), isTrue, reason: where);
                 expect(
                   safe.contains(button.bottomRight),
@@ -370,6 +394,19 @@ void main() {
                   reason: where,
                 );
               }
+              for (final card in cards) {
+                expect(card.right, lessThanOrEqualTo(gauge.left + 0.01));
+              }
+              expect(listen.left, greaterThanOrEqualTo(gauge.right - 0.01));
+              final toggle = find.byType(ModeToggle);
+              if (state.selectedHarp == null) {
+                expect(toggle, findsNothing);
+              } else {
+                final rect = tester.getRect(toggle);
+                expect(rect.top, greaterThanOrEqualTo(gauge.bottom));
+                expect(rect.bottom, lessThanOrEqualTo(listen.bottom + 0.01));
+              }
+              _expectSettingsWord(tester, l10n);
             }
           }
         }
@@ -590,9 +627,12 @@ void main() {
   testWidgets('the feedback dialog works above the keyboard', (tester) async {
     FeedbackService.instance.availableForTest = true;
     addTearDown(() => FeedbackService.instance.availableForTest = false);
-    _hold(tester, _phones[3]);
+    // Opened upright, then turned: sideways it opens from Settings.
+    _hold(tester, _upright);
     await _open(tester, classic: true);
     await tester.tap(find.byIcon(Icons.feedback_outlined));
+    await _settle(tester);
+    _hold(tester, _phones[3]);
     await _settle(tester);
     tester.view.viewInsets = const FakeViewPadding(bottom: 209);
     final field = find.byType(TextField).first;

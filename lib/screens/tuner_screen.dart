@@ -738,8 +738,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final insets = MediaQuery.paddingOf(context);
     final sideColumn = _sideColumnWidth(MediaQuery.sizeOf(context).width);
     final settingsCards = SettingsDisplay(
-      stacked: sideways,
       onTap: (section) => _showSettings(context, focus: section),
+      onSettings: sideways ? () => _showSettings(context) : null,
     );
     final gauge = TunerGauge(
       key: _gaugeKey,
@@ -809,9 +809,12 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           left: !sideways,
           right: !sideways,
           child: sideways
-              // Held sideways: the gauge in the middle, above the string it
-              // reads, the controls on both sides under the thumbs, and the
-              // strings along the bottom, where the snackbars rise.
+              // Held sideways, the pieces sit where the Tuner layout has
+              // them: gauge in the middle, above the string it reads, the
+              // cards that open settings on the left, Start / Stop alone on
+              // the right, and the strings along the bottom, where the
+              // snackbars rise. The mode toggle takes the lights' place under
+              // the gauge. Feedback is in Settings.
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -827,49 +830,27 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                           children: [
                             SizedBox(
                               width: sideColumn,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: settingsCards,
+                              ),
+                            ),
+                            Expanded(
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  settingsCards,
+                                  Expanded(child: gauge),
                                   if (hasHarp) ...[
+                                    modeToggle,
                                     const SizedBox(height: 8),
-                                    // Its width follows the language.
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: modeToggle,
-                                    ),
                                   ],
                                 ],
                               ),
                             ),
-                            Expanded(child: gauge),
                             SizedBox(
                               width: sideColumn,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const SizedBox(height: 8),
-                                  SizedBox(
-                                    height: 44,
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(child: settingsPill),
-                                        if (feedbackPill != null) ...[
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: 44,
-                                            child: feedbackPill,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Expanded(child: listenButton),
-                                  const SizedBox(height: 8),
-                                ],
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: listenButton,
                               ),
                             ),
                           ],
@@ -996,7 +977,7 @@ ShapeBorder _pillShape(TunerThemeData theme) => RoundedRectangleBorder(
     );
 
 // A nav-bar pill of the classic layout: Settings (icon and label) or feedback
-// (icon only). A label that doesn't fit whole is left out, not cut off.
+// (icon only).
 class _NavPill extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1015,14 +996,7 @@ class _NavPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconWidget = Icon(icon, size: 18, color: theme.textSecondary);
-    final text = Text(
-      label,
-      style: theme.sans(14,
-          weight: FontWeight.w600, color: theme.textSecondary),
-      maxLines: 1,
-      softWrap: false,
-    );
-    Widget pill(bool withLabel) => Material(
+    final pill = Material(
       color: theme.surfaceHi,
       shape: _pillShape(theme),
       child: InkWell(
@@ -1030,39 +1004,27 @@ class _NavPill extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: withLabel ? 14 : 10,
+            horizontal: showLabel ? 14 : 10,
             vertical: 10,
           ),
-          child: withLabel
+          child: showLabel
               ? Row(
                   mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [iconWidget, const SizedBox(width: 6), text],
+                  children: [
+                    iconWidget,
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: theme.sans(14,
+                          weight: FontWeight.w600, color: theme.textSecondary),
+                    ),
+                  ],
                 )
               : iconWidget,
         ),
       ),
     );
-    final iconOnly = Semantics(button: true, label: label, child: pill(false));
-    if (!showLabel) return iconOnly;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final painter = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: DefaultTextStyle.of(context).style.merge(text.style),
-          ),
-          textScaler: MediaQuery.textScalerOf(context),
-          textDirection: Directionality.of(context),
-        )..layout();
-        final width = painter.width;
-        painter.dispose();
-        // Padding, icon and gap, and a hair for rounding.
-        return width + 2 * 14 + 18 + 6 + 1 <= box.maxWidth
-            ? pill(true)
-            : iconOnly;
-      },
-    );
+    return showLabel ? pill : Semantics(button: true, label: label, child: pill);
   }
 }
 

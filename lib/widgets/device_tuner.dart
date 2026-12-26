@@ -69,6 +69,9 @@ class _Board {
   final Rect a4;
   final Rect settings;
 
+  /// The settings key has room for its word beside the icon.
+  final bool labelledSettings;
+
   /// Speaker grille and brand, where there is room for them.
   final Rect? grille;
   final double? brandTop;
@@ -92,6 +95,7 @@ class _Board {
     required this.instrument,
     required this.a4,
     required this.settings,
+    this.labelledSettings = false,
     this.grille,
     this.brandTop,
   });
@@ -143,6 +147,7 @@ class _Board {
     instrument: Rect.fromLTRB(32, 54, 190, 114),
     a4: Rect.fromLTRB(32, 121, 190, 181),
     settings: Rect.fromLTRB(32, 188, 190, 248),
+    labelledSettings: true,
   );
 
   /// The point [r] from the pivot in the direction of [cents].
@@ -437,6 +442,8 @@ class DeviceTuner extends StatelessWidget {
               pressed: false,
               icon: Icons.settings_rounded,
               label: l10n.settingsTitle,
+              showLabel: b.labelledSettings,
+              labelStyle: keyValue,
               finish: f,
               duration: quick,
               onTap: onSettings,
