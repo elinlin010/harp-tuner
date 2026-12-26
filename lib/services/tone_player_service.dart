@@ -126,8 +126,8 @@ class TonePlayerService {
     // Capture player locally so a concurrent dispose() can't null it between
     // the await and the final play() call.
     final player = _player!;
-    await player.stop();
     _fadeGeneration++; // a fade still running must not touch this tone
+    await player.stop();
     final source = await _sourceFor(hz);
     if (_player == null) return; // disposed while computing
     await player.setVolume(1);
@@ -144,20 +144,31 @@ class TonePlayerService {
   /// Fades the tone out over ~60 ms, then stops it. Cutting a ringing tone
   /// off mid-wave clicks and sounds unlike a harp, so the timed stops while
   /// the tuner listens use this. A [play] or [stop] meanwhile wins.
+  /// Never throws: a failed fade falls back to a plain stop, so a caller
+  /// that doesn't await it can't leak an uncaught error.
   Future<void> fadeOutAndStop() async {
     final player = _player;
     if (player == null) return;
     final generation = ++_fadeGeneration;
-    for (final v in const [0.6, 0.35, 0.15, 0.05]) {
-      await player.setVolume(v);
-      await Future<void>.delayed(const Duration(milliseconds: 15));
-      if (generation != _fadeGeneration) return;
+    try {
+      for (final v in const [0.6, 0.35, 0.15, 0.05]) {
+        await player.setVolume(v);
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+        if (generation != _fadeGeneration) return;
+      }
+      await player.stop();
+      await player.setVolume(1);
+    } catch (e) {
+      debugPrint('TonePlayerService: fade failed, stopping: $e');
+      if (generation != _fadeGeneration || _player == null) return;
+      try {
+        await player.stop();
+      } catch (_) {}
     }
-    await player.stop();
-    await player.setVolume(1);
   }
 
   void dispose() {
+    _fadeGeneration++;
     _player?.dispose();
     _player = null;
   }

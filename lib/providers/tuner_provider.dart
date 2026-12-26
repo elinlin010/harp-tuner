@@ -258,6 +258,10 @@ class TunerNotifier extends Notifier<TunerState> {
   // We pause the mic during reference tone playback and restart it after.
   Timer? _micRestartTimer;
 
+  // Counts string taps, so a restart timer that already fired can tell a
+  // newer tap started while it awaited the tone's fade-out.
+  int _toneTap = 0;
+
   // Mic suppression: ignore pitch results briefly after restarting the mic so
   // the speaker bleed doesn't confuse the pitch detector.
   DateTime? _suppressUntil;
@@ -523,6 +527,7 @@ class TunerNotifier extends Notifier<TunerState> {
     // Cancel any pending mic-restart from a previous tap.
     _micRestartTimer?.cancel();
     _micRestartTimer = null;
+    final tap = ++_toneTap;
 
     state = state.copyWith(
       referenceString: string,
@@ -604,6 +609,10 @@ class TunerNotifier extends Notifier<TunerState> {
         } catch (e) {
           debugPrint('TunerNotifier: failed to stop tone in restart timer: $e');
         }
+        // A tap during the fade owns the mic now: its own timer restarts it
+        // once that tone is done. Restarting here would record over it.
+        if (_disposed || !state.isListening || _pitchSub != null) return;
+        if (tap != _toneTap) return;
         _suppressUntil = DateTime.now().add(const Duration(milliseconds: 300));
         _attachMicSubscription();
       });
