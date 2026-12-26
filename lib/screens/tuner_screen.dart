@@ -850,8 +850,6 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   const SizedBox(height: 8),
-                                  Expanded(child: listenButton),
-                                  const SizedBox(height: 8),
                                   SizedBox(
                                     height: 44,
                                     child: Row(
@@ -869,6 +867,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 8),
+                                  Expanded(child: listenButton),
                                   const SizedBox(height: 8),
                                 ],
                               ),

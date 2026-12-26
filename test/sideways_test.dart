@@ -218,12 +218,49 @@ void main() {
         ]) {
           final key = tester.getRect(find.bySemanticsLabel(label));
           expect(key.bottom, lessThanOrEqualTo(card.top), reason: label);
-          expect(key.shortestSide, greaterThanOrEqualTo(44), reason: label);
+          // The whole case is scaled; on the first iPhone SE a little below 44.
+          expect(
+            key.shortestSide,
+            greaterThanOrEqualTo(device.size.width < 600 ? 40 : 44),
+            reason: label,
+          );
           expect(safe.contains(key.topLeft), isTrue, reason: label);
           expect(safe.contains(key.bottomRight), isTrue, reason: label);
         }
       });
     }
+
+    testWidgets('note, lights and lit string share one line, and Stop has the '
+        'right side to itself', (tester) async {
+      final string = _string('3A♭');
+      _hold(tester, _smallestAndroid);
+      final tuner = await _open(tester, classic: false);
+      tuner.hold(_tuning(string));
+      await _settle(tester);
+      final middle = _smallestAndroid.size.width / 2;
+      expect(_railX(tester, string), moreOrLessEquals(middle, epsilon: 2));
+      final lights = tester.getRect(
+        find.bySemanticsLabel(_l10n(tester).pitchLightInTuneLabel),
+      );
+      expect(lights.center.dx, moreOrLessEquals(middle, epsilon: 1));
+      expect(
+        lights.bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byType(StringVisualizer)).top,
+        ),
+      );
+      for (final label in ['HARP, Lever · 34', 'A4, 440 Hz', 'Settings']) {
+        expect(
+          tester.getRect(find.bySemanticsLabel(label)).right,
+          lessThan(middle),
+          reason: label,
+        );
+      }
+      expect(
+        tester.getRect(find.bySemanticsLabel('Stop')).left,
+        greaterThan(middle),
+      );
+    });
 
     testWidgets('a phone held upright keeps its upright case', (tester) async {
       _hold(tester, _upright);

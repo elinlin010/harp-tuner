@@ -119,29 +119,30 @@ class _Board {
     brandTop: 762,
   );
 
-  // The note, the needle and the lit string share the board's centre line,
-  // with the keys on both sides, under the thumbs of two hands holding the
-  // phone. The string rail runs along the bottom, so a floating snackbar
-  // covers strings and never a key.
+  // The note, the needle, the lights and the lit string share the board's
+  // centre line, as upright. The keys that open settings sit on the left and
+  // Start / Stop has the right side to itself, under the thumbs of two hands
+  // holding the phone. The string rail runs along the bottom, so a floating
+  // snackbar covers strings and never a key.
   static const sideways = _Board(
     size: Size(800, 400),
     body: _sidewaysBodyPath,
     screen: _sidewaysScreenPath,
-    pivot: Offset(400, 537),
+    pivot: Offset(400, 507),
     radius: 364,
-    degPerCent: 0.47,
-    zeroLift: 26,
-    glowStretch: 1.55,
-    note: Rect.fromLTRB(232, 42, 568, 144),
-    noteSize: 100,
-    lights: Rect.fromLTRB(60, 56, 164, 84),
+    degPerCent: 0.45,
+    zeroLift: 23,
+    glowStretch: 1.7,
+    note: Rect.fromLTRB(232, 33, 568, 113),
+    noteSize: 82,
+    lights: Rect.fromLTRB(340, 226, 460, 252),
     glyphGap: 5,
     rail: Rect.fromLTRB(26, 264, 774, 388),
-    start: Rect.fromLTRB(610, 54, 768, 174),
+    start: Rect.fromLTRB(610, 54, 768, 248),
     stackedStart: true,
-    instrument: Rect.fromLTRB(32, 98, 190, 168),
-    a4: Rect.fromLTRB(32, 178, 190, 248),
-    settings: Rect.fromLTRB(610, 184, 768, 248),
+    instrument: Rect.fromLTRB(32, 54, 190, 114),
+    a4: Rect.fromLTRB(32, 121, 190, 181),
+    settings: Rect.fromLTRB(32, 188, 190, 248),
   );
 
   /// The point [r] from the pivot in the direction of [cents].
@@ -939,14 +940,14 @@ Path _sidewaysBodyPath() => Path()
   ..close();
 
 Path _sidewaysScreenPath() => Path()
-  ..moveTo(212, 70)
-  ..cubicTo(212, 52, 222, 45, 242, 42)
-  ..quadraticBezierTo(400, 32, 558, 42)
-  ..cubicTo(578, 45, 588, 52, 588, 70)
-  ..lineTo(588, 244)
-  ..quadraticBezierTo(588, 252, 580, 252)
-  ..lineTo(220, 252)
-  ..quadraticBezierTo(212, 252, 212, 244)
+  ..moveTo(212, 62)
+  ..cubicTo(212, 44, 222, 37, 242, 34)
+  ..quadraticBezierTo(400, 24, 558, 34)
+  ..cubicTo(578, 37, 588, 44, 588, 62)
+  ..lineTo(588, 204)
+  ..quadraticBezierTo(588, 212, 580, 212)
+  ..lineTo(220, 212)
+  ..quadraticBezierTo(212, 212, 212, 204)
   ..close();
 
 class _CasePainter extends CustomPainter {
