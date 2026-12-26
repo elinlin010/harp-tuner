@@ -840,16 +840,20 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                               width: sideColumn,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (hasHarp) ...[
-                                      modeToggle,
-                                      const SizedBox(height: 8),
+                                child: LayoutBuilder(
+                                  builder: (context, box) => Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      // In a window too low for both, Start /
+                                      // Stop stays.
+                                      if (hasHarp && box.maxHeight >= 90) ...[
+                                        modeToggle,
+                                        const SizedBox(height: 8),
+                                      ],
+                                      Expanded(child: listenButton),
                                     ],
-                                    Expanded(child: listenButton),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),

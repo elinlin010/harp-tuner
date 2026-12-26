@@ -640,7 +640,7 @@ void main() {
   testWidgets('the classic layout survives a very short window', (
     tester,
   ) async {
-    for (final height in [270.0, 220.0]) {
+    for (final height in [270.0, 220.0, 180.0]) {
       _hold(tester, (
         name: 'a floating window',
         size: Size(480, height),
