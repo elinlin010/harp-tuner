@@ -624,6 +624,21 @@ void main() {
     expect(find.bySemanticsLabel('Settings').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('the classic layout survives a very short window', (
+    tester,
+  ) async {
+    for (final height in [270.0, 180.0]) {
+      _hold(tester, (
+        name: 'a floating window',
+        size: Size(480, height),
+        insets: EdgeInsets.zero,
+      ));
+      await _open(tester, classic: true, state: _tuning(_string('3A♭')));
+      expect(tester.takeException(), isNull, reason: '$height');
+      expect(find.text('Stop').hitTestable(), findsOneWidget);
+    }
+  });
+
   testWidgets('the feedback dialog works above the keyboard', (tester) async {
     FeedbackService.instance.availableForTest = true;
     addTearDown(() => FeedbackService.instance.availableForTest = false);

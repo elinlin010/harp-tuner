@@ -278,15 +278,15 @@ class _TunerGaugeState extends State<TunerGauge> with TickerProviderStateMixin {
               // The readout takes the place of the needle's lower half: the
               // needle ends where the note's circle begins, and the arc's ends
               // come down on both sides of it.
-              final cardH = maxH - 2 * vPad;
+              final cardH = max(0.0, maxH - 2 * vPad);
               // A low card (a small phone) lifts the arc as far as its frame
               // allows and gives the readout what is left under the arc, so
               // the note never covers the scale.
               final arcTop = cardH < 150 ? 14.0 : 20.0;
               final arcLine = arcTop + 30;
-              final compactReadoutH = min(
-                cardH * 0.54,
-                cardH - frameClearance - arcLine - 4,
+              final compactReadoutH = max(
+                0.0,
+                min(cardH * 0.54, cardH - frameClearance - arcLine - 4),
               );
               final compactR = min(r, 300.0);
               final needleLength =
