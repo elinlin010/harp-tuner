@@ -40,6 +40,11 @@ class MainActivity : FlutterActivity() {
                         val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                         result.success(if (max > 0) current.toDouble() / max else 1.0)
                     }
+                    // Asked before listening starts by itself.
+                    "isOtherAudioPlaying" -> {
+                        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        result.success(audio.isMusicActive)
+                    }
                     else -> result.notImplemented()
                 }
             }

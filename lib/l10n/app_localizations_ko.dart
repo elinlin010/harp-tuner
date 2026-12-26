@@ -157,6 +157,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => '열면 바로 듣기';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Harpie를 열면 바로 튜닝할 수 있습니다';
+
+  @override
+  String get listenOnOpenSnack => '자동으로 듣기 시작했습니다. 설정에서 끌 수 있습니다.';
+
+  @override
   String get settingsShowReminderToggle => '튜닝 알림';
 
   @override
@@ -283,9 +292,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => '되돌리기';
-
-  @override
-  String get deviceIdleMsg => '마이크 키를 눌러 시작하세요';
 
   @override
   String deviceAnnA4(int hz) {

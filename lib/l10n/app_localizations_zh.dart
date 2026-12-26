@@ -84,7 +84,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gaugeListeningMsg => '正在聆听音符…';
 
   @override
-  String get gaugeTapToBeginMsg => '点击以开始调音';
+  String get gaugeTapToBeginMsg => '点击「开始调音」';
 
   @override
   String get gaugeStaleSemantics => '读数已超时 — 请演奏音符';
@@ -154,6 +154,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String settingsLeverStringCountValue(int count) {
     return '$count 弦';
   }
+
+  @override
+  String get settingsListenOnOpenToggle => '打开时自动聆听';
+
+  @override
+  String get settingsListenOnOpenToggleHint => '打开 Harpie 即可直接调音';
+
+  @override
+  String get listenOnOpenSnack => '已自动开始聆听，可在设置中关闭。';
 
   @override
   String get settingsShowReminderToggle => '调音提醒';
@@ -283,9 +292,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutSwitchBackBtn => '换回原版';
 
   @override
-  String get deviceIdleMsg => '按麦克风键开始';
-
-  @override
   String deviceAnnA4(int hz) {
     return '$hz Hz';
   }
@@ -391,7 +397,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get gaugeListeningMsg => '正在聆聽音符…';
 
   @override
-  String get gaugeTapToBeginMsg => '點擊以開始調音';
+  String get gaugeTapToBeginMsg => '點擊「開始調音」';
 
   @override
   String get gaugeStaleSemantics => '讀數已逾時 — 請演奏音符';
@@ -461,6 +467,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String settingsLeverStringCountValue(int count) {
     return '$count 弦';
   }
+
+  @override
+  String get settingsListenOnOpenToggle => '開啟時自動聆聽';
+
+  @override
+  String get settingsListenOnOpenToggleHint => '開啟 Harpie 即可直接調音';
+
+  @override
+  String get listenOnOpenSnack => '已自動開始聆聽，可於設定中關閉。';
 
   @override
   String get settingsShowReminderToggle => '調音提醒';
@@ -588,9 +603,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get layoutSwitchBackBtn => '換回原版';
-
-  @override
-  String get deviceIdleMsg => '按麥克風鍵開始';
 
   @override
   String deviceAnnA4(int hz) {

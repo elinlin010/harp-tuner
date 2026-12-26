@@ -167,12 +167,15 @@ class LayoutNotifier extends Notifier<LayoutState> {
     }
   }
 
+  /// Completes once the saved layout and offer are in; until then the state
+  /// is only a placeholder.
+  Future<void> get ready => _loading ?? Future.value();
+
   /// Sets the `layout` and `install_cohort` user properties. `TunerScreen`
   /// calls it when the app opens and when it comes back to the foreground, so
   /// both are known for everyone who opens Harpie, not only for those who tune.
   Future<void> reportInUse() async {
-    // Before the saved layout is in, the state is only a placeholder.
-    await _loading;
+    await ready;
     if (!ref.mounted) return;
     final analytics = AnalyticsService.instance;
     final LayoutState(:layout, :cohort) = state;

@@ -25,7 +25,7 @@
   "tunerStartBtn": "开始调音",
   "tunerStopBtn": "停止",
   "gaugeListeningMsg": "正在聆听音符…",
-  "gaugeTapToBeginMsg": "点击以开始调音",
+  "gaugeTapToBeginMsg": "点击「开始调音」",
   "gaugeStaleSemantics": "读数已超时 — 请演奏音符",
   "modeAuto": "自动",
   "modeReference": "参照",
@@ -60,6 +60,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "打开时自动聆听",
+  "settingsListenOnOpenToggleHint": "打开 Harpie 即可直接调音",
+  "listenOnOpenSnack": "已自动开始聆听，可在设置中关闭。",
   "settingsShowReminderToggle": "调音提醒",
   "settingsShowReminderToggleHint": "提醒把所有踏板/拨键调至 ♭ 位",
   "reminderPedalSnack": "调音前把踏板放至 ♭ 位。",
@@ -102,7 +105,6 @@
   "layoutLaterSnack": "可随时于设置中切换至新布局。",
   "layoutSwitchedSnack": "已切换至新布局，可随时在设置中切换回原布局。",
   "layoutSwitchBackBtn": "换回原版",
-  "deviceIdleMsg": "按麦克风键开始",
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "音分",
   "deviceBrand": "HARPIE",

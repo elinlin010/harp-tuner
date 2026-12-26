@@ -85,7 +85,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get gaugeListeningMsg => 'Auf Ton hören…';
 
   @override
-  String get gaugeTapToBeginMsg => 'Antippen zum Starten';
+  String get gaugeTapToBeginMsg => 'Tippe auf „Stimmen starten“';
 
   @override
   String get gaugeStaleSemantics => 'Messung veraltet — bitte Ton spielen';
@@ -158,6 +158,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String settingsLeverStringCountValue(int count) {
     return '$count Saiten';
   }
+
+  @override
+  String get settingsListenOnOpenToggle => 'Beim Öffnen zuhören';
+
+  @override
+  String get settingsListenOnOpenToggleHint =>
+      'Sofort stimmen, wenn du Harpie öffnest';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie hört bereits zu. Du kannst das in den Einstellungen ausschalten.';
 
   @override
   String get settingsShowReminderToggle => 'Stimmhinweis';
@@ -291,9 +302,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Zurück';
-
-  @override
-  String get deviceIdleMsg => 'Drück die Mikrofontaste zum Starten';
 
   @override
   String deviceAnnA4(int hz) {

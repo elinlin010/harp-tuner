@@ -157,6 +157,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => '起動時に自動で聞き取る';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Harpieを開いてすぐにチューニングできます';
+
+  @override
+  String get listenOnOpenSnack => '自動で聞き取りを開始しました。設定でオフにできます。';
+
+  @override
   String get settingsShowReminderToggle => 'チューニングのリマインダー';
 
   @override
@@ -283,9 +292,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => '元に戻す';
-
-  @override
-  String get deviceIdleMsg => 'マイクキーを押して開始';
 
   @override
   String deviceAnnA4(int hz) {

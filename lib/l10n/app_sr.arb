@@ -66,6 +66,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "Slušaj pri otvaranju",
+  "settingsListenOnOpenToggleHint": "Štimujte čim otvorite Harpie",
+  "listenOnOpenSnack": "Harpie već sluša. To možete isključiti u podešavanjima.",
   "settingsShowReminderToggle": "Podsetnik za štimovanje",
   "settingsShowReminderToggleHint": "Podsetnik da sve pedale/polugice postavite na ♭",
   "reminderPedalSnack": "Pre štimovanja postavite sve pedale na ♭",
@@ -108,7 +111,6 @@
   "layoutLaterSnack": "Novi izgled vas uvek čeka u Podešavanjima.",
   "layoutSwitchedSnack": "Novi izgled je uključen. Uvek se možete vratiti u Podešavanjima.",
   "layoutSwitchBackBtn": "Vrati",
-  "deviceIdleMsg": "Pritisnite taster mikrofona da počnete",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {
