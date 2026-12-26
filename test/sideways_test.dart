@@ -283,6 +283,8 @@ void main() {
   group('Classic layout', () {
     for (final locale in AppLocalizations.supportedLocales) {
       testWidgets('fits every phone in $locale', (tester) async {
+        FeedbackService.instance.availableForTest = true;
+        addTearDown(() => FeedbackService.instance.availableForTest = false);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         for (final device in _phones) {
           _hold(tester, device);
@@ -511,21 +513,26 @@ void main() {
     }
   });
 
-  // Android split screen: wider than tall, yet too narrow for controls on both
-  // sides of the gauge.
-  testWidgets('a narrow split-screen window keeps the upright arrangement', (
+  // Android split screen: wider than tall, with little width for the controls
+  // on both sides of the gauge.
+  testWidgets('the classic layout fits a narrow split-screen window', (
     tester,
   ) async {
+    FeedbackService.instance.availableForTest = true;
+    addTearDown(() => FeedbackService.instance.availableForTest = false);
     _hold(tester, (
       name: 'half a phone screen',
       size: const Size(412, 400),
       insets: EdgeInsets.zero,
     ));
     await _open(tester, classic: true, state: _tuning(_string('3A♭')));
+    expect(tester.takeException(), isNull);
     expect(
       tester.getSize(find.byType(TunerGauge)).width,
-      greaterThan(300),
+      greaterThan(170),
     );
+    expect(find.text('Stop').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel('Settings').hitTestable(), findsOneWidget);
   });
 
   testWidgets('the feedback dialog works above the keyboard', (tester) async {

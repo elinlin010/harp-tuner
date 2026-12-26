@@ -134,9 +134,10 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
     // On a phone held sideways the lever harp's strings open beside the
     // tiles, not under them, and the tiles leave room for that from the
     // start, so they never change size under a finger. (32 each side: the
-    // notice's inset and padding there; upright they are 24 each.)
-    final beside = isShortAndSideways(context);
+    // notice's inset and padding there; upright they are 24 each.) A narrow
+    // split-screen window has no room beside them.
     final screen = MediaQuery.sizeOf(context).width;
+    final beside = isShortAndSideways(context) && screen >= 560;
     final tilesWidth = beside
         ? min(
             300.0,

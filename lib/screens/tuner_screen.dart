@@ -51,8 +51,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   final _railKey = GlobalKey();
 
   // The columns beside the gauge in the classic layout on a phone held
-  // sideways.
-  static const _sideColumnWidth = 144.0;
+  // sideways, narrower in a small split-screen window.
+  static double _sideColumnWidth(double width) => min(144, width * 0.25);
 
   // ── Failed-session feedback nudge state ───────────────────────────────────
   // We nudge for feedback when a tuning session ends without ever locking a
@@ -736,6 +736,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final notifier = ref.read(tunerProvider.notifier);
     final sideways = isShortAndSideways(context);
     final insets = MediaQuery.paddingOf(context);
+    final sideColumn = _sideColumnWidth(MediaQuery.sizeOf(context).width);
     final settingsCards = SettingsDisplay(
       stacked: sideways,
       onTap: (section) => _showSettings(context, focus: section),
@@ -779,7 +780,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final settingsPill = _NavPill(
       icon: Icons.tune_rounded,
       label: AppLocalizations.of(context)!.settingsTitle,
-      showLabel: true,
+      // The narrowed column fits the icon alone, beside the feedback one.
+      showLabel: !sideways || sideColumn > 130,
       onTap: () => _showSettings(context),
       theme: theme,
     );
@@ -825,7 +827,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             SizedBox(
-                              width: _sideColumnWidth,
+                              width: sideColumn,
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -843,7 +845,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                             ),
                             Expanded(child: gauge),
                             SizedBox(
-                              width: _sideColumnWidth,
+                              width: sideColumn,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
