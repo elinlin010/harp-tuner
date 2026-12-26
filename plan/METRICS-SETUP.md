@@ -122,7 +122,9 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
    numbers (`data/app_themes.json`):
    user-scoped `theme` (the theme each user has; set at app open from
    2.0.2, at tuning start from 1.5.3) and event-scoped `theme`, `from`,
-   `source` (`theme_changed`: themes picked and left). Optional: user-scoped
+   `source` (`theme_changed`: themes picked and left). For listen on open:
+   event-scoped `start` (`tuning_start`: tapped or automatic) and `to`
+   (`listen_on_open_changed`). Optional: user-scoped
    `harp`, `lever_strings`. A dimension counts only from the day it is
    registered.
 
@@ -190,7 +192,9 @@ Weeks collected before this was added have no revenue fields; re-run the backfil
 
 ## What the app logs
 
-See `lib/services/tuning_analytics.dart`. Events: `tuning_start`,
+See `lib/services/tuning_analytics.dart`. Events: `tuning_start` {start: `tap` | `auto`;
+`auto` = Harpie started listening by itself on opening, logged only once a pitch is
+heard}, `listen_on_open_changed` {to: `on` | `off`},
 `tuning_end` {mode, harp, outcome, duration_s, strings_in_tune, mode_switches},
 `tuning_mode` {mode, harp, outcome, duration_s} (one per mode a session used:
 the per-mode count, never `mixed`), `mode_switch` {to, harp},

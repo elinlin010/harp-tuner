@@ -662,6 +662,66 @@ void main() {
     expect(send.hitTestable(), findsOneWidget);
   });
 
+  group('listen on open', () {
+    const smallUpright = (
+      name: 'a small Android phone upright',
+      size: Size(360, 640),
+      insets: EdgeInsets.only(top: 24),
+    );
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('its note leaves the keys free, and its switch fits, in '
+          '$locale', (tester) async {
+        for (final device in [smallUpright, ..._phones.take(2)]) {
+          for (final classic in [false, true]) {
+            final where = '${device.name}, classic: $classic';
+            _hold(tester, device);
+            final tuner = await _open(
+              tester,
+              classic: classic,
+              locale: locale,
+              state: const TunerState(
+                selectedHarp: HarpType.leverHarp,
+                isListening: true,
+                autoStarted: true,
+                showTuningReminder: false,
+              ),
+            );
+            tuner.hold(tuner.state.copyWith(listenOnOpenNoteDue: true));
+            await _settle(tester);
+            expect(tester.takeException(), isNull, reason: where);
+            final l10n = _l10n(tester);
+            expect(find.text(l10n.listenOnOpenSnack), findsOneWidget);
+            final note = _reminder(tester);
+            expect(note.top, greaterThan(0), reason: where);
+            expect(note.bottom, lessThanOrEqualTo(device.size.height));
+            if (!classic) {
+              final stop = tester.getRect(
+                find.bySemanticsLabel(l10n.tunerStopBtn),
+              );
+              expect(stop.bottom, lessThanOrEqualTo(note.top), reason: where);
+            }
+
+            final button = find.descendant(
+              of: find.byType(SnackBar),
+              matching: find.text(l10n.settingsTitle),
+            );
+            await tester.tap(button);
+            await _settle(tester);
+            await tester.pump(const Duration(seconds: 3));
+            expect(tester.takeException(), isNull, reason: where);
+            final label = find.text(l10n.settingsListenOnOpenToggle);
+            expect(label.hitTestable(), findsOneWidget, reason: where);
+            expect(
+              tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+              isFalse,
+              reason: where,
+            );
+          }
+        }
+      });
+    }
+  });
+
   testWidgets('the settings sheet uses the height and leaves a strip to close '
       'it', (tester) async {
     for (final device in _phones) {

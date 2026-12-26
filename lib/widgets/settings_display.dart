@@ -8,7 +8,13 @@ import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
 import 'wood_surface.dart';
 
-enum SettingsSection { instrument, a4, stringCount, usageStats }
+enum SettingsSection {
+  instrument,
+  a4,
+  stringCount,
+  usageStats,
+  listenOnOpen,
+}
 
 /// The instrument as the settings cards and the device layout's instrument
 /// key show it: "Lever · 34", "Pedal" or "None".

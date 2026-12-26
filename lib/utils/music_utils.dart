@@ -4,6 +4,10 @@ import '../models/harp_string_model.dart';
 class MusicUtils {
   MusicUtils._();
 
+  /// How close to a string counts as in tune, in cents: the gauge's green
+  /// zone (`_kInTuneCents` in tuner_gauge).
+  static const inTuneCents = 15.0;
+
   static const _noteNamesSharps = [
     'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'
   ];

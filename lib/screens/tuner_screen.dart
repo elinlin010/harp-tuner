@@ -37,6 +37,10 @@ import '../widgets/wood_surface.dart';
 class TunerScreen extends ConsumerStatefulWidget {
   const TunerScreen({super.key});
 
+  /// Times tuning sessions and how long the app was away; tests replace it.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   @override
   ConsumerState<TunerScreen> createState() => _TunerScreenState();
 }
@@ -85,7 +89,53 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
       // Prefs usually finish loading after this, and the listeners in
       // build() catch it then; this covers them having loaded first.
       _showNextNotice();
+      unawaited(_listenIfJustOpened());
     });
+  }
+
+  // ── Listen on open ─────────────────────────────────────────────────────────
+
+  // Coming back after this long counts as opening the app again.
+  static const _reopenAfter = Duration(minutes: 10);
+  bool _justOpened = true;
+  DateTime? _leftAt;
+
+  // The app was opened, or reopened after a while: start listening without a
+  // tap, for whoever has that on (see TunerNotifier.listenOnOpen). Not under a
+  // notice, a dialog or the settings sheet. A cold start can run this before
+  // the app is in front; then the `resumed` event runs it again.
+  Future<void> _listenIfJustOpened() async {
+    if (!_justOpened || !_inFront) return;
+    _justOpened = false;
+    // Until then the layout offer isn't known to be due.
+    await ref.read(layoutProvider.notifier).ready;
+    if (!mounted) return;
+    await ref.read(tunerProvider.notifier).listenOnOpen(
+          stillWanted: () =>
+              mounted &&
+              _inFront &&
+              !_noticeOpen &&
+              !_noticeDue &&
+              (ModalRoute.of(context)?.isCurrent ?? true),
+        );
+  }
+
+  bool get _inFront {
+    final now = WidgetsBinding.instance.lifecycleState;
+    return now == null || now == AppLifecycleState.resumed;
+  }
+
+  // Once, the first time that happens: say so, and where to turn it off. The
+  // tuning reminder waits until the note is gone.
+  void _showListenOnOpenNote() {
+    final l10n = AppLocalizations.of(context)!;
+    unawaited(ref.read(tunerProvider.notifier).markListenOnOpenNoteSeen());
+    _showNote(
+      message: l10n.listenOnOpenSnack,
+      actionLabel: l10n.settingsTitle,
+      onAction: () =>
+          _showSettings(context, focus: SettingsSection.listenOnOpen),
+    ).closed.then((_) => _restoreReminder());
   }
 
   // The look in use, for the dashboard. The layout goes first, so the
@@ -100,6 +150,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   // layout offer) show one at a time: each one, when it closes, hands over
   // to the next one due.
   bool _noticeOpen = false;
+  bool get _noticeDue =>
+      ref.read(tunerProvider).usageStatsNoticeDue ||
+      ref.read(tunerProvider).instrumentQuestionDue ||
+      ref.read(layoutProvider).offerDue;
+
   void _showNextNotice() {
     if (_noticeOpen || !mounted) return;
     if (ref.read(tunerProvider).usageStatsNoticeDue) {
@@ -315,14 +370,30 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
+      final leftAt = _leftAt;
+      _leftAt = null;
+      if (leftAt != null &&
+          TunerScreen.clock().difference(leftAt) >= _reopenAfter) {
+        _justOpened = true;
+      }
       ref.read(tunerProvider.notifier).reassertScreenWake();
-      _tuningAnalytics.resume(ref.read(tunerProvider));
+      unawaited(_resumeTuning());
       unawaited(_reportLook());
     } else if (lifecycleState == AppLifecycleState.paused) {
       // Closing the app mid-tuning ends the analytics session; otherwise it
       // would never send tuning_end and its mode would go uncounted.
       _tuningAnalytics.suspend();
+      _leftAt = TunerScreen.clock();
+      // The mic is only used while Harpie is on the screen.
+      ref.read(tunerProvider.notifier).pauseForBackground();
     }
+  }
+
+  Future<void> _resumeTuning() async {
+    await ref.read(tunerProvider.notifier).resumeFromBackground();
+    if (!mounted) return;
+    if (_inFront) _tuningAnalytics.resume(ref.read(tunerProvider));
+    await _listenIfJustOpened();
   }
 
   @override
@@ -508,15 +579,21 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         .closed
         .then((_) {
       _volumeAlertShown = false;
-      if (!hadReminder || !mounted || _reminderShowing) return;
-      final tuner = ref.read(tunerProvider);
-      if (tuner.isListening &&
-          tuner.showTuningReminder &&
-          tuner.selectedHarp != null) {
-        _showTuningReminderSnackBar(
-            tuner.selectedHarp!, ref.read(tunerThemeProvider));
-      }
+      if (hadReminder) _restoreReminder();
     });
+  }
+
+  // Puts the tuning reminder back after something else took its place, if it
+  // still applies.
+  void _restoreReminder() {
+    if (!mounted || _reminderShowing) return;
+    final tuner = ref.read(tunerProvider);
+    if (tuner.isListening &&
+        tuner.showTuningReminder &&
+        tuner.selectedHarp != null) {
+      _showTuningReminderSnackBar(
+          tuner.selectedHarp!, ref.read(tunerThemeProvider));
+    }
   }
 
   // Shown when a tuning session ends without ever locking a note. Offers a
@@ -636,7 +713,15 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           (prev?.showTuningReminder ?? true) && !next.showTuningReminder;
       final reminderTurnedOn =
           !(prev?.showTuningReminder ?? true) && next.showTuningReminder;
+      if (next.listenOnOpenNoteDue && !(prev?.listenOnOpenNoteDue ?? false)) {
+        _showListenOnOpenNote();
+      }
+      // The first automatic start brings up its own note, then the reminder.
+      final noteFirst = startedListening &&
+          next.autoStarted &&
+          ref.read(tunerProvider.notifier).listenOnOpenNotePending;
       if ((startedListening || harpChangedWhileListening || reminderTurnedOn) &&
+          !noteFirst &&
           next.showTuningReminder &&
           next.selectedHarp != null) {
         _showTuningReminderSnackBar(next.selectedHarp!, theme);
@@ -661,19 +746,22 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
         // New on 2.0.0+ or upgraded from 1.x: splits layout use by group.
         AnalyticsService.instance.setUserProperty(
             'install_cohort', ref.read(layoutProvider).cohort.param);
-        _sessionStart = DateTime.now();
+        _sessionStart = TunerScreen.clock();
         _lockedThisSession = false;
       }
       // Any real pitch lock this session disqualifies the "trouble" nudge.
       if (next.isListening && next.detectedHz != null) {
         _lockedThisSession = true;
       }
+      // Not when it began by itself: they may have opened the app for
+      // something else.
       if (stoppedListening &&
+          !(prev?.autoStarted ?? false) &&
           !_lockedThisSession &&
           !_troubleNudgeShown &&
           FeedbackService.instance.isAvailable &&
           _sessionStart != null &&
-          DateTime.now().difference(_sessionStart!) >= _minSessionForNudge) {
+          TunerScreen.clock().difference(_sessionStart!) >= _minSessionForNudge) {
         _troubleNudgeShown = true;
         AnalyticsService.instance.log('feedback_prompt_shown');
         _showTroubleNudge(theme);
@@ -1064,6 +1152,7 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
   final _a4Key = GlobalKey();
   final _stringCountKey = GlobalKey();
   final _usageStatsKey = GlobalKey();
+  final _listenOnOpenKey = GlobalKey();
   SettingsSection? _pulseSection;
 
   @override
@@ -1087,6 +1176,8 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
         return _stringCountKey;
       case SettingsSection.usageStats:
         return _usageStatsKey;
+      case SettingsSection.listenOnOpen:
+        return _listenOnOpenKey;
     }
   }
 
@@ -1270,6 +1361,24 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
                     ),
                 ],
               ],
+            )),
+          ),
+
+          // The note on the first automatic start lands here.
+          _pulseWrap(
+            SettingsSection.listenOnOpen,
+            theme,
+            _hPad(KeyedSubtree(
+              key: _listenOnOpenKey,
+              child: _SheetSwitchRow(
+                label: l10n.settingsListenOnOpenToggle,
+                subtitle: l10n.settingsListenOnOpenToggleHint,
+                value: tuner.listenOnOpen,
+                onToggle: () =>
+                    ref.read(tunerProvider.notifier).toggleListenOnOpen(),
+                theme: theme,
+                animDuration: animDuration,
+              ),
             )),
           ),
 

@@ -60,6 +60,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "Listen on open",
+  "settingsListenOnOpenToggleHint": "Start tuning as soon as Harpie opens",
+  "listenOnOpenSnack": "Harpie is already listening. You can turn this off in Settings.",
   "settingsShowReminderToggle": "Tuning Reminder",
   "settingsShowReminderToggleHint": "Reminder to set all pedals/levers to flat",
   "reminderPedalSnack": "Set all pedals to flat before tuning",
@@ -120,8 +123,6 @@
   "@layoutSwitchedSnack": {"description": "Note at the bottom of the screen right after the user tried the new layout from the one-time offer: the layout changed, and Settings can change it back anytime. Its button (layoutSwitchBackBtn) switches back now."},
   "layoutSwitchBackBtn": "Switch back",
   "@layoutSwitchBackBtn": {"description": "Button on that note: go back to the classic layout. Short."},
-  "deviceIdleMsg": "Press the mic key to start",
-  "@deviceIdleMsg": {"description": "Device layout screen text before tuning starts; the mic key is the big left key."},
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {"description": "Device layout, value on the A4 key: the A4 reference pitch as a frequency only, with no \"A4\" (it read like a note name).", "placeholders": {"hz": {"type": "int"}}},
   "deviceScaleUnit": "CENT",

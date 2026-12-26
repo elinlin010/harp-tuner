@@ -160,6 +160,17 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Lyssna vid öppning';
+
+  @override
+  String get settingsListenOnOpenToggleHint =>
+      'Stäm direkt när du öppnar Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie lyssnar redan. Du kan stänga av det i Inställningar.';
+
+  @override
   String get settingsShowReminderToggle => 'Stämpåminnelse';
 
   @override
@@ -292,9 +303,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Byt tillbaka';
-
-  @override
-  String get deviceIdleMsg => 'Tryck på mikrofonknappen för att börja';
 
   @override
   String deviceAnnA4(int hz) {

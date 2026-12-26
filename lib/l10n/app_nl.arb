@@ -66,6 +66,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "Luisteren bij openen",
+  "settingsListenOnOpenToggleHint": "Stem zodra je Harpie opent",
+  "listenOnOpenSnack": "Harpie luistert al. Je kunt dit uitzetten in Instellingen.",
   "settingsShowReminderToggle": "Stemherinnering",
   "settingsShowReminderToggleHint": "Herinnering om alle pedalen/hendels op mol te zetten",
   "reminderPedalSnack": "Zet alle pedalen op mol voor het stemmen",
@@ -108,7 +111,6 @@
   "layoutLaterSnack": "De nieuwe weergave staat altijd klaar in Instellingen.",
   "layoutSwitchedSnack": "Nieuwe weergave aan. Je kunt altijd terug via Instellingen.",
   "layoutSwitchBackBtn": "Terug",
-  "deviceIdleMsg": "Druk op de microfoontoets om te beginnen",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

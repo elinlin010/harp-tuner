@@ -159,6 +159,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Escuchar al abrir';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Afina en cuanto abras Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie ya está escuchando. Puedes desactivarlo en Ajustes.';
+
+  @override
   String get settingsShowReminderToggle => 'Recordatorio de afinación';
 
   @override
@@ -291,9 +301,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Volver';
-
-  @override
-  String get deviceIdleMsg => 'Pulsa la tecla del micrófono para empezar';
 
   @override
   String deviceAnnA4(int hz) {
