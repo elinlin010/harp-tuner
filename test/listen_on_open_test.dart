@@ -77,6 +77,8 @@ class _Tone extends TonePlayerService {
   @override
   Future<void> stop() async {}
   @override
+  Future<void> fadeOutAndStop() async {}
+  @override
   void precompute(List<double> frequencies) {}
   @override
   void dispose() {}

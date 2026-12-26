@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../models/harp_type.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
+import '../utils/screen_shape.dart';
 import 'instrument_picture.dart';
 import 'lever_layout_controls.dart';
 import 'notice_dialog.dart';
@@ -59,6 +60,10 @@ class _InstrumentQuestion extends ConsumerStatefulWidget {
 
 class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
   static const _contentWidth = 320.0;
+
+  /// Gap between the tiles and the lever harp's strings beside them, on a
+  /// phone held sideways.
+  static const _sideGap = 12.0;
   static const _tileGap = 8.0;
   static const _tilePadding = 3.0;
 
@@ -92,18 +97,18 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
 
   /// The tiles' names at 14, or as much smaller as the longest word needs to
   /// stay in one piece on a narrow phone or with large text ("Hakenharfe").
-  TextStyle _nameStyle(TunerThemeData theme, List<String> names) {
+  TextStyle _nameStyle(
+    TunerThemeData theme,
+    List<String> names,
+    double tilesWidth,
+  ) {
     // The spacing is set so that what is measured here is what is drawn: the
     // dialog's own text style would add some.
     final style = theme
         .sans(14, weight: FontWeight.w600, color: theme.textPrimary)
         .copyWith(letterSpacing: 0);
-    // The dialog's insets and padding are 24 each; a tile also has its frame.
-    final content = min(
-      _contentWidth,
-      MediaQuery.sizeOf(context).width - 4 * 24,
-    );
-    final room = (content - 2 * _tileGap) / 3 - 2 * (_tilePadding + 2.5) - 0.5;
+    // A tile also has its frame.
+    final room = (tilesWidth - 2 * _tileGap) / 3 - 2 * (_tilePadding + 2.5) - 0.5;
     var longest = 0.0;
     for (final word in names.expand((name) => name.split(' '))) {
       final painter = TextPainter(
@@ -126,11 +131,29 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
     final still = MediaQuery.disableAnimationsOf(context);
     final duration = still ? Duration.zero : const Duration(milliseconds: 200);
 
+    // On a phone held sideways the lever harp's strings open beside the
+    // tiles, not under them, and the tiles leave room for that from the
+    // start, so they never change size under a finger. (32 each side: the
+    // notice's inset and padding there; upright they are 24 each.) A narrow
+    // split-screen window has no room beside them.
+    final screen = MediaQuery.sizeOf(context).width;
+    final beside = isShortAndSideways(context) && screen >= 560;
+    final tilesWidth = beside
+        ? min(
+            300.0,
+            (screen -
+                    MediaQuery.paddingOf(context).horizontal -
+                    2 * 32 -
+                    _sideGap) /
+                2,
+          )
+        : min(_contentWidth, screen - 4 * 24);
+
     final nameStyle = _nameStyle(theme, [
       l10n.harpTypeLeverHarp,
       l10n.harpTypePedalHarp,
       l10n.instrumentQuestionOther,
-    ]);
+    ], tilesWidth);
     Widget tile(InstrumentAnswer answer, String name) {
       final selected = answer == _picked;
       return Expanded(
@@ -186,10 +209,13 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
       );
     }
 
-    // Opens under the tiles once the lever harp is picked.
-    final leverSetup = _picked == InstrumentAnswer.lever
+    // Opens once the lever harp is picked.
+    final open = _picked == InstrumentAnswer.lever;
+    final leverSetup = open
         ? Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: beside
+                ? const EdgeInsetsDirectional.only(start: _sideGap)
+                : const EdgeInsets.only(top: 12),
             child: PickFrame(
               selected: false,
               theme: theme,
@@ -216,35 +242,46 @@ class _InstrumentQuestionState extends ConsumerState<_InstrumentQuestion> {
           )
         : const SizedBox(width: double.infinity);
 
-    return NoticeDialog(
-      title: l10n.selectYourInstrument,
-      contentWidth: _contentWidth,
-      controls: Column(
+    final tiles = IntrinsicHeight(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                tile(InstrumentAnswer.lever, l10n.harpTypeLeverHarp),
-                const SizedBox(width: _tileGap),
-                tile(InstrumentAnswer.pedal, l10n.harpTypePedalHarp),
-                const SizedBox(width: _tileGap),
-                tile(InstrumentAnswer.other, l10n.instrumentQuestionOther),
-              ],
-            ),
-          ),
-          if (still)
-            leverSetup
-          else
-            AnimatedSize(
-              duration: duration,
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              child: leverSetup,
-            ),
+          tile(InstrumentAnswer.lever, l10n.harpTypeLeverHarp),
+          const SizedBox(width: _tileGap),
+          tile(InstrumentAnswer.pedal, l10n.harpTypePedalHarp),
+          const SizedBox(width: _tileGap),
+          tile(InstrumentAnswer.other, l10n.instrumentQuestionOther),
         ],
       ),
+    );
+
+    return NoticeDialog(
+      title: l10n.selectYourInstrument,
+      contentWidth: beside
+          ? tilesWidth * (open ? 2 : 1) + (open ? _sideGap : 0)
+          : _contentWidth,
+      controls: beside
+          ? Row(
+              children: [
+                SizedBox(width: tilesWidth, child: tiles),
+                if (open) Expanded(child: leverSetup),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tiles,
+                if (still)
+                  leverSetup
+                else
+                  AnimatedSize(
+                    duration: duration,
+                    curve: Curves.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: leverSetup,
+                  ),
+              ],
+            ),
       primaryLabel: l10n.instrumentQuestionSaveBtn,
       onPrimary: _picked == null ? null : _save,
     );
