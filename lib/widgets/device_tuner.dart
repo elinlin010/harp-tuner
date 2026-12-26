@@ -298,7 +298,7 @@ class DeviceTuner extends StatelessWidget {
                         child: Text(
                           isListening
                               ? l10n.gaugeListeningMsg
-                              : l10n.deviceIdleMsg,
+                              : l10n.gaugeTapToBeginMsg,
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

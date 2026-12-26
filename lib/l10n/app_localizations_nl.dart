@@ -160,6 +160,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Luisteren bij openen';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Stem zodra je Harpie opent';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie luistert al. Je kunt dit uitzetten in Instellingen.';
+
+  @override
   String get settingsShowReminderToggle => 'Stemherinnering';
 
   @override
@@ -291,9 +301,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Terug';
-
-  @override
-  String get deviceIdleMsg => 'Druk op de microfoontoets om te beginnen';
 
   @override
   String deviceAnnA4(int hz) {

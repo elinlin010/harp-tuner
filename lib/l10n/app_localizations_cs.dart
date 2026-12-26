@@ -158,6 +158,16 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Poslouchat po otevření';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Laďte hned po otevření Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie už poslouchá. Vypnout to můžete v nastavení.';
+
+  @override
   String get settingsShowReminderToggle => 'Připomínka ladění';
 
   @override
@@ -289,9 +299,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Vrátit zpět';
-
-  @override
-  String get deviceIdleMsg => 'Stiskněte tlačítko mikrofonu';
 
   @override
   String deviceAnnA4(int hz) {

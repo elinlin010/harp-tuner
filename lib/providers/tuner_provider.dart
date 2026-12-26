@@ -67,6 +67,17 @@ class TunerState {
   /// install that hasn't set its instrument yet ([kInstrumentQuestionDueKey]).
   final bool instrumentQuestionDue;
 
+  /// Settings › "Listen on open": the tuner starts listening by itself when
+  /// the app opens ([TunerNotifier.listenOnOpen]).
+  final bool listenOnOpen;
+
+  /// The current listening began by itself, not with the Start key.
+  final bool autoStarted;
+
+  /// The one-time note that the tuner now starts by itself should show: it is
+  /// doing so for the first time and the mic works.
+  final bool listenOnOpenNoteDue;
+
   const TunerState({
     this.isListening = false,
     this.permissionDenied = false,
@@ -88,6 +99,9 @@ class TunerState {
     this.shareUsageStats = true,
     this.usageStatsNoticeDue = false,
     this.instrumentQuestionDue = false,
+    this.listenOnOpen = true,
+    this.autoStarted = false,
+    this.listenOnOpenNoteDue = false,
   });
 
   TunerState copyWith({
@@ -109,6 +123,9 @@ class TunerState {
     bool? shareUsageStats,
     bool? usageStatsNoticeDue,
     bool? instrumentQuestionDue,
+    bool? listenOnOpen,
+    bool? autoStarted,
+    bool? listenOnOpenNoteDue,
     double? cents,
     double? detectedHz,
     String? closestNoteName,
@@ -135,6 +152,9 @@ class TunerState {
       usageStatsNoticeDue: usageStatsNoticeDue ?? this.usageStatsNoticeDue,
       instrumentQuestionDue:
           instrumentQuestionDue ?? this.instrumentQuestionDue,
+      listenOnOpen: listenOnOpen ?? this.listenOnOpen,
+      autoStarted: autoStarted ?? this.autoStarted,
+      listenOnOpenNoteDue: listenOnOpenNoteDue ?? this.listenOnOpenNoteDue,
       cents: clearPitch ? null : (cents ?? this.cents),
       detectedHz: clearPitch ? null : (detectedHz ?? this.detectedHz),
       closestNoteName:
@@ -209,6 +229,14 @@ class TunerNotifier extends Notifier<TunerState> {
   static const _kShowTuningReminderKey = 'tuner_show_tuning_reminder';
   static const _kShareUsageStatsKey   = 'tuner_share_usage_stats';
   static const _kUsageStatsNoticeSeenKey = 'tuner_usage_stats_notice_seen';
+  static const _kListenOnOpenKey = 'tuner_listen_on_open';
+  static const _kListenOnOpenNoteSeenKey = 'tuner_listen_on_open_note_seen';
+  // Set the first time a string is in tune: only people who know the tuner
+  // get listening that starts by itself.
+  static const _kHasTunedKey = 'tuner_has_tuned';
+  // The same moment, kept since 1.5.2 for the first_in_tune event. Lets
+  // people who updated have it from their next open.
+  static const _kFirstInTuneLoggedKey = 'analytics_once_first_in_tune';
   static const _kA4HzMin = 430;
   static const _kA4HzMax = 450;
   static const _kLeverStringMin = HarpPresets.leverStringMin;
@@ -269,6 +297,29 @@ class TunerNotifier extends Notifier<TunerState> {
   // True while startListening() awaits the permission round-trip.
   bool _startInFlight = false;
 
+  // Changes with every start and stop, so a start that nobody asked for can
+  // tell, after its platform calls, that the user pressed the key meanwhile.
+  int _listenRequests = 0;
+
+  // The mic is starting without a tap (app opened or back in front). If it
+  // can't, the tuner goes back to idle without the mic alert, which would
+  // greet people with a problem they didn't run into. Off from the first mic
+  // frame on: later failures are shown as usual.
+  bool _quietStart = false;
+
+  // False while the app is off the screen (pauseForBackground).
+  bool _inFront = true;
+
+  // Listening that began by itself stops after this long without a pitch, so
+  // an app left open doesn't keep the mic and the screen on.
+  static const autoStopAfter = Duration(minutes: 2);
+  Timer? _autoStopTimer;
+
+  bool _hasTuned = false;
+  // Until the prefs are in, assume seen: never show the note twice.
+  bool _listenOnOpenNoteSeen = true;
+  Future<void>? _loading;
+
   bool _disposed = false;
 
   @override
@@ -276,12 +327,13 @@ class TunerNotifier extends Notifier<TunerState> {
     ref.onDispose(() {
       _disposed = true;
       _micRestartTimer?.cancel();
+      _autoStopTimer?.cancel();
       _pitchSub?.cancel();
       _service.dispose();
       _tonePlayer.dispose();
       unawaited(_screenWake.disable());
     });
-    _loadPrefs();
+    _loading = _loadPrefs();
     return const TunerState();
   }
 
@@ -302,6 +354,12 @@ class TunerNotifier extends Notifier<TunerState> {
       final savedShowReminder   = _prefs!.getBool(_kShowTuningReminderKey);
       final savedShareUsage     = _prefs!.getBool(_kShareUsageStatsKey);
 
+      _hasTuned = _hasTuned ||
+          (_prefs!.getBool(_kHasTunedKey) ?? false) ||
+          (_prefs!.getBool(_kFirstInTuneLoggedKey) ?? false);
+      _listenOnOpenNoteSeen =
+          _prefs!.getBool(_kListenOnOpenNoteSeenKey) ?? false;
+
       HarpType? harpType = HarpType.leverHarp; // default on first launch
       if (savedHarpType == _kHarpTypeNone) {
         harpType = null;
@@ -318,6 +376,7 @@ class TunerNotifier extends Notifier<TunerState> {
         selectedHarp: harpType,
         clearSelectedHarp: harpType == null,
         showTuningReminder: savedShowReminder ?? state.showTuningReminder,
+        listenOnOpen: _prefs!.getBool(_kListenOnOpenKey) ?? state.listenOnOpen,
         shareUsageStats: savedShareUsage ?? state.shareUsageStats,
         leverStringCount: savedLeverCount != null
             ? savedLeverCount.clamp(_kLeverStringMin, _kLeverStringMax)
@@ -363,6 +422,7 @@ class TunerNotifier extends Notifier<TunerState> {
 
   Future<void> startListening() async {
     if (state.isListening || _startInFlight) return;
+    _listenRequests++;
 
     // The permission check always costs a platform round-trip, even when
     // already granted. Without this guard a second tap during that gap passes
@@ -380,23 +440,160 @@ class TunerNotifier extends Notifier<TunerState> {
       return;
     }
 
+    _beginListening(auto: false);
+  }
+
+  void _beginListening({required bool auto}) {
     // clearPitch also clears micError.
     state = state.copyWith(
       isListening: true,
+      autoStarted: auto,
       permissionDenied: false,
       clearPitch: true,
     );
-
+    _quietStart = auto;
+    _armAutoStop();
     unawaited(_screenWake.enable());
     _attachMicSubscription();
   }
 
+  /// Starts listening because the app was opened, for people who have tuned a
+  /// string before and have the setting on. Does nothing when the start could
+  /// bother them: no mic permission yet (never asks), another app playing
+  /// (the mic would stop it on iOS), the user already pressed Start or Stop,
+  /// or [stillWanted] says no once the checks are done.
+  Future<void> listenOnOpen({required bool Function() stillWanted}) async {
+    final request = _listenRequests;
+    await _loading;
+    if (_disposed || !state.listenOnOpen || !_hasTuned) return;
+    if (!await _mayStartUnasked()) return;
+    if (_disposed ||
+        state.isListening ||
+        request != _listenRequests ||
+        !_inFront ||
+        !stillWanted()) {
+      return;
+    }
+    _beginListening(auto: true);
+  }
+
+  Future<bool> _mayStartUnasked() async {
+    try {
+      if (!await _service.checkPermission()) return false;
+    } catch (e) {
+      debugPrint('TunerNotifier: could not check mic permission: $e');
+      return false;
+    }
+    return !await _audioOutput.isOtherAudioPlaying();
+  }
+
+  /// The app left the screen: lets go of the microphone and the screen, but
+  /// stays "listening", so [resumeFromBackground] picks up where it was.
+  void pauseForBackground() {
+    _inFront = false;
+    if (!state.isListening) return;
+    _releaseMic();
+    state = state.copyWith(clearPitch: true);
+  }
+
+  /// The app is back in front: takes the microphone again if the tuner was
+  /// listening, or goes back to idle when that isn't possible or would stop
+  /// another app's music.
+  Future<void> resumeFromBackground() async {
+    // `resumed` also follows a mere loss of focus (notification shade), where
+    // the mic was never let go of. On Android it may be off for a playing
+    // string, whose own sound would count as another app's below.
+    if (_inFront) return;
+    _inFront = true;
+    if (!state.isListening || _pitchSub != null) return;
+    final request = _listenRequests;
+    final allowed = await _mayStartUnasked();
+    if (_disposed ||
+        request != _listenRequests ||
+        !state.isListening ||
+        _pitchSub != null ||
+        !_inFront) {
+      return;
+    }
+    if (!allowed) {
+      stopListening();
+      return;
+    }
+    _quietStart = true;
+    _armAutoStop();
+    unawaited(_screenWake.enable());
+    // Android: a string tapped meanwhile is playing; its timer takes the mic
+    // back once the tone is over.
+    if (!Platform.isIOS && _micRestartTimer != null) return;
+    _attachMicSubscription();
+  }
+
+  void _armAutoStop() {
+    _autoStopTimer?.cancel();
+    _autoStopTimer = state.isListening && state.autoStarted
+        ? Timer(autoStopAfter, stopListening)
+        : null;
+  }
+
+  // Every frame from the mic, with a pitch or without.
+  void _onMicFrame(PitchResult? result) {
+    _quietStart = false;
+    if (result != null) _armAutoStop();
+    if (state.autoStarted &&
+        !_listenOnOpenNoteSeen &&
+        !state.listenOnOpenNoteDue) {
+      state = state.copyWith(listenOnOpenNoteDue: true);
+    }
+    _onPitchResult(result);
+    final cents = state.cents;
+    if (!_hasTuned &&
+        cents != null &&
+        !state.isStale &&
+        cents.abs() <= MusicUtils.inTuneCents) {
+      _hasTuned = true;
+      unawaited(_saveFlag(_kHasTunedKey));
+    }
+  }
+
+  Future<void> _saveFlag(String key, [bool value = true]) async {
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool(key, value);
+    } catch (e) {
+      debugPrint('TunerNotifier: failed to save $key: $e');
+    }
+  }
+
+  /// The next automatic start will bring up the one-time note about it.
+  bool get listenOnOpenNotePending => !_listenOnOpenNoteSeen;
+
+  /// The note is showing: never again, whatever the user does with it.
+  Future<void> markListenOnOpenNoteSeen() async {
+    _listenOnOpenNoteSeen = true;
+    state = state.copyWith(listenOnOpenNoteDue: false);
+    await _saveFlag(_kListenOnOpenNoteSeenKey);
+  }
+
+  /// Applies from the next time the app opens; what is running now stays.
+  Future<void> toggleListenOnOpen() async {
+    final on = !state.listenOnOpen;
+    state = state.copyWith(listenOnOpen: on);
+    unawaited(AnalyticsService.instance
+        .log('listen_on_open_changed', {'to': on ? 'on' : 'off'}));
+    await _saveFlag(_kListenOnOpenKey, on);
+  }
+
   void _attachMicSubscription() {
     if (_pitchSub != null) return; // already subscribed — don't create a second one
+    // Left the screen meanwhile (a permission question, a tapped string's
+    // tone): resumeFromBackground takes the mic.
+    if (!_inFront) return;
     _pitchSub = _service.start().listen(
-      _onPitchResult,
+      _onMicFrame,
       onError: (e) async {
+        final quiet = _quietStart;
         stopListening();
+        if (quiet) return;
         if (e is PitchServiceError && e.isPermissionError) {
           state = state.copyWith(permissionDenied: true);
         } else if (e is PitchServiceError) {
@@ -418,6 +615,15 @@ class TunerNotifier extends Notifier<TunerState> {
       state = state.copyWith(permissionDenied: false, clearMicError: true);
 
   void stopListening() {
+    _listenRequests++;
+    _releaseMic();
+    state = state.copyWith(
+        isListening: false, autoStarted: false, clearPitch: true);
+  }
+
+  void _releaseMic() {
+    _autoStopTimer?.cancel();
+    _autoStopTimer = null;
     _micRestartTimer?.cancel();
     _micRestartTimer = null;
     // On iOS, the restart timer fades the tone out; cancelling the
@@ -435,7 +641,6 @@ class TunerNotifier extends Notifier<TunerState> {
     _pendingFarHz = null;
     _octaveRun.clear();
     _overtoneRun.clear();
-    state = state.copyWith(isListening: false, clearPitch: true);
   }
 
   /// Re-asserts the screen wakelock if a tuning session is still active.
@@ -527,6 +732,7 @@ class TunerNotifier extends Notifier<TunerState> {
     // Cancel any pending mic-restart from a previous tap.
     _micRestartTimer?.cancel();
     _micRestartTimer = null;
+    _armAutoStop(); // a tap counts as using the tuner
     final tap = ++_toneTap;
 
     state = state.copyWith(
@@ -1320,7 +1526,7 @@ class TunerNotifier extends Notifier<TunerState> {
   // ── Test hooks ─────────────────────────────────────────────────────────────
 
   @visibleForTesting
-  void handlePitchResult(PitchResult? result) => _onPitchResult(result);
+  void handlePitchResult(PitchResult? result) => _onMicFrame(result);
 
   @visibleForTesting
   void setStateForTest(TunerState s) => state = s;

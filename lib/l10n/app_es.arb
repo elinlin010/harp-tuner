@@ -66,6 +66,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "Escuchar al abrir",
+  "settingsListenOnOpenToggleHint": "Afina en cuanto abras Harpie",
+  "listenOnOpenSnack": "Harpie ya está escuchando. Puedes desactivarlo en Ajustes.",
   "settingsShowReminderToggle": "Recordatorio de afinación",
   "settingsShowReminderToggleHint": "Recordatorio para poner pedales/palancas en bemol",
   "reminderPedalSnack": "Pon todos los pedales en bemol antes de afinar",
@@ -108,7 +111,6 @@
   "layoutLaterSnack": "El nuevo diseño te espera en Ajustes cuando quieras.",
   "layoutSwitchedSnack": "Nuevo diseño activado. Puedes volver al anterior cuando quieras en Ajustes.",
   "layoutSwitchBackBtn": "Volver",
-  "deviceIdleMsg": "Pulsa la tecla del micrófono para empezar",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

@@ -399,6 +399,24 @@ abstract class AppLocalizations {
   /// **'{count} strings'**
   String settingsLeverStringCountValue(int count);
 
+  /// No description provided for @settingsListenOnOpenToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen on open'**
+  String get settingsListenOnOpenToggle;
+
+  /// No description provided for @settingsListenOnOpenToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start tuning as soon as Harpie opens'**
+  String get settingsListenOnOpenToggleHint;
+
+  /// No description provided for @listenOnOpenSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Harpie is already listening. You can turn this off in Settings.'**
+  String get listenOnOpenSnack;
+
   /// No description provided for @settingsShowReminderToggle.
   ///
   /// In en, this message translates to:
@@ -650,12 +668,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch back'**
   String get layoutSwitchBackBtn;
-
-  /// Device layout screen text before tuning starts; the mic key is the big left key.
-  ///
-  /// In en, this message translates to:
-  /// **'Press the mic key to start'**
-  String get deviceIdleMsg;
 
   /// Device layout, value on the A4 key: the A4 reference pitch as a frequency only, with no "A4" (it read like a note name).
   ///

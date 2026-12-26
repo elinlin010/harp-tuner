@@ -159,6 +159,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Listen on open';
+
+  @override
+  String get settingsListenOnOpenToggleHint =>
+      'Start tuning as soon as Harpie opens';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie is already listening. You can turn this off in Settings.';
+
+  @override
   String get settingsShowReminderToggle => 'Tuning Reminder';
 
   @override
@@ -290,9 +301,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Switch back';
-
-  @override
-  String get deviceIdleMsg => 'Press the mic key to start';
 
   @override
   String deviceAnnA4(int hz) {

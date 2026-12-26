@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../models/harp_type.dart';
 import '../providers/tuner_provider.dart';
+import '../utils/music_utils.dart';
 import 'analytics_service.dart';
 
 /// Turns [TunerState] transitions into analytics events. Fed from the
@@ -9,7 +10,8 @@ import 'analytics_service.dart';
 /// can be unit-tested with a recording sink and a fake clock.
 ///
 /// Events (all parameters are enums or small integers):
-/// - `tuning_start` {mode, harp}
+/// - `tuning_start` {mode, harp, start}. start: `tap`, or `auto` when listening
+///   began by itself (the app was opened).
 /// - `tuning_end`   {mode, harp, outcome, duration_s, strings_in_tune,
 ///   mode_switches}. `mode` is `mixed` when both modes were used; for usage
 ///   per mode, count `tuning_mode`.
@@ -30,13 +32,17 @@ import 'analytics_service.dart';
 /// the app comes back still listening, [resume] starts a new session. So
 /// every `tuning_start` gets its `tuning_end`, and background time is never
 /// counted as tuning.
+///
+/// Listening that began by itself ([TunerState.autoStarted]) counts as a
+/// session only from the first pitch heard: opening the app is not tuning, and
+/// silent ones would drag the in-tune share down.
 class TuningAnalytics {
   TuningAnalytics({AnalyticsService? analytics, DateTime Function()? clock})
       : _analytics = analytics ?? AnalyticsService.instance,
         _clock = clock ?? DateTime.now;
 
   /// Same window as the gauge's green zone (`_kInTuneCents` in tuner_gauge).
-  static const inTuneCents = 15.0;
+  static const inTuneCents = MusicUtils.inTuneCents;
   static const _shortSession = Duration(seconds: 3);
 
   final AnalyticsService _analytics;
@@ -87,7 +93,13 @@ class TuningAnalytics {
           next.selectedHarp == HarpType.leverHarp ? '${next.leverStringCount}' : null);
     }
 
-    if (!wasListening && next.isListening) _begin(next);
+    if (!wasListening && next.isListening && !next.autoStarted) _begin(next);
+    if (next.isListening &&
+        next.autoStarted &&
+        _start == null &&
+        (next.detectedHz ?? 0) > 0) {
+      _begin(next);
+    }
     if (next.isListening && _start != null) _sample(next);
     if (wasListening && !next.isListening) _end();
 
@@ -103,9 +115,10 @@ class TuningAnalytics {
   void suspend() => _end();
 
   /// The app is back in the foreground: starts a session if the tuner is
-  /// still listening and none is running.
+  /// still listening and none is running (one that began by itself waits for
+  /// a pitch, see above).
   void resume(TunerState s) {
-    if (s.isListening && _start == null) _begin(s);
+    if (s.isListening && !s.autoStarted && _start == null) _begin(s);
   }
 
   void _begin(TunerState s) {
@@ -123,7 +136,11 @@ class TuningAnalytics {
       ..clear()
       ..[s.tunerMode] = _ModeStats();
     _switches = 0;
-    _analytics.log('tuning_start', {'mode': _modeName, 'harp': harpName(_harp)});
+    _analytics.log('tuning_start', {
+      'mode': _modeName,
+      'harp': harpName(_harp),
+      'start': s.autoStarted ? 'auto' : 'tap',
+    });
   }
 
   /// Adds the time since the current mode started to that mode's total.

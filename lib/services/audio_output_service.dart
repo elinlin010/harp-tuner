@@ -9,6 +9,11 @@ import 'package:flutter/services.dart';
 /// Android reads the music stream, which `audioplayers` plays on
 /// (`MainActivity.kt`).
 ///
+/// Also says whether another app is playing audio (`isOtherAudioPlaying` →
+/// bool; `AVAudioSession.isOtherAudioPlaying`, `AudioManager.isMusicActive`),
+/// so listening that starts by itself never cuts someone's music: on iOS the
+/// microphone's audio session stops it.
+///
 /// Never throws and never reports muted on doubt: an unknown volume (missing
 /// plugin, platform error) counts as audible, so a broken check can't nag.
 class AudioOutputService {
@@ -21,6 +26,17 @@ class AudioOutputService {
     } catch (e) {
       debugPrint('AudioOutputService: could not read volume: $e');
       return false;
+    }
+  }
+
+  /// Whether another app is playing. Unknown counts as playing: not starting
+  /// by itself costs one tap, cutting music is worse.
+  Future<bool> isOtherAudioPlaying() async {
+    try {
+      return await _channel.invokeMethod<bool>('isOtherAudioPlaying') ?? true;
+    } catch (e) {
+      debugPrint('AudioOutputService: could not read other audio: $e');
+      return true;
     }
   }
 }

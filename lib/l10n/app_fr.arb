@@ -25,7 +25,7 @@
   "tunerStartBtn": "Accorder",
   "tunerStopBtn": "Arrêter",
   "gaugeListeningMsg": "Écoute d'une note…",
-  "gaugeTapToBeginMsg": "Appuyez pour commencer",
+  "gaugeTapToBeginMsg": "Appuyez sur « Accorder »",
   "gaugeStaleSemantics": "Lecture expirée — jouez une note",
   "modeAuto": "Auto",
   "modeReference": "Référence",
@@ -60,6 +60,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "Écoute à l’ouverture",
+  "settingsListenOnOpenToggleHint": "Accordez dès l’ouverture de Harpie",
+  "listenOnOpenSnack": "Harpie écoute déjà. Vous pouvez désactiver cette option dans les réglages.",
   "settingsShowReminderToggle": "Rappel d'accord",
   "settingsShowReminderToggleHint": "Rappel pour mettre toutes les pédales/leviers en ♭",
   "reminderPedalSnack": "Pédales en ♭ avant d'accorder",
@@ -102,7 +105,6 @@
   "layoutLaterSnack": "La nouvelle présentation vous attend à tout moment dans Paramètres.",
   "layoutSwitchedSnack": "Nouvelle présentation activée. Vous pouvez revenir en arrière à tout moment dans Paramètres.",
   "layoutSwitchBackBtn": "Revenir",
-  "deviceIdleMsg": "Appuyez sur la touche micro pour commencer",
   "deviceAnnA4": "{hz} Hz",
   "deviceScaleUnit": "CENT",
   "deviceBrand": "HARPIE",

@@ -54,6 +54,10 @@ import AVFoundation
         let session = AVAudioSession.sharedInstance()
         try? session.setActive(true)
         result(Double(session.outputVolume))
+      case "isOtherAudioPlaying":
+        // Asked before listening starts by itself: our audio session would
+        // stop the other app's music.
+        result(AVAudioSession.sharedInstance().isOtherAudioPlaying)
       default:
         result(FlutterMethodNotImplemented)
       }

@@ -85,7 +85,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get gaugeListeningMsg => 'In ascolto di una nota…';
 
   @override
-  String get gaugeTapToBeginMsg => 'Tocca per iniziare';
+  String get gaugeTapToBeginMsg => 'Tocca «Inizia accordatura»';
 
   @override
   String get gaugeStaleSemantics => 'Lettura scaduta — suona una nota';
@@ -158,6 +158,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String settingsLeverStringCountValue(int count) {
     return '$count corde';
   }
+
+  @override
+  String get settingsListenOnOpenToggle => 'Ascolta all’apertura';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Accorda appena apri Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie sta già ascoltando. Puoi disattivarlo nelle impostazioni.';
 
   @override
   String get settingsShowReminderToggle => 'Promemoria accordatura';
@@ -291,9 +301,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Torna indietro';
-
-  @override
-  String get deviceIdleMsg => 'Premi il tasto microfono per iniziare';
 
   @override
   String deviceAnnA4(int hz) {

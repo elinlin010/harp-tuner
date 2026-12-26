@@ -158,6 +158,17 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Słuchaj po otwarciu';
+
+  @override
+  String get settingsListenOnOpenToggleHint =>
+      'Strój od razu po otwarciu Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie już słucha. Możesz to wyłączyć w ustawieniach.';
+
+  @override
   String get settingsShowReminderToggle => 'Przypomnienie o strojeniu';
 
   @override
@@ -289,9 +300,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Przywróć';
-
-  @override
-  String get deviceIdleMsg => 'Naciśnij przycisk mikrofonu, aby zacząć';
 
   @override
   String deviceAnnA4(int hz) {

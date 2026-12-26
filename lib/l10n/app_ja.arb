@@ -66,6 +66,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "起動時に自動で聞き取る",
+  "settingsListenOnOpenToggleHint": "Harpieを開いてすぐにチューニングできます",
+  "listenOnOpenSnack": "自動で聞き取りを開始しました。設定でオフにできます。",
   "settingsShowReminderToggle": "チューニングのリマインダー",
   "settingsShowReminderToggleHint": "ペダル／レバーをすべてフラットにするよう知らせます",
   "reminderPedalSnack": "チューニング前にペダルをすべてフラットにしてください",
@@ -108,7 +111,6 @@
   "layoutLaterSnack": "新しい表示は、設定からいつでも選べます。",
   "layoutSwitchedSnack": "新しい表示に切り替えました。設定からいつでも元に戻せます。",
   "layoutSwitchBackBtn": "元に戻す",
-  "deviceIdleMsg": "マイクキーを押して開始",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

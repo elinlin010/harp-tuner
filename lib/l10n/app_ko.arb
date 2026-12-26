@@ -66,6 +66,9 @@
       }
     }
   },
+  "settingsListenOnOpenToggle": "열면 바로 듣기",
+  "settingsListenOnOpenToggleHint": "Harpie를 열면 바로 튜닝할 수 있습니다",
+  "listenOnOpenSnack": "자동으로 듣기 시작했습니다. 설정에서 끌 수 있습니다.",
   "settingsShowReminderToggle": "튜닝 알림",
   "settingsShowReminderToggleHint": "모든 페달/레버를 플랫으로 두라고 알려 줍니다",
   "reminderPedalSnack": "튜닝 전에 모든 페달을 플랫으로 두세요",
@@ -108,7 +111,6 @@
   "layoutLaterSnack": "새 레이아웃은 설정에서 언제든지 고를 수 있습니다.",
   "layoutSwitchedSnack": "새 레이아웃으로 바꿨습니다. 설정에서 언제든지 되돌릴 수 있습니다.",
   "layoutSwitchBackBtn": "되돌리기",
-  "deviceIdleMsg": "마이크 키를 눌러 시작하세요",
   "deviceAnnA4": "{hz} Hz",
   "@deviceAnnA4": {
     "placeholders": {

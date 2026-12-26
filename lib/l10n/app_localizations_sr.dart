@@ -160,6 +160,16 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get settingsListenOnOpenToggle => 'Slušaj pri otvaranju';
+
+  @override
+  String get settingsListenOnOpenToggleHint => 'Štimujte čim otvorite Harpie';
+
+  @override
+  String get listenOnOpenSnack =>
+      'Harpie već sluša. To možete isključiti u podešavanjima.';
+
+  @override
   String get settingsShowReminderToggle => 'Podsetnik za štimovanje';
 
   @override
@@ -290,9 +300,6 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get layoutSwitchBackBtn => 'Vrati';
-
-  @override
-  String get deviceIdleMsg => 'Pritisnite taster mikrofona da počnete';
 
   @override
   String deviceAnnA4(int hz) {
