@@ -77,6 +77,17 @@ class _FakeTonePlayer extends TonePlayerService {
   void dispose() {}
 }
 
+/// A tone player whose fade-out takes 60 ms, like the real one.
+class _SlowFadeTonePlayer extends _FakeTonePlayer {
+  int fadeCount = 0;
+
+  @override
+  Future<void> fadeOutAndStop() async {
+    fadeCount++;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+  }
+}
+
 // Holds requestPermission() open so a second startListening() lands inside the
 // await gap, the way a fast double-tap does on a real device.
 class _SlowPermissionService extends _FakePitchService {
@@ -588,6 +599,39 @@ void main() {
 
         // Timer callback (lines 371-375) executed: _attachMicSubscription called
         expect(svc.startCallCount, greaterThan(1));
+      });
+    });
+
+    test('a tap during the fade-out keeps the mic off until its own tone ends',
+        () {
+      FakeAsync().run((async) {
+        SharedPreferences.setMockInitialValues({});
+        final svc = _FakePitchService(permissionResult: true);
+        final tone = _SlowFadeTonePlayer();
+        final c = _containerWithFakes(svc, tone);
+        async.flushMicrotasks();
+
+        final n = c.read(tunerProvider.notifier);
+        n.startListening();
+        async.flushMicrotasks();
+        final startsBefore = svc.startCallCount;
+
+        n.playReferenceString(kString);
+        async.flushMicrotasks();
+        // The first tone's timer fires and starts fading it out…
+        async.elapse(const Duration(milliseconds: 1420));
+        expect(tone.fadeCount, 1);
+        // …and the user taps another string during the fade.
+        n.playReferenceString(
+            const HarpStringModel(index: 2, note: NoteName.b, octave: 4));
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 100));
+        expect(svc.startCallCount, startsBefore,
+            reason: 'the old timer must not restart the mic over the new tone');
+
+        // The second tone's own timer restarts it.
+        async.elapse(const Duration(milliseconds: 1500));
+        expect(svc.startCallCount, startsBefore + 1);
       });
     });
   });
