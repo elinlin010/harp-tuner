@@ -343,11 +343,26 @@ void main() {
               final safe = device.insets.deflateRect(
                 Offset.zero & device.size,
               );
-              for (final label in [
-                state.isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
-                l10n.settingsTitle,
+              // Settings shows its whole word or only its icon.
+              final settings = find.text(l10n.settingsTitle);
+              if (settings.evaluate().isNotEmpty) {
+                final text = tester.renderObject<RenderParagraph>(
+                  find.descendant(of: settings, matching: find.byType(RichText)),
+                );
+                expect(
+                  text.getMaxIntrinsicWidth(double.infinity),
+                  lessThanOrEqualTo(text.size.width + 0.01),
+                  reason: where,
+                );
+              }
+              for (final button in [
+                tester.getRect(
+                  find.text(
+                    state.isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
+                  ),
+                ),
+                tester.getRect(find.byIcon(Icons.tune_rounded)),
               ]) {
-                final button = tester.getRect(find.text(label));
                 expect(safe.contains(button.topLeft), isTrue, reason: where);
                 expect(
                   safe.contains(button.bottomRight),

@@ -780,8 +780,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final settingsPill = _NavPill(
       icon: Icons.tune_rounded,
       label: AppLocalizations.of(context)!.settingsTitle,
-      // The narrowed column fits the icon alone, beside the feedback one.
-      showLabel: !sideways || sideColumn > 130,
+      showLabel: true,
       onTap: () => _showSettings(context),
       theme: theme,
     );
@@ -997,7 +996,7 @@ ShapeBorder _pillShape(TunerThemeData theme) => RoundedRectangleBorder(
     );
 
 // A nav-bar pill of the classic layout: Settings (icon and label) or feedback
-// (icon only).
+// (icon only). A label that doesn't fit whole is left out, not cut off.
 class _NavPill extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1016,7 +1015,14 @@ class _NavPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconWidget = Icon(icon, size: 18, color: theme.textSecondary);
-    final pill = Material(
+    final text = Text(
+      label,
+      style: theme.sans(14,
+          weight: FontWeight.w600, color: theme.textSecondary),
+      maxLines: 1,
+      softWrap: false,
+    );
+    Widget pill(bool withLabel) => Material(
       color: theme.surfaceHi,
       shape: _pillShape(theme),
       child: InkWell(
@@ -1024,33 +1030,39 @@ class _NavPill extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: showLabel ? 14 : 10,
+            horizontal: withLabel ? 14 : 10,
             vertical: 10,
           ),
-          child: showLabel
+          child: withLabel
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    iconWidget,
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: theme.sans(14,
-                            weight: FontWeight.w600,
-                            color: theme.textSecondary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                  children: [iconWidget, const SizedBox(width: 6), text],
                 )
               : iconWidget,
         ),
       ),
     );
-    return showLabel ? pill : Semantics(button: true, label: label, child: pill);
+    final iconOnly = Semantics(button: true, label: label, child: pill(false));
+    if (!showLabel) return iconOnly;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(context).style.merge(text.style),
+          ),
+          textScaler: MediaQuery.textScalerOf(context),
+          textDirection: Directionality.of(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        // Padding, icon and gap, and a hair for rounding.
+        return width + 2 * 14 + 18 + 6 + 1 <= box.maxWidth
+            ? pill(true)
+            : iconOnly;
+      },
+    );
   }
 }
 
