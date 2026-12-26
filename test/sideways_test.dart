@@ -9,6 +9,7 @@ import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/layout_provider.dart';
 import 'package:harp_tuner/providers/tuner_provider.dart';
 import 'package:harp_tuner/screens/tuner_screen.dart';
+import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/services/pitch_detection_service.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/theme/theme_provider.dart';
@@ -60,6 +61,7 @@ const _smallestAndroid = (
 );
 const _phones = <_Device>[
   _smallestAndroid,
+  (name: 'the first iPhone SE', size: Size(568, 320), insets: EdgeInsets.zero),
   (name: 'an iPhone SE', size: Size(667, 375), insets: EdgeInsets.zero),
   (
     name: 'an iPhone 17',
@@ -265,7 +267,7 @@ void main() {
     }
 
     testWidgets('every theme draws it', (tester) async {
-      _hold(tester, _phones[2]);
+      _hold(tester, _phones[3]);
       for (final theme in TunerThemes.all) {
         await _open(
           tester,
@@ -361,7 +363,7 @@ void main() {
         final gauge = tester.element(tunerFace);
         final rail = tester.state(find.byType(StringVisualizer));
 
-        for (final device in [_phones[2], _upright, _phones[0], _upright]) {
+        for (final device in [_phones[3], _upright, _phones[0], _upright]) {
           _hold(tester, device);
           await _settle(tester);
           expect(tester.takeException(), isNull, reason: device.name);
@@ -507,6 +509,43 @@ void main() {
         }
       });
     }
+  });
+
+  // Android split screen: wider than tall, yet too narrow for controls on both
+  // sides of the gauge.
+  testWidgets('a narrow split-screen window keeps the upright arrangement', (
+    tester,
+  ) async {
+    _hold(tester, (
+      name: 'half a phone screen',
+      size: const Size(412, 400),
+      insets: EdgeInsets.zero,
+    ));
+    await _open(tester, classic: true, state: _tuning(_string('3A♭')));
+    expect(
+      tester.getSize(find.byType(TunerGauge)).width,
+      greaterThan(300),
+    );
+  });
+
+  testWidgets('the feedback dialog works above the keyboard', (tester) async {
+    FeedbackService.instance.availableForTest = true;
+    addTearDown(() => FeedbackService.instance.availableForTest = false);
+    _hold(tester, _phones[3]);
+    await _open(tester, classic: true);
+    await tester.tap(find.byIcon(Icons.feedback_outlined));
+    await _settle(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 209);
+    final field = find.byType(TextField).first;
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(field).top, lessThan(402 - 209));
+    final send = find.text(_l10n(tester).feedbackSendBtn);
+    await tester.ensureVisible(send);
+    await _settle(tester);
+    expect(send.hitTestable(), findsOneWidget);
   });
 
   testWidgets('the settings sheet uses the height and leaves a strip to close '
