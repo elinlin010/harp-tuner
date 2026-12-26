@@ -60,6 +60,22 @@
 //                        stores yet (its users are testers and Play's pre-launch devices)
 //   data/versions_daily.json  day × platform × app version: active users and `testing` (Firebase
 //                        Analytics, written by --daily)
+//   data/tuning_versions_daily.json  day × platform × app version: users who tuned, tuning sessions
+//                        and how they ended (in_tune | heard | silent | short, see
+//                        lib/services/tuning_analytics.dart; `unknown` = sent before GA4 kept the
+//                        outcome), and `testing` (written by --daily)
+//   data/tuning_versions.json  the last 90 days × platform × app version: the same, plus
+//                        users_in_tune (users with at least one in-tune session). by `all`, and by
+//                        `harp`, `mode`, `layout` and `install_cohort`, named in `value`. Someone who
+//                        updated counts in both versions, so don't add users up. Replaced by every
+//                        --daily run that reaches yesterday
+//   data/tuning_phones.json  the last 90 days × phone × app version × harp: sessions by outcome, so a
+//                        rate can be read without the few phones that retry again and again, and one
+//                        phone can be compared before and after an update. A `phone` is a number
+//                        given to each device model + country + day of first use (GA4 has no user
+//                        id), numbered afresh every run. `tester` = the phone tuned on a build that
+//                        never reached the stores (TestFlight, Play internal testing). Replaced
+//                        like tuning_versions.json
 //   data/crashes_daily.json  day × platform: Crashlytics crash-free users and sessions, crashes,
 //                        non-fatal errors and ANRs (written by --daily; Crashlytics keeps 90 days)
 //   data/crash_versions_daily.json  day × platform × app version: Crashlytics crashes, crashed
@@ -165,6 +181,8 @@ const NEWEST_RELEASE = (() => {
 // Marks app versions that aren't in the stores yet, so the dashboard doesn't read their users as customers.
 const markTesting = (rows) => (NEWEST_RELEASE ? rows.map((r) => ({ ...r,
   testing: isStoreVersion(r.version) && versionCmp(String(r.version), NEWEST_RELEASE) > 0 })) : rows);
+// Went to TestFlight and Play's internal testing, then shipped as 2.0.0. A tag can't tell.
+const TESTING_ONLY = ['1.6.0'];
 const round = (v, d = 4) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 // Device type from a store's or Firebase's device name: App Store "iPhone" / "iPad" / "Desktop"
 // (Mac), Firebase deviceCategory "mobile" / "tablet" / "desktop", Crashlytics form factor.
@@ -1485,6 +1503,81 @@ if (DAILY) {
     }
   });
 
+  // How tuning sessions ended per app version, to see whether a release made tuning harder:
+  // per day, over the last 90 days, and per phone (see the file list at the top).
+  let tuningDayRows = null, tuningVersionRows = null, tuningPhoneRows = null;
+  const tuningVersionsOk = new Set(); // the `by` values whose queries worked
+  const TUNING_FROM = addDays(TO, -89);
+  await step('tuningVersions', async (notes) => {
+    const OUTCOMES = ['in_tune', 'heard', 'silent', 'short'];
+    const ended = onlyEvents(['tuning_end']);
+    const outcomeDim = { name: 'customEvent:outcome' };
+    // Adds one GA4 row (one outcome) to the row with this id.
+    const tally = (map, id, r, extra = {}) => {
+      const key = JSON.stringify(id);
+      if (!map.has(key)) map.set(key, { ...id, ...extra, sessions: 0, in_tune: 0, heard: 0, silent: 0, short: 0, unknown: 0 });
+      const row = map.get(key), o = r['customEvent:outcome'];
+      row.sessions += r.eventCount;
+      row[OUTCOMES.includes(o) ? o : 'unknown'] += r.eventCount;
+      return row;
+    };
+
+    const gaDay = (v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+    const dayDims = [{ name: 'date' }, { name: 'platform' }, { name: 'appVersion' }];
+    const dr = [{ startDate: FROM, endDate: TO }];
+    const perDay = new Map();
+    const dayId = (r) => ({ day: gaDay(r.date), platform: PLATFORM[r.platform], version: r.appVersion });
+    for (const r of await ga4({ dateRanges: dr, dimensions: [...dayDims, outcomeDim], metrics: [{ name: 'eventCount' }], dimensionFilter: ended, limit: 100000 })) {
+      if (PLATFORM[r.platform]) tally(perDay, dayId(r), r, { users: 0 });
+    }
+    for (const r of await ga4({ dateRanges: dr, dimensions: dayDims, metrics: [{ name: 'totalUsers' }], dimensionFilter: ended, limit: 100000 })) {
+      const row = perDay.get(JSON.stringify(dayId(r)));
+      if (row) row.users = r.totalUsers;
+    }
+    tuningDayRows = [...perDay.values()];
+
+    if (TO !== addDays(today, -1)) return;
+    const wide = [{ startDate: TUNING_FROM, endDate: TO }];
+    const breakdowns = { all: null, harp: 'customEvent:harp', mode: 'customEvent:mode', layout: 'customUser:layout', install_cohort: 'customUser:install_cohort' };
+    tuningVersionRows = [];
+    // Each breakdown on its own, so an unregistered dimension doesn't hide the others.
+    for (const [by, dim] of Object.entries(breakdowns)) {
+      try {
+        const dims = [{ name: 'platform' }, { name: 'appVersion' }, ...(dim ? [{ name: dim }] : [])];
+        const id = (r) => ({ from: TUNING_FROM, to: TO, platform: PLATFORM[r.platform], version: r.appVersion, by, value: dim ? r[dim] || '(not set)' : 'all' });
+        const found = new Map();
+        for (const r of await ga4({ dateRanges: wide, dimensions: [...dims, outcomeDim], metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }], dimensionFilter: ended, limit: 100000 })) {
+          if (!PLATFORM[r.platform]) continue;
+          const row = tally(found, id(r), r, { users: 0, users_in_tune: 0 });
+          if (r['customEvent:outcome'] === 'in_tune') row.users_in_tune = r.totalUsers;
+        }
+        // Asked separately: someone with two outcomes is still one user.
+        for (const r of await ga4({ dateRanges: wide, dimensions: dims, metrics: [{ name: 'totalUsers' }], dimensionFilter: ended, limit: 100000 })) {
+          const row = found.get(JSON.stringify(id(r)));
+          if (row) row.users = r.totalUsers;
+        }
+        tuningVersionRows.push(...found.values());
+        tuningVersionsOk.add(by);
+      } catch (e) { notes.push(`Tuning by version and ${by}: ${String(e.message).slice(0, 200)}`); }
+    }
+
+    try {
+      const phones = new Map(), found = new Map();
+      for (const r of await ga4({ dateRanges: wide,
+        dimensions: [{ name: 'platform' }, { name: 'mobileDeviceMarketingName' }, { name: 'mobileDeviceModel' }, { name: 'countryId' }, { name: 'firstSessionDate' },
+          { name: 'appVersion' }, { name: 'customEvent:harp' }, outcomeDim],
+        metrics: [{ name: 'eventCount' }], dimensionFilter: ended, orderBys: [{ dimension: { dimensionName: 'firstSessionDate' } }], limit: 100000 })) {
+        if (!PLATFORM[r.platform]) continue;
+        const who = [r.platform, r.mobileDeviceMarketingName, r.mobileDeviceModel, r.countryId, r.firstSessionDate].join('|');
+        if (!phones.has(who)) phones.set(who, phones.size + 1);
+        tally(found, { from: TUNING_FROM, to: TO, platform: PLATFORM[r.platform], phone: phones.get(who), version: r.appVersion, harp: r['customEvent:harp'] || '(not set)' }, r);
+      }
+      const rows = markTesting([...found.values()]);
+      const testers = new Set(rows.filter((r) => r.testing || TESTING_ONLY.includes(r.version)).map((r) => r.phone));
+      tuningPhoneRows = rows.map((r) => ({ ...r, tester: testers.has(r.phone) }));
+    } catch (e) { notes.push(`Tuning by phone: ${String(e.message).slice(0, 200)}`); }
+  });
+
   // Android devices that open the app but never tune, in far larger numbers than Play sells copies:
   // a "8 Pro" (OnePlus) and devices that report no model. Probably Google's automated checks of each
   // Play upload (not proven, and a few people may be among the ones without a model).
@@ -1567,6 +1660,19 @@ if (DAILY) {
     writeJson(path.join(DATA, 'versions_daily.json'), markTesting([...oldVersions.filter((r) => r.day < FROM || r.day > TO), ...versionRows])
       .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.active_users - a.active_users));
   }
+
+  if (tuningDayRows) {
+    const oldTuning = readJson(path.join(DATA, 'tuning_versions_daily.json'), []);
+    writeJson(path.join(DATA, 'tuning_versions_daily.json'), markTesting([...oldTuning.filter((r) => r.day < FROM || r.day > TO), ...tuningDayRows])
+      .sort((a, b) => a.day.localeCompare(b.day) || a.platform.localeCompare(b.platform) || b.sessions - a.sessions || a.version.localeCompare(b.version)));
+  }
+  // A breakdown whose query failed keeps its earlier rows.
+  if (tuningVersionsOk.size) writeJson(path.join(DATA, 'tuning_versions.json'),
+    markTesting([...readJson(path.join(DATA, 'tuning_versions.json'), []).filter((r) => !tuningVersionsOk.has(r.by)), ...tuningVersionRows])
+      .sort((a, b) => a.by.localeCompare(b.by) || a.platform.localeCompare(b.platform) || a.version.localeCompare(b.version, 'en', { numeric: true })
+        || String(a.value).localeCompare(String(b.value))));
+  if (tuningPhoneRows) writeJson(path.join(DATA, 'tuning_phones.json'), tuningPhoneRows
+    .sort((a, b) => a.phone - b.phone || a.version.localeCompare(b.version, 'en', { numeric: true }) || a.harp.localeCompare(b.harp)));
 
   if (themeRows && themeQueriesOk.size) writeJson(path.join(DATA, 'app_themes.json'),
     [...readJson(path.join(DATA, 'app_themes.json'), []).filter((r) => r.by && !themeQueriesOk.has(`${r.kind}|${r.by}`)), ...themeRows]

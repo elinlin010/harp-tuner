@@ -17,7 +17,9 @@ Firestore in-app feedback        ─┘
   `data/versions_daily.json`; Crashlytics crash-free users, crashes, non-fatal
   errors and ANRs go to `data/crashes_daily.json`, crashes per app version to
   `data/crash_versions_daily.json`, and the top issues of the last 7 and 28
-  days to `data/crash_issues.json`). The last 14 days are re-collected each
+  days to `data/crash_issues.json`; how tuning sessions ended per app version
+  goes to `data/tuning_versions_daily.json`, `data/tuning_versions.json` and
+  `data/tuning_phones.json`). The last 14 days are re-collected each
   run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
   input `daily_from`) backfills older days, once, from the first data day.
   The dashboard's Day / Week / Month switch reads it. Android revenue by day
