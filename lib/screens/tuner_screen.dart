@@ -851,6 +851,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
     final modeToggle = ModeToggle(
       mode: tuner.tunerMode,
       onChanged: notifier.setTunerMode,
+      fill: sideways,
       theme: theme,
     );
     final rail = StringVisualizer(
@@ -899,10 +900,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           child: sideways
               // Held sideways, the pieces sit where the Tuner layout has
               // them: gauge in the middle, above the string it reads, the
-              // cards that open settings on the left, Start / Stop alone on
-              // the right, and the strings along the bottom, where the
-              // snackbars rise. The mode toggle takes the lights' place under
-              // the gauge. Feedback is in Settings.
+              // cards that open settings on the left, Start / Stop on the
+              // right under the mode toggle, and the strings along the
+              // bottom, where the snackbars rise. Feedback is in Settings.
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -923,22 +923,26 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
                                 child: settingsCards,
                               ),
                             ),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  Expanded(child: gauge),
-                                  if (hasHarp) ...[
-                                    modeToggle,
-                                    const SizedBox(height: 8),
-                                  ],
-                                ],
-                              ),
-                            ),
+                            Expanded(child: gauge),
                             SizedBox(
                               width: sideColumn,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: listenButton,
+                                child: LayoutBuilder(
+                                  builder: (context, box) => Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      // In a window too low for both, Start /
+                                      // Stop stays.
+                                      if (hasHarp && box.maxHeight >= 90) ...[
+                                        modeToggle,
+                                        const SizedBox(height: 8),
+                                      ],
+                                      Expanded(child: listenButton),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ],
