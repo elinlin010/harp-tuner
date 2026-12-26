@@ -449,9 +449,6 @@ class TunerNotifier extends Notifier<TunerState> {
     );
     _quietStart = auto;
     _armAutoStop();
-    // Left the screen while Start was still asking for permission:
-    // resumeFromBackground takes the mic.
-    if (!_inFront) return;
     unawaited(_screenWake.enable());
     _attachMicSubscription();
   }
@@ -499,6 +496,10 @@ class TunerNotifier extends Notifier<TunerState> {
   /// listening, or goes back to idle when that isn't possible or would stop
   /// another app's music.
   Future<void> resumeFromBackground() async {
+    // `resumed` also follows a mere loss of focus (notification shade), where
+    // the mic was never let go of. On Android it may be off for a playing
+    // string, whose own sound would count as another app's below.
+    if (_inFront) return;
     _inFront = true;
     if (!state.isListening || _pitchSub != null) return;
     final request = _listenRequests;
@@ -580,6 +581,9 @@ class TunerNotifier extends Notifier<TunerState> {
 
   void _attachMicSubscription() {
     if (_pitchSub != null) return; // already subscribed — don't create a second one
+    // Left the screen meanwhile (a permission question, a tapped string's
+    // tone): resumeFromBackground takes the mic.
+    if (!_inFront) return;
     _pitchSub = _service.start().listen(
       _onMicFrame,
       onError: (e) async {

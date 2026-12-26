@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harp_tuner/data/harp_presets.dart';
 import 'package:harp_tuner/l10n/app_localizations.dart';
 import 'package:harp_tuner/models/harp_type.dart';
 import 'package:harp_tuner/providers/layout_provider.dart';
@@ -16,6 +17,7 @@ import 'package:harp_tuner/services/analytics_service.dart';
 import 'package:harp_tuner/services/audio_output_service.dart';
 import 'package:harp_tuner/services/feedback_service.dart';
 import 'package:harp_tuner/services/pitch_detection_service.dart';
+import 'package:harp_tuner/services/tone_player_service.dart';
 import 'package:harp_tuner/services/tuning_analytics.dart';
 import 'package:harp_tuner/theme/app_theme.dart';
 import 'package:harp_tuner/widgets/device_tuner.dart';
@@ -69,6 +71,17 @@ class _Output extends AudioOutputService {
   Future<bool> isMuted() async => false;
 }
 
+class _Tone extends TonePlayerService {
+  @override
+  Future<void> play(double hz) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  void precompute(List<double> frequencies) {}
+  @override
+  void dispose() {}
+}
+
 class _Notifier extends TunerNotifier {
   _Notifier(this.mic, this.output, this.wake);
   final _Mic mic;
@@ -77,7 +90,10 @@ class _Notifier extends TunerNotifier {
   @override
   TunerState build() {
     injectServicesForTest(
-        pitchDetection: mic, audioOutput: output, screenWake: wake);
+        pitchDetection: mic,
+        tonePlayer: _Tone(),
+        audioOutput: output,
+        screenWake: wake);
     return super.build();
   }
 }
@@ -337,6 +353,45 @@ void main() {
       expect(mic.starts, 0);
       await _comeBack(tester);
       expect(_state(tester).isListening, isTrue);
+      expect(mic.open, isTrue);
+      _notifier(tester).stopListening();
+      await _settle(tester);
+    });
+
+    // Android: the mic is off while a tapped string plays, and that tone is
+    // "music" to the system.
+    testWidgets('notification shade while a tapped string plays: goes on',
+        (tester) async {
+      await tester.pumpWidget(_app({}));
+      await _settle(tester);
+      await _notifier(tester).startListening();
+      unawaited(_notifier(tester)
+          .playReferenceString(HarpPresets.leverHarp(34).first));
+      await tester.pump();
+      expect(mic.open, isFalse);
+      output.playing = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _settle(tester);
+      expect(_state(tester).isListening, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+      expect(mic.open, isTrue);
+      _notifier(tester).stopListening();
+      await _settle(tester);
+    });
+
+    testWidgets('left just as a tapped string starts: the mic stays off',
+        (tester) async {
+      await tester.pumpWidget(_app({}));
+      await _settle(tester);
+      await _notifier(tester).startListening();
+      final tone = _notifier(tester)
+          .playReferenceString(HarpPresets.leverHarp(34).first);
+      await _leave(tester);
+      await tone;
+      await tester.pump(const Duration(seconds: 2));
+      expect(mic.open, isFalse);
+      await _comeBack(tester);
       expect(mic.open, isTrue);
       _notifier(tester).stopListening();
       await _settle(tester);
