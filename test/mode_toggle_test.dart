@@ -9,6 +9,7 @@ Widget _toggle({
   TunerMode mode = TunerMode.auto,
   ValueChanged<TunerMode>? onChanged,
   TunerThemeData theme = TunerThemes.linen,
+  bool fill = false,
 }) {
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -20,6 +21,7 @@ Widget _toggle({
           mode: mode,
           onChanged: onChanged ?? (_) {},
           theme: theme,
+          fill: fill,
         ),
       ),
     ),
@@ -85,6 +87,19 @@ void main() {
       await tester.tap(find.byIcon(Icons.graphic_eq_rounded));
       expect(callCount, 1);
     });
+  });
+
+  testWidgets('filling its width, both modes are named and can be tapped',
+      (tester) async {
+    for (final mode in TunerMode.values) {
+      final tapped = <TunerMode>[];
+      await tester.pumpWidget(
+          _toggle(mode: mode, fill: true, onChanged: tapped.add));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Auto'));
+      await tester.tap(find.text('Reference'));
+      expect(tapped, [TunerMode.auto, TunerMode.reference]);
+    }
   });
 
   group('ModeToggle — state consistency', () {

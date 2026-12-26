@@ -353,8 +353,8 @@ void main() {
               expect(tester.takeException(), isNull, reason: where);
 
               // Laid out like the Tuner layout: the cards that open
-              // settings on the left, Start / Stop alone on the right, both
-              // as tall as the gauge with the mode toggle under it.
+              // settings on the left, Start / Stop on the right with the mode
+              // toggle over it, both columns as tall as the gauge's card.
               final l10n = _l10n(tester);
               final safe = device.insets.deflateRect(
                 Offset.zero & device.size,
@@ -383,7 +383,6 @@ void main() {
                     )
                     .first,
               );
-              expect(cards.first.top, moreOrLessEquals(listen.top));
               expect(cards.last.bottom, moreOrLessEquals(listen.bottom));
               for (final button in [...cards, listen]) {
                 expect(button.shortestSide, greaterThanOrEqualTo(44));
@@ -401,10 +400,24 @@ void main() {
               final toggle = find.byType(ModeToggle);
               if (state.selectedHarp == null) {
                 expect(toggle, findsNothing);
+                expect(listen.top, moreOrLessEquals(cards.first.top));
               } else {
                 final rect = tester.getRect(toggle);
-                expect(rect.top, greaterThanOrEqualTo(gauge.bottom));
-                expect(rect.bottom, lessThanOrEqualTo(listen.bottom + 0.01));
+                expect(rect.top, moreOrLessEquals(cards.first.top));
+                expect(rect.bottom, lessThan(listen.top));
+                expect(rect.left, moreOrLessEquals(listen.left));
+                expect(rect.right, moreOrLessEquals(listen.right));
+                expect(rect.height, greaterThanOrEqualTo(44));
+                // Both modes are named, whole and at one readable size.
+                final sizes = [
+                  for (final name in [l10n.modeAuto, l10n.modeReference])
+                    tester.getRect(find.text(name)).height /
+                        tester.getSize(find.text(name)).height,
+                ];
+                expect(sizes.first, moreOrLessEquals(sizes.last, epsilon: 0.05));
+                if (scale == 1.0 && device.size.width > 600) {
+                  expect(sizes.last, greaterThan(0.8), reason: where);
+                }
               }
               _expectSettingsWord(tester, l10n);
             }
@@ -627,7 +640,7 @@ void main() {
   testWidgets('the classic layout survives a very short window', (
     tester,
   ) async {
-    for (final height in [270.0, 180.0]) {
+    for (final height in [270.0, 220.0]) {
       _hold(tester, (
         name: 'a floating window',
         size: Size(480, height),

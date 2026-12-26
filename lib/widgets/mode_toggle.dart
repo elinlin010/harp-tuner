@@ -9,12 +9,32 @@ class ModeToggle extends StatelessWidget {
   final ValueChanged<TunerMode> onChanged;
   final TunerThemeData theme;
 
+  /// Fill the width given and name both modes, instead of only the active one
+  /// in a pill as wide as it needs: over the Start / Stop button of the classic
+  /// layout held sideways.
+  final bool fill;
+
   const ModeToggle({
     super.key,
     required this.mode,
     required this.onChanged,
     required this.theme,
+    this.fill = false,
   });
+
+  // Filling, each tab gets width in proportion to what it shows: "Riferimento"
+  // needs far more than "Auto", and both keep the same text size this way.
+  Widget _share(BuildContext context, _Tab tab) {
+    if (!fill) return tab;
+    final text = TextPainter(
+      text: TextSpan(text: tab.label, style: tab._labelStyle(null)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = text.width + _Tab._iconWidth + 2 * _Tab._fillPadding;
+    text.dispose();
+    return Expanded(flex: width.ceil(), child: tab);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,22 +49,30 @@ class ModeToggle extends StatelessWidget {
         builder: (context) {
           final l10n = AppLocalizations.of(context)!;
           return Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
             children: [
-              _Tab(
-                // Tuning fork concept: graphic_eq shows frequency bars (pitch analysis)
-                icon: Icons.graphic_eq_rounded,
-                label: l10n.modeAuto,
-                active: mode == TunerMode.auto,
-                onTap: () => onChanged(TunerMode.auto),
-                theme: theme,
+              _share(
+                context,
+                _Tab(
+                  // Tuning fork concept: graphic_eq shows frequency bars (pitch analysis)
+                  icon: Icons.graphic_eq_rounded,
+                  label: l10n.modeAuto,
+                  active: mode == TunerMode.auto,
+                  onTap: () => onChanged(TunerMode.auto),
+                  theme: theme,
+                  fill: fill,
+                ),
               ),
-              _Tab(
-                icon: Icons.volume_up_rounded,
-                label: l10n.modeReference,
-                active: mode == TunerMode.reference,
-                onTap: () => onChanged(TunerMode.reference),
-                theme: theme,
+              _share(
+                context,
+                _Tab(
+                  icon: Icons.volume_up_rounded,
+                  label: l10n.modeReference,
+                  active: mode == TunerMode.reference,
+                  onTap: () => onChanged(TunerMode.reference),
+                  theme: theme,
+                  fill: fill,
+                ),
               ),
             ],
           );
@@ -60,6 +88,7 @@ class _Tab extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
   final TunerThemeData theme;
+  final bool fill;
 
   const _Tab({
     required this.icon,
@@ -67,7 +96,16 @@ class _Tab extends StatelessWidget {
     required this.active,
     required this.onTap,
     required this.theme,
+    required this.fill,
   });
+
+  static const _iconSize = 14.0;
+  static const _iconGap = 5.0;
+  static const _iconWidth = _iconSize + _iconGap;
+  static const _fillPadding = 6.0;
+
+  TextStyle _labelStyle(Color? color) =>
+      theme.sans(12, weight: FontWeight.w600, color: color);
 
   @override
   Widget build(BuildContext context) {
@@ -79,15 +117,50 @@ class _Tab extends StatelessWidget {
     final isWood = theme.isWood;
     final activeColor = isWood ? WoodMaterials.onGold : theme.inTune;
 
+    // A name has to be read, so it is less dim than an icon alone.
+    final color = active
+        ? activeColor
+        : fill
+        ? theme.textSecondary
+        : theme.textDim;
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: _iconSize, color: color),
+        // Label slides in/out via ClipRect + AnimatedAlign widthFactor.
+        // widthFactor 0→1 collapses/expands the label width while the
+        // AnimatedContainer below simultaneously adjusts the padding,
+        // giving a single smooth pill-resize animation.
+        ClipRect(
+          child: AnimatedAlign(
+            duration: animDuration,
+            curve: Curves.easeInOut,
+            alignment: Alignment.centerLeft,
+            widthFactor: active || fill ? 1.0 : 0.0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(width: _iconGap),
+                Text(label, style: _labelStyle(fill ? color : activeColor)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: animDuration,
         curve: Curves.easeInOut,
-        padding: EdgeInsets.symmetric(
-          horizontal: active ? 12 : 9,
-          vertical: 12,
-        ),
+        // Filling: 46 tall with the toggle's own edge, however small the
+        // label.
+        alignment: fill ? Alignment.center : null,
+        constraints: fill ? const BoxConstraints(minHeight: 40) : null,
+        padding: fill
+            ? const EdgeInsets.symmetric(horizontal: _fillPadding, vertical: 8)
+            : EdgeInsets.symmetric(horizontal: active ? 12 : 9, vertical: 12),
         decoration: isWood
             ? BoxDecoration(
                 gradient: active
@@ -113,38 +186,9 @@ class _Tab extends StatelessWidget {
                       )
                     : null,
               ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: active ? activeColor : theme.textDim),
-            // Label slides in/out via ClipRect + AnimatedAlign widthFactor.
-            // widthFactor 0→1 collapses/expands the label width while the
-            // AnimatedContainer above simultaneously adjusts the padding,
-            // giving a single smooth pill-resize animation.
-            ClipRect(
-              child: AnimatedAlign(
-                duration: animDuration,
-                curve: Curves.easeInOut,
-                alignment: Alignment.centerLeft,
-                widthFactor: active ? 1.0 : 0.0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 5),
-                    Text(
-                      label,
-                      style: theme.sans(
-                        12,
-                        weight: FontWeight.w600,
-                        color: activeColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+        child: fill
+            ? FittedBox(fit: BoxFit.scaleDown, child: content)
+            : content,
       ),
     );
   }
