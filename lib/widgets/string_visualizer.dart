@@ -56,6 +56,25 @@ class _StringVisualizerState extends State<StringVisualizer> {
     }
   }
 
+  // Turning the phone changes the rail's width: centre the lit string again,
+  // or else keep the middle of the rail where it was.
+  double? _width;
+  void _keepCentre(double width) {
+    final old = _width;
+    _width = width;
+    if (old == null || old == width || !_scrollCtrl.hasClients) return;
+    final centre = _scrollCtrl.offset + old / 2;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollCtrl.hasClients) return;
+      final active = widget.activeString;
+      final idx = active == null ? -1 : widget.strings.indexOf(active);
+      final target = idx < 0 ? centre : 20 + (idx + 0.5) * _kItemWidth;
+      _scrollCtrl.jumpTo(
+        (target - width / 2).clamp(0.0, _scrollCtrl.position.maxScrollExtent),
+      );
+    });
+  }
+
   void _scrollToActive() {
     if (!_scrollCtrl.hasClients) return;
     final idx = widget.strings.indexWhere((s) => s == widget.activeString);
@@ -199,7 +218,14 @@ class _StringVisualizerState extends State<StringVisualizer> {
                   : railEdges,
             ),
           ),
-          Positioned.fill(child: list),
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                _keepCentre(box.maxWidth);
+                return list;
+              },
+            ),
+          ),
         ],
       ),
     );

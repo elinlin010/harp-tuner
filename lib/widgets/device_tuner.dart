@@ -23,21 +23,139 @@ import 'wood_surface.dart';
 //  It has no auto / reference modes: it always tunes to the nearest string,
 //  and tapping a string plays that string's tone.
 //
-//  The art is laid out on a fixed 390 × 800 board and scaled as one piece to
-//  the space it gets, so the case keeps its proportions on every phone.
+//  The art is laid out on a fixed board and scaled as one piece to the space
+//  it gets, so the case keeps its proportions on every phone: 390 × 800
+//  upright, 800 × 400 lying on its side (_Board.upright / _Board.sideways).
+//  Both boards hold the same pieces in the same widget tree, so turning the
+//  phone moves them and keeps their state (needle, string rail).
 
 const double kDeviceWidth = 390;
 const double kDeviceHeight = 800;
 
-// Needle scale geometry (board coordinates).
-const double _cx = 195;
-const double _cy = 496;
-const double _r = 240;
-const double _degPerCent = 0.68;
 const double _inTuneCents = 15; // same threshold as the classic gauge
 
 // How much of a raised key's side shows below its face.
 const double _keyDepth = 4;
+
+/// Where everything sits on the case, in board coordinates.
+class _Board {
+  final Size size;
+  final Path Function() body;
+  final Path Function() screen;
+
+  /// The needle's pivot, the scale's radius and how far a cent turns it.
+  final Offset pivot;
+  final double radius;
+  final double degPerCent;
+
+  /// How far above the arc its 0 is printed.
+  final double zeroLift;
+
+  /// How much wider than tall the screen's glow is, on a wide screen.
+  final double glowStretch;
+
+  final Rect note;
+  final double noteSize;
+  final Rect lights;
+
+  /// Gap between the lights and the printed ♭ / ♯ beside them.
+  final double glyphGap;
+  final Rect rail;
+  final Rect start;
+
+  /// The Start / Stop key's icon sits above its label, not beside it.
+  final bool stackedStart;
+  final Rect instrument;
+  final Rect a4;
+  final Rect settings;
+
+  /// The settings key has room for its word beside the icon.
+  final bool labelledSettings;
+
+  /// Speaker grille and brand, where there is room for them.
+  final Rect? grille;
+  final double? brandTop;
+
+  const _Board({
+    required this.size,
+    required this.body,
+    required this.screen,
+    required this.pivot,
+    required this.radius,
+    required this.degPerCent,
+    required this.zeroLift,
+    this.glowStretch = 1,
+    required this.note,
+    required this.noteSize,
+    required this.lights,
+    required this.glyphGap,
+    required this.rail,
+    required this.start,
+    this.stackedStart = false,
+    required this.instrument,
+    required this.a4,
+    required this.settings,
+    this.labelledSettings = false,
+    this.grille,
+    this.brandTop,
+  });
+
+  // The keys end at y 668: clear of the floating snackbars that rise from
+  // the bottom of the screen. The grille and brand sit under those.
+  static const upright = _Board(
+    size: Size(kDeviceWidth, kDeviceHeight),
+    body: deviceBodyPath,
+    screen: deviceScreenPath,
+    pivot: Offset(195, 496),
+    radius: 240,
+    degPerCent: 0.68,
+    zeroLift: 28,
+    note: Rect.fromLTWH(30, 84, 330, 112),
+    noteSize: 108,
+    lights: Rect.fromLTWH(129, 365, 132, 28),
+    glyphGap: 5,
+    rail: Rect.fromLTWH(30, 406, 330, 126),
+    start: Rect.fromLTWH(30, 542, 330, 70),
+    instrument: Rect.fromLTWH(30, 620, 150, 48),
+    a4: Rect.fromLTWH(190, 620, 98, 48),
+    settings: Rect.fromLTWH(298, 620, 62, 48),
+    grille: Rect.fromLTWH(30, 690, 330, 58),
+    brandTop: 762,
+  );
+
+  // The note, the needle, the lights and the lit string share the board's
+  // centre line, as upright. The keys that open settings sit on the left and
+  // Start / Stop has the right side to itself, under the thumbs of two hands
+  // holding the phone. The string rail runs along the bottom, so a floating
+  // snackbar covers strings and never a key.
+  static const sideways = _Board(
+    size: Size(800, 400),
+    body: _sidewaysBodyPath,
+    screen: _sidewaysScreenPath,
+    pivot: Offset(400, 507),
+    radius: 364,
+    degPerCent: 0.45,
+    zeroLift: 23,
+    glowStretch: 1.7,
+    note: Rect.fromLTRB(232, 33, 568, 113),
+    noteSize: 82,
+    lights: Rect.fromLTRB(340, 226, 460, 252),
+    glyphGap: 5,
+    rail: Rect.fromLTRB(26, 264, 774, 388),
+    start: Rect.fromLTRB(610, 54, 768, 248),
+    stackedStart: true,
+    instrument: Rect.fromLTRB(32, 54, 190, 114),
+    a4: Rect.fromLTRB(32, 121, 190, 181),
+    settings: Rect.fromLTRB(32, 188, 190, 248),
+    labelledSettings: true,
+  );
+
+  /// The point [r] from the pivot in the direction of [cents].
+  Offset at(double cents, double r) {
+    final a = cents * degPerCent * pi / 180;
+    return pivot + Offset(r * sin(a), -r * cos(a));
+  }
+}
 
 class DeviceTuner extends StatelessWidget {
   final double? cents;
@@ -62,6 +180,9 @@ class DeviceTuner extends StatelessWidget {
   /// Points at the instrument key: it takes over the Start key's halo while
   /// a note on screen says the instrument can be changed there.
   final bool highlightInstrument;
+
+  /// Draw the case lying on its side, for a window wider than tall.
+  final bool sideways;
   final TunerThemeData theme;
 
   const DeviceTuner({
@@ -82,11 +203,13 @@ class DeviceTuner extends StatelessWidget {
     this.onSettings,
     this.onSettingsSection,
     this.highlightInstrument = false,
+    this.sideways = false,
     required this.theme,
   });
 
   @override
   Widget build(BuildContext context) {
+    final b = sideways ? _Board.sideways : _Board.upright;
     final f = theme.device;
     final l10n = AppLocalizations.of(context)!;
     final hasHarp = harp != null;
@@ -114,9 +237,8 @@ class DeviceTuner extends StatelessWidget {
         ? theme.inTune
         : f.iconOff;
 
-    final board = SizedBox(
-      width: kDeviceWidth,
-      height: kDeviceHeight,
+    final board = SizedBox.fromSize(
+      size: b.size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -125,6 +247,7 @@ class DeviceTuner extends StatelessWidget {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _CasePainter(
+                  board: b,
                   finish: f,
                   unitLabel: l10n.deviceScaleUnit,
                   labelStyle: theme.sans(15, weight: FontWeight.w600, color: f.ink),
@@ -145,6 +268,7 @@ class DeviceTuner extends StatelessWidget {
               curve: Curves.easeOutCubic,
               builder: (_, value, _) => CustomPaint(
                 painter: _NeedlePainter(
+                  board: b,
                   cents: value,
                   color: f.ink.withValues(alpha: hasSignal ? 1.0 : 0.25),
                 ),
@@ -153,11 +277,8 @@ class DeviceTuner extends StatelessWidget {
           ),
 
           // Note (no Hz readout: the note, needle and lights say it all).
-          Positioned(
-            left: 30,
-            width: 330,
-            top: 84,
-            height: 112,
+          Positioned.fromRect(
+            rect: b.note,
             child: Semantics(
               label: isStale ? l10n.gaugeStaleSemantics : null,
               child: AnimatedOpacity(
@@ -169,7 +290,7 @@ class DeviceTuner extends StatelessWidget {
                     ? _NoteReadout(
                         noteName: noteName!,
                         octave: octave,
-                        style: theme.sans(108,
+                        style: theme.sans(b.noteSize,
                                 weight: FontWeight.w500, color: f.ink)
                             .copyWith(height: 1.0, letterSpacing: -1),
                       )
@@ -190,22 +311,19 @@ class DeviceTuner extends StatelessWidget {
           ),
           // ♭ / ✓ / ♯ lights.
           Positioned(
-            left: 104,
-            top: 367,
+            left: b.lights.left - b.glyphGap - 20,
+            top: b.lights.top + 2,
             width: 20,
             child: ExcludeSemantics(child: _SilkGlyph('♭', f.silk)),
           ),
           Positioned(
-            left: 266,
-            top: 367,
+            left: b.lights.right + b.glyphGap,
+            top: b.lights.top + 2,
             width: 20,
             child: ExcludeSemantics(child: _SilkGlyph('♯', f.silk)),
           ),
-          Positioned(
-            left: 129,
-            top: 365,
-            width: 132,
-            height: 28,
+          Positioned.fromRect(
+            rect: b.lights,
             child: Semantics(
               label: isFlat
                   ? l10n.pitchLightFlatLabel
@@ -239,11 +357,8 @@ class DeviceTuner extends StatelessWidget {
           ),
 
           // String rail in its recess, or a second grille with no instrument.
-          Positioned(
-            left: 30,
-            top: 406,
-            width: 330,
-            height: 126,
+          Positioned.fromRect(
+            rect: b.rail,
             child: hasHarp
                 ? _Recess(
                     finish: f,
@@ -264,11 +379,8 @@ class DeviceTuner extends StatelessWidget {
           // Keys: Start / Stop (full width, labelled, beckoning while idle),
           // then instrument, A4 and settings. All clear of the floating
           // snackbars that rise from the bottom of the screen.
-          Positioned(
-            left: 30,
-            top: 542,
-            width: 330,
-            height: 70,
+          Positioned.fromRect(
+            rect: b.start,
             child: _Beckon(
               active: !isListening && !reduceMotion && !highlightInstrument,
               finish: f,
@@ -277,6 +389,7 @@ class DeviceTuner extends StatelessWidget {
                 icon: isListening ? Icons.stop_rounded : Icons.mic_rounded,
                 label: isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
                 showLabel: true,
+                stacked: b.stackedStart,
                 lit: true,
                 labelStyle: theme.sans(22, weight: FontWeight.w700),
                 finish: f,
@@ -285,11 +398,8 @@ class DeviceTuner extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 30,
-            top: 620,
-            width: 150,
-            height: 48,
+          Positioned.fromRect(
+            rect: b.instrument,
             child: _Beckon(
               active: highlightInstrument,
               color: pointer,
@@ -310,11 +420,8 @@ class DeviceTuner extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 190,
-            top: 620,
-            width: 98,
-            height: 48,
+          Positioned.fromRect(
+            rect: b.a4,
             child: _DeviceKey(
               pressed: false,
               label: l10n.settingsDisplayLabelA4,
@@ -329,15 +436,14 @@ class DeviceTuner extends StatelessWidget {
                   : () => onSettingsSection!(SettingsSection.a4),
             ),
           ),
-          Positioned(
-            left: 298,
-            top: 620,
-            width: 62,
-            height: 48,
+          Positioned.fromRect(
+            rect: b.settings,
             child: _DeviceKey(
               pressed: false,
               icon: Icons.settings_rounded,
               label: l10n.settingsTitle,
+              showLabel: b.labelledSettings,
+              labelStyle: keyValue,
               finish: f,
               duration: quick,
               onTap: onSettings,
@@ -345,28 +451,27 @@ class DeviceTuner extends StatelessWidget {
           ),
 
           // Speaker grille, under where the floating snackbars rise.
-          Positioned(
-            left: 30,
-            top: 690,
-            width: 330,
-            height: 58,
-            child: CustomPaint(painter: _GrillePainter(f)),
-          ),
+          if (b.grille != null)
+            Positioned.fromRect(
+              rect: b.grille!,
+              child: CustomPaint(painter: _GrillePainter(f)),
+            ),
 
           // Brand.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 762,
-            child: ExcludeSemantics(
-              child: Text(
-                l10n.deviceBrand,
-                textAlign: TextAlign.center,
-                style: theme.sans(12, weight: FontWeight.w700, color: f.silk)
-                    .copyWith(letterSpacing: 3.5),
+          if (b.brandTop != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: b.brandTop,
+              child: ExcludeSemantics(
+                child: Text(
+                  l10n.deviceBrand,
+                  textAlign: TextAlign.center,
+                  style: theme.sans(12, weight: FontWeight.w700, color: f.silk)
+                      .copyWith(letterSpacing: 3.5),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -376,7 +481,13 @@ class DeviceTuner extends StatelessWidget {
     // screen and keys).
     return MediaQuery.withNoTextScaling(
       child: Center(
-        child: FittedBox(fit: BoxFit.contain, child: board),
+        // Upright, the case is drawn at most at its own size; on its side it
+        // fills the space it gets, on a tablet too.
+        child: SizedBox(
+          width: sideways ? double.infinity : null,
+          height: sideways ? double.infinity : null,
+          child: FittedBox(fit: BoxFit.contain, child: board),
+        ),
       ),
     );
   }
@@ -529,6 +640,9 @@ class _DeviceKey extends StatelessWidget {
   final String label;
   final String? value;
   final bool showLabel;
+
+  /// Puts the icon above the label ([showLabel]'s), for a tall key.
+  final bool stacked;
   final bool lit;
 
   /// Outlines the face in this colour: the key a note is pointing at.
@@ -545,6 +659,7 @@ class _DeviceKey extends StatelessWidget {
     required this.label,
     this.value,
     this.showLabel = false,
+    this.stacked = false,
     this.lit = false,
     this.accent,
     this.labelStyle,
@@ -590,24 +705,32 @@ class _DeviceKey extends StatelessWidget {
         ),
       );
     } else if (showLabel) {
-      face = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          iconWidget,
-          const SizedBox(width: 10),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: (labelStyle ?? const TextStyle())
-                    .copyWith(color: fg, shadows: shadows),
-              ),
-            ),
-          ),
-        ],
+      final text = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: (labelStyle ?? const TextStyle())
+              .copyWith(color: fg, shadows: shadows),
+        ),
       );
+      face = stacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 52, color: fg, shadows: shadows),
+                const SizedBox(height: 2),
+                text,
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                iconWidget,
+                const SizedBox(width: 10),
+                Flexible(child: text),
+              ],
+            );
     } else {
       face = iconWidget;
     }
@@ -811,18 +934,38 @@ Path deviceScreenPath() => Path()
   ..quadraticBezierTo(30, 344, 30, 336)
   ..close();
 
-Offset _pt(double cents, double r) {
-  final a = cents * _degPerCent * pi / 180;
-  return Offset(_cx + r * sin(a), _cy - r * cos(a));
-}
+/// The case on its side: the same moulding, with a longer, flatter arch.
+Path _sidewaysBodyPath() => Path()
+  ..moveTo(6, 76)
+  ..cubicTo(6, 46, 22, 32, 52, 29)
+  ..quadraticBezierTo(400, 1, 748, 29)
+  ..cubicTo(778, 32, 794, 46, 794, 76)
+  ..lineTo(794, 376)
+  ..quadraticBezierTo(794, 396, 774, 396)
+  ..lineTo(26, 396)
+  ..quadraticBezierTo(6, 396, 6, 376)
+  ..close();
+
+Path _sidewaysScreenPath() => Path()
+  ..moveTo(212, 62)
+  ..cubicTo(212, 44, 222, 37, 242, 34)
+  ..quadraticBezierTo(400, 24, 558, 34)
+  ..cubicTo(578, 37, 588, 44, 588, 62)
+  ..lineTo(588, 204)
+  ..quadraticBezierTo(588, 212, 580, 212)
+  ..lineTo(220, 212)
+  ..quadraticBezierTo(212, 212, 212, 204)
+  ..close();
 
 class _CasePainter extends CustomPainter {
+  final _Board board;
   final DeviceFinish finish;
   final String unitLabel;
   final TextStyle labelStyle;
   final TextStyle unitStyle;
 
   _CasePainter({
+    required this.board,
     required this.finish,
     required this.unitLabel,
     required this.labelStyle,
@@ -832,8 +975,8 @@ class _CasePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final f = finish;
-    final body = deviceBodyPath();
-    final screen = deviceScreenPath();
+    final body = board.body();
+    final screen = board.screen();
     final bounds = body.getBounds();
     final caseGradient = LinearGradient(
       begin: Alignment.topCenter,
@@ -889,6 +1032,9 @@ class _CasePainter extends CustomPainter {
           radius: 0.75,
           colors: f.lcd,
           stops: const [0, 0.6, 1],
+          transform: board.glowStretch == 1
+              ? null
+              : _Widen(board.glowStretch),
         ).createShader(screenBounds),
     );
 
@@ -909,8 +1055,9 @@ class _CasePainter extends CustomPainter {
 
   void _paintScale(Canvas canvas) {
     final ink = finish.ink;
-    final arc = Rect.fromCircle(center: const Offset(_cx, _cy), radius: _r);
-    final sweep = 100 * _degPerCent * pi / 180;
+    final r0 = board.radius;
+    final arc = Rect.fromCircle(center: board.pivot, radius: r0);
+    final sweep = 100 * board.degPerCent * pi / 180;
     final start = -pi / 2 - sweep / 2;
     canvas.drawArc(
       arc,
@@ -923,9 +1070,9 @@ class _CasePainter extends CustomPainter {
         ..color = ink,
     );
     // In-tune band, ±5 cents.
-    final bandSweep = 10 * _degPerCent * pi / 180;
+    final bandSweep = 10 * board.degPerCent * pi / 180;
     canvas.drawArc(
-      Rect.fromCircle(center: const Offset(_cx, _cy), radius: _r - 6),
+      Rect.fromCircle(center: board.pivot, radius: r0 - 6),
       -pi / 2 - bandSweep / 2,
       bandSweep,
       false,
@@ -938,8 +1085,8 @@ class _CasePainter extends CustomPainter {
     for (var c = -50; c <= 50; c += 2) {
       final major = c % 10 == 0;
       canvas.drawLine(
-        _pt(c.toDouble(), _r),
-        _pt(c.toDouble(), _r + (major ? 12 : 6)),
+        board.at(c.toDouble(), r0),
+        board.at(c.toDouble(), r0 + (major ? 12 : 6)),
         Paint()
           ..strokeWidth = major ? 1.6 : 0.9
           ..color = ink,
@@ -947,7 +1094,7 @@ class _CasePainter extends CustomPainter {
     }
     // ▼ markers at the in-tune limits (±15 cents).
     for (final c in const [-15.0, 15.0]) {
-      final m = _pt(c, _r + 19);
+      final m = board.at(c, r0 + 19);
       canvas.drawPath(
         Path()
           ..moveTo(m.dx - 4.5, m.dy - 4)
@@ -957,12 +1104,12 @@ class _CasePainter extends CustomPainter {
         Paint()..color = ink,
       );
     }
-    final l = _pt(-50, _r - 18);
-    final r = _pt(50, _r - 18);
+    final l = board.at(-50, r0 - 18);
+    final r = board.at(50, r0 - 18);
     _text(canvas, '−50', labelStyle, Offset(l.dx + 6, l.dy + 2));
     _text(canvas, '+50', labelStyle, Offset(r.dx - 6, r.dy + 2));
     _text(canvas, unitLabel, unitStyle, Offset(r.dx - 6, r.dy + 16));
-    _text(canvas, '0', labelStyle, const Offset(_cx, _cy - _r - 28));
+    _text(canvas, '0', labelStyle, board.pivot - Offset(0, r0 + board.zeroLift));
   }
 
   // Draws [s] centred on [center].
@@ -976,23 +1123,29 @@ class _CasePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CasePainter old) =>
+      old.board != board ||
       old.finish != finish ||
       old.unitLabel != unitLabel ||
       old.labelStyle != labelStyle;
 }
 
 class _NeedlePainter extends CustomPainter {
+  final _Board board;
   final double cents;
   final Color color;
-  _NeedlePainter({required this.cents, required this.color});
+  _NeedlePainter({
+    required this.board,
+    required this.cents,
+    required this.color,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.clipPath(deviceScreenPath());
+    canvas.clipPath(board.screen());
     canvas.drawLine(
-      const Offset(_cx, _cy),
-      _pt(cents, _r + 6),
+      board.pivot,
+      board.at(cents, board.radius + 6),
       Paint()
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
@@ -1003,7 +1156,7 @@ class _NeedlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_NeedlePainter old) =>
-      old.cents != cents || old.color != color;
+      old.board != board || old.cents != cents || old.color != color;
 }
 
 class _GrillePainter extends CustomPainter {
@@ -1025,4 +1178,18 @@ class _GrillePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GrillePainter old) => old.finish != finish;
+}
+
+/// Widens a gradient sideways around its middle: a round glow would leave the
+/// ends of a wide screen flat.
+class _Widen extends GradientTransform {
+  final double factor;
+  const _Widen(this.factor);
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
+      Matrix4.identity()
+        ..translateByDouble(bounds.center.dx, 0, 0, 1)
+        ..scaleByDouble(factor, 1, 1, 1)
+        ..translateByDouble(-bounds.center.dx, 0, 0, 1);
 }

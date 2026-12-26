@@ -21,10 +21,6 @@ Future<void> main() async {
   // internet the fetch threw an uncaught error that Crashlytics logged as a
   // crash, though the app carried on with a fallback font.
   GoogleFonts.config.allowRuntimeFetching = false;
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
