@@ -26,7 +26,15 @@ String instrumentDisplayValue(
 class SettingsDisplay extends ConsumerWidget {
   final ValueChanged<SettingsSection> onTap;
 
-  const SettingsDisplay({super.key, required this.onTap});
+  /// Stack the cards, for the narrow column beside the gauge on a phone held
+  /// sideways.
+  final bool stacked;
+
+  const SettingsDisplay({
+    super.key,
+    required this.onTap,
+    this.stacked = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,27 +45,33 @@ class SettingsDisplay extends ConsumerWidget {
     final instrumentValue =
         instrumentDisplayValue(l10n, tuner.selectedHarp, tuner.leverStringCount);
 
+    final instrument = _SettingsDisplayCard(
+      label: l10n.settingsDisplayLabelInstrument,
+      value: instrumentValue,
+      onTap: () => onTap(SettingsSection.instrument),
+      theme: theme,
+    );
+    final a4 = _SettingsDisplayCard(
+      label: l10n.settingsDisplayLabelA4,
+      value: '${tuner.a4Hz} Hz',
+      onTap: () => onTap(SettingsSection.a4),
+      theme: theme,
+    );
+
+    if (stacked) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [instrument, const SizedBox(height: 8), a4],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Row(
         children: [
-          Expanded(
-            child: _SettingsDisplayCard(
-              label: l10n.settingsDisplayLabelInstrument,
-              value: instrumentValue,
-              onTap: () => onTap(SettingsSection.instrument),
-              theme: theme,
-            ),
-          ),
+          Expanded(child: instrument),
           const SizedBox(width: 6),
-          Expanded(
-            child: _SettingsDisplayCard(
-              label: l10n.settingsDisplayLabelA4,
-              value: '${tuner.a4Hz} Hz',
-              onTap: () => onTap(SettingsSection.a4),
-              theme: theme,
-            ),
-          ),
+          Expanded(child: a4),
         ],
       ),
     );

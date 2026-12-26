@@ -17,6 +17,7 @@ import '../services/feedback_service.dart';
 import '../services/tuning_analytics.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
+import '../utils/screen_shape.dart';
 import '../widgets/device_tuner.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/instrument_question.dart';
@@ -43,6 +44,15 @@ class TunerScreen extends ConsumerStatefulWidget {
 class _TunerScreenState extends ConsumerState<TunerScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _listenBtnCtrl;
+
+  // The classic layout's gauge and string rail keep their state (needle,
+  // scroll position) when turning the phone moves them in the tree.
+  final _gaugeKey = GlobalKey();
+  final _railKey = GlobalKey();
+
+  // The columns beside the gauge in the classic layout on a phone held
+  // sideways.
+  static const _sideColumnWidth = 144.0;
 
   // ── Failed-session feedback nudge state ───────────────────────────────────
   // We nudge for feedback when a tuning session ends without ever locking a
@@ -723,134 +733,181 @@ class _TunerScreenState extends ConsumerState<TunerScreen>
           tuner, theme, harpStrings, activeString, noteName, noteOctave);
     }
 
+    final notifier = ref.read(tunerProvider.notifier);
+    final sideways = isShortAndSideways(context);
+    final insets = MediaQuery.paddingOf(context);
+    final settingsCards = SettingsDisplay(
+      stacked: sideways,
+      onTap: (section) => _showSettings(context, focus: section),
+    );
+    final gauge = TunerGauge(
+      key: _gaugeKey,
+      cents: tuner.cents,
+      noteName: noteName,
+      octave: noteOctave,
+      isListening: tuner.isListening,
+      isStale: tuner.isStale,
+      compact: sideways,
+      theme: theme,
+    );
+    final listenButton = _ListenButton(
+      isListening: tuner.isListening,
+      controller: _listenBtnCtrl,
+      onTap: notifier.toggleListening,
+      stacked: sideways,
+      theme: theme,
+    );
+    // Mode toggle and string rail: only shown when a harp is selected.
+    final hasHarp = tuner.selectedHarp != null;
+    final modeToggle = ModeToggle(
+      mode: tuner.tunerMode,
+      onChanged: notifier.setTunerMode,
+      theme: theme,
+    );
+    final rail = StringVisualizer(
+      key: _railKey,
+      strings: harpStrings,
+      activeString: activeString,
+      onTap: isReference
+          ? (s) {
+              notifier.playReferenceString(s);
+              _warnIfVolumeOff();
+            }
+          : null,
+      theme: theme,
+    );
+    final settingsPill = _NavPill(
+      icon: Icons.tune_rounded,
+      label: AppLocalizations.of(context)!.settingsTitle,
+      showLabel: true,
+      onTap: () => _showSettings(context),
+      theme: theme,
+    );
+    // Always-visible entry point into the feedback dialog (icon-only: the
+    // label varies by locale).
+    final feedbackPill = FeedbackService.instance.isAvailable
+        ? _NavPill(
+            icon: Icons.feedback_outlined,
+            label: AppLocalizations.of(context)!.settingsFeedbackRow,
+            onTap: () =>
+                showFeedbackDialog(context, FeedbackTrigger.mainScreen),
+            theme: theme,
+          )
+        : null;
+
     return Scaffold(
       backgroundColor: theme.bg,
+      // Only dialogs take text here, and they make room for the keyboard
+      // themselves: the tuner behind them needn't squeeze above it.
+      resizeToAvoidBottomInset: false,
       body: ThemedPageBackground(
         theme: theme,
         child: SafeArea(
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Current-settings mini cards (tap → jump into settings) ────
-              SettingsDisplay(
-                onTap: (section) =>
-                    _showSettings(context, focus: section),
-              ),
-
-              // ── Nav bar: mode toggle (left) + settings (right) ────────────
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
+          // Sideways, the strings run on under the notch's side of the screen
+          // as the page does; the controls above them keep clear of it.
+          left: !sideways,
+          right: !sideways,
+          child: sideways
+              // Held sideways: the gauge in the middle, above the string it
+              // reads, the controls on both sides under the thumbs, and the
+              // strings along the bottom, where the snackbars rise.
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Mode toggle — only shown when a harp is selected
-                    if (tuner.selectedHarp != null)
-                      ModeToggle(
-                        mode: tuner.tunerMode,
-                        onChanged: (m) =>
-                            ref.read(tunerProvider.notifier).setTunerMode(m),
-                        theme: theme,
-                      ),
-                    const Spacer(),
-                    // Settings pill
-                    Material(
-                      color: theme.surfaceHi,
-                      shape: _pillShape(theme),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => _showSettings(context),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.tune_rounded,
-                                  size: 18, color: theme.textSecondary),
-                              const SizedBox(width: 6),
-                              Text(
-                                AppLocalizations.of(context)!.settingsTitle,
-                                style: theme.sans(14,
-                                    weight: FontWeight.w600,
-                                    color: theme.textSecondary),
+                    Expanded(
+                      child: Padding(
+                        // The same on both sides, whichever has the notch, so
+                        // the needle stays above the lit string.
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12 + max(insets.left, insets.right),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: _sideColumnWidth,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  settingsCards,
+                                  if (hasHarp) ...[
+                                    const SizedBox(height: 8),
+                                    // Its width follows the language.
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: modeToggle,
+                                    ),
+                                  ],
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            Expanded(child: gauge),
+                            SizedBox(
+                              width: _sideColumnWidth,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SizedBox(height: 8),
+                                  Expanded(child: listenButton),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    height: 44,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(child: settingsPill),
+                                        if (feedbackPill != null) ...[
+                                          const SizedBox(width: 8),
+                                          SizedBox(
+                                            width: 44,
+                                            child: feedbackPill,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    // Feedback button — always-visible entry point into the
-                    // feedback dialog (icon-only: the label varies by locale).
-                    if (FeedbackService.instance.isAvailable) ...[
-                      const SizedBox(width: 8),
-                      Semantics(
-                        button: true,
-                        label: AppLocalizations.of(context)!.settingsFeedbackRow,
-                        child: Material(
-                          color: theme.surfaceHi,
-                          shape: _pillShape(theme),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => showFeedbackDialog(
-                                context, FeedbackTrigger.mainScreen),
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Icon(Icons.feedback_outlined,
-                                  size: 18, color: theme.textSecondary),
-                            ),
-                          ),
-                        ),
+                    if (hasHarp) rail,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Current-settings mini cards (tap → jump into settings).
+                    settingsCards,
+                    // Nav bar: mode toggle (left) + settings (right).
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Row(
+                        children: [
+                          if (hasHarp) modeToggle,
+                          const Spacer(),
+                          settingsPill,
+                          if (feedbackPill != null) ...[
+                            const SizedBox(width: 8),
+                            feedbackPill,
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
+                    Expanded(child: gauge),
+                    if (hasHarp) ...[const SizedBox(height: 10), rail],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: listenButton,
+                    ),
+                    const SizedBox(height: 16),
                   ],
                 ),
-              ),
-
-              // ── Gauge + readout ────────────────────────────────────────────
-              Expanded(
-                child: TunerGauge(
-                  cents: tuner.cents,
-                  noteName: noteName,
-                  octave: noteOctave,
-                  isListening: tuner.isListening,
-                  isStale: tuner.isStale,
-                  theme: theme,
-                ),
-              ),
-
-              // ── String visualizer ──────────────────────────────────────────
-              if (tuner.selectedHarp != null) ...[
-                const SizedBox(height: 10),
-                StringVisualizer(
-                  strings: harpStrings,
-                  activeString: activeString,
-                  onTap: isReference
-                      ? (s) {
-                          ref
-                              .read(tunerProvider.notifier)
-                              .playReferenceString(s);
-                          _warnIfVolumeOff();
-                        }
-                      : null,
-                  theme: theme,
-                ),
-              ],
-
-              // ── Listen button ──────────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: _ListenButton(
-                  isListening: tuner.isListening,
-                  controller: _listenBtnCtrl,
-                  onTap: () =>
-                      ref.read(tunerProvider.notifier).toggleListening(),
-                  theme: theme,
-                ),
-              ),
-
-              const SizedBox(height: 16),
-            ],
         ),
-      ),
       ),
     );
   }
@@ -875,8 +932,17 @@ extension on _TunerScreenState {
             harpStrings.contains(_tappedString)
         ? _tappedString
         : null;
+    // On its side the case fills the width it gets; a tablet leaves some page
+    // around it.
+    final sideways = isSideways(context);
+    final sideMargin = !sideways
+        ? 0.0
+        : isShortAndSideways(context)
+        ? 6.0
+        : 40.0;
     return Scaffold(
       backgroundColor: theme.bg,
+      resizeToAvoidBottomInset: false, // as in the classic layout
       body: ThemedPageBackground(
         theme: theme,
         child: SafeArea(
@@ -885,7 +951,10 @@ extension on _TunerScreenState {
             children: [
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: sideMargin,
+                    vertical: 4,
+                  ),
                   child: DeviceTuner(
                     cents: tuner.cents,
                     noteName: noteName,
@@ -906,6 +975,7 @@ extension on _TunerScreenState {
                     onSettingsSection: (section) =>
                         _showSettings(context, focus: section),
                     highlightInstrument: _pointAtInstrument,
+                    sideways: sideways,
                     theme: theme,
                   ),
                 ),
@@ -923,6 +993,64 @@ ShapeBorder _pillShape(TunerThemeData theme) => RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
       side: theme.chipBorder,
     );
+
+// A nav-bar pill of the classic layout: Settings (icon and label) or feedback
+// (icon only).
+class _NavPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool showLabel;
+  final VoidCallback onTap;
+  final TunerThemeData theme;
+
+  const _NavPill({
+    required this.icon,
+    required this.label,
+    this.showLabel = false,
+    required this.onTap,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final iconWidget = Icon(icon, size: 18, color: theme.textSecondary);
+    final pill = Material(
+      color: theme.surfaceHi,
+      shape: _pillShape(theme),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: showLabel ? 14 : 10,
+            vertical: 10,
+          ),
+          child: showLabel
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    iconWidget,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: theme.sans(14,
+                            weight: FontWeight.w600,
+                            color: theme.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                )
+              : iconWidget,
+        ),
+      ),
+    );
+    return showLabel ? pill : Semantics(button: true, label: label, child: pill);
+  }
+}
 
 // ── Harp type localization helpers ────────────────────────────────────────────
 
@@ -1057,7 +1185,17 @@ class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
       padding: EdgeInsets.fromLTRB(0, 12, 0, 24 + bottomPad),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.72,
+          // On a phone held sideways the sheet takes the whole height but for
+          // the status bar and a 24pt strip of the tuner (tap it to close).
+          // The status bar's height comes from the view, because a sheet's
+          // own MediaQuery leaves it out. 38 is this sheet's own edges.
+          maxHeight: isShortAndSideways(context)
+              ? mq.size.height -
+                    MediaQueryData.fromView(View.of(context)).viewPadding.top -
+                    24 -
+                    38 -
+                    bottomPad
+              : mq.size.height * 0.72,
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -1481,12 +1619,17 @@ class _ListenButton extends StatelessWidget {
   final bool isListening;
   final AnimationController controller;
   final VoidCallback onTap;
+
+  /// Fill the space given, with the icon above the label: the tall button
+  /// beside the gauge on a phone held sideways.
+  final bool stacked;
   final TunerThemeData theme;
 
   const _ListenButton({
     required this.isListening,
     required this.controller,
     required this.onTap,
+    this.stacked = false,
     required this.theme,
   });
 
@@ -1519,26 +1662,38 @@ class _ListenButton extends StatelessWidget {
 
   Widget _content(BuildContext context, Color fg) {
     final l10n = AppLocalizations.of(context)!;
+    final icon = Icon(
+      isListening ? Icons.stop_rounded : Icons.mic_rounded,
+      size: stacked ? 44 : 28,
+      color: fg,
+    );
+    final label = Text(
+      isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
+      style: theme.sans(20, weight: FontWeight.w700, color: fg),
+      overflow: TextOverflow.ellipsis,
+    );
+    if (stacked) {
+      return SizedBox.expand(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [icon, const SizedBox(height: 4), label],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isListening ? Icons.stop_rounded : Icons.mic_rounded,
-            size: 28,
-            color: fg,
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              isListening ? l10n.tunerStopBtn : l10n.tunerStartBtn,
-              style: theme.sans(20, weight: FontWeight.w700, color: fg),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+        children: [icon, const SizedBox(width: 12), Flexible(child: label)],
       ),
     );
   }

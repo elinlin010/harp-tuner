@@ -25,6 +25,10 @@ class TunerGauge extends StatefulWidget {
   final int? octave;
   final bool isListening;
   final bool isStale;
+
+  /// For a short card (a phone held sideways): the readout sits over the
+  /// lower part of the arc's needle instead of in a row of its own below it.
+  final bool compact;
   final TunerThemeData theme;
 
   const TunerGauge({
@@ -34,6 +38,7 @@ class TunerGauge extends StatefulWidget {
     this.octave,
     required this.isListening,
     this.isStale = false,
+    this.compact = false,
     required this.theme,
   });
 
@@ -200,6 +205,122 @@ class _TunerGaugeState extends State<TunerGauge> with TickerProviderStateMixin {
             // placing cy (the geometric pivot) below the canvas bottom in the painter.
             final r =
                 (paintW - _kGaugeChordInset) / (2 * sin(_kGaugeSweep / 2));
+            Widget arcPaint(
+              double radius,
+              double height, {
+              double? needleTail,
+            }) => AnimatedBuilder(
+              animation: Listenable.merge([_pulseCtrl, _needleCtrl]),
+              builder: (ctx, child) => CustomPaint(
+                size: Size(paintW, height),
+                painter: _ArcPainter(
+                  radius: radius,
+                  needleTail: needleTail,
+                  needlePos: needlePos,
+                  showNeedle: showNeedle,
+                  stateColor: _stateColor,
+                  isListening: widget.isListening,
+                  hasSignal: hasSignal,
+                  pulse: _pulseCtrl.value,
+                  theme: widget.theme,
+                ),
+              ),
+            );
+
+            final readout = Stack(
+              children: [
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: hasSignal ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Align(
+                      alignment: Alignment.center,
+                      // FittedBox scales the idle readout down when the
+                      // available readoutH is smaller than the content's
+                      // intrinsic height (icon 48 + gap 16 + text ~28 = 92px).
+                      // This prevents the overflow that occurs on small screens
+                      // when a harp is selected and the gauge has limited space.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _IdleReadout(
+                          isListening: widget.isListening,
+                          pulse: _pulseCtrl,
+                          theme: widget.theme,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: hasSignal ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _SignalReadout(
+                          noteName: widget.noteName ?? '—',
+                          octave: widget.octave,
+                          theme: widget.theme,
+                          isInTune: isInTune,
+                          isFlat: isFlat,
+                          isSharp: isSharp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+
+            if (widget.compact) {
+              // The readout takes the place of the needle's lower half: the
+              // needle ends where the note's circle begins, and the arc's ends
+              // come down on both sides of it.
+              const arcTop = 20.0;
+              final cardH = maxH - 2 * vPad;
+              final compactReadoutH = cardH * 0.54;
+              final compactR = min(r, 300.0);
+              final needleLength =
+                  cardH - frameClearance - compactReadoutH + 6 - arcTop - 30;
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: hPad,
+                  vertical: vPad,
+                ),
+                child: _GaugeCard(
+                  theme: widget.theme,
+                  animDur: animDur,
+                  child: SizedBox(
+                    height: cardH,
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: arcTop,
+                          bottom: 0,
+                          child: arcPaint(
+                            compactR,
+                            cardH - arcTop,
+                            needleTail: compactR - max(0.0, needleLength),
+                          ),
+                        ),
+                        Positioned(
+                          left: frameClearance,
+                          right: frameClearance,
+                          bottom: frameClearance,
+                          height: compactReadoutH,
+                          child: readout,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
             // Show from arc top down to just below the anchor/needle-tail dot.
             // anchor is at r*0.50 above cy; cy = r+30 → anchorY = r*0.50+30 from top.
             // Arc takes its natural size (r*0.50+64), capped at 65% of available
@@ -231,78 +352,12 @@ class _TunerGaugeState extends State<TunerGauge> with TickerProviderStateMixin {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     // ── Arc ─────────────────────────────────────────────────────
-                    SizedBox(
-                      height: arcH,
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([_pulseCtrl, _needleCtrl]),
-                        builder: (ctx, child) => CustomPaint(
-                          size: Size(paintW, arcH),
-                          painter: _ArcPainter(
-                            radius: r,
-                            needlePos: needlePos,
-                            showNeedle: showNeedle,
-                            stateColor: _stateColor,
-                            isListening: widget.isListening,
-                            hasSignal: hasSignal,
-                            pulse: _pulseCtrl.value,
-                            theme: widget.theme,
-                          ),
-                        ),
-                      ),
-                    ),
+                    SizedBox(height: arcH, child: arcPaint(r, arcH)),
 
                     const SizedBox(height: 16),
 
                     // ── Readout (fixed height so mainAxisAlignment.center works) ─
-                    SizedBox(
-                      height: readoutH,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: AnimatedOpacity(
-                              opacity: hasSignal ? 0.0 : 1.0,
-                              duration: const Duration(milliseconds: 200),
-                              child: Align(
-                                alignment: Alignment.center,
-                                // FittedBox scales the idle readout down when the
-                                // available readoutH is smaller than the content's
-                                // intrinsic height (icon 48 + gap 16 + text ~28 = 92px).
-                                // This prevents the overflow that occurs on small screens
-                                // when a harp is selected and the gauge has limited space.
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: _IdleReadout(
-                                    isListening: widget.isListening,
-                                    pulse: _pulseCtrl,
-                                    theme: widget.theme,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: AnimatedOpacity(
-                              opacity: hasSignal ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 200),
-                              child: Align(
-                                alignment: Alignment.center,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: _SignalReadout(
-                                    noteName: widget.noteName ?? '—',
-                                    octave: widget.octave,
-                                    theme: widget.theme,
-                                    isInTune: isInTune,
-                                    isFlat: isFlat,
-                                    isSharp: isSharp,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    SizedBox(height: readoutH, child: readout),
                   ],
                 ),
               ), // _GaugeCard
@@ -385,6 +440,10 @@ class _GaugeCard extends StatelessWidget {
 
 class _ArcPainter extends CustomPainter {
   final double radius;
+
+  /// Where the needle ends, as a distance from the pivot. Null is halfway
+  /// down, on the anchor dot, which a needle ending elsewhere goes without.
+  final double? needleTail;
   final double needlePos;
   final bool showNeedle;
   final Color stateColor;
@@ -395,6 +454,7 @@ class _ArcPainter extends CustomPainter {
 
   _ArcPainter({
     required this.radius,
+    this.needleTail,
     required this.needlePos,
     required this.showNeedle,
     required this.stateColor,
@@ -420,7 +480,7 @@ class _ArcPainter extends CustomPainter {
     final arcRect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
 
     // Needle tail depth — shared with center line and pivot dot placement
-    final needleTailR = r * 0.50;
+    final needleTailR = needleTail ?? r * 0.50;
 
     final wood = theme.wood;
     final tickColor = wood?.tick ?? theme.textPrimary;
@@ -567,6 +627,8 @@ class _ArcPainter extends CustomPainter {
       );
     }
 
+    if (needleTail != null) return;
+
     // Anchor dot — sits at the base of the center reference line / needle tail
     final anchorX = cx + needleTailR * cos(zeroAngle);
     final anchorY = cy + needleTailR * sin(zeroAngle);
@@ -615,6 +677,7 @@ class _ArcPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ArcPainter old) =>
       old.radius != radius ||
+      old.needleTail != needleTail ||
       old.needlePos != needlePos ||
       old.showNeedle != showNeedle ||
       old.stateColor != stateColor ||
