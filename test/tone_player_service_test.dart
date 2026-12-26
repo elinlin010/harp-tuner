@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'dart:typed_data';
 
@@ -29,14 +30,14 @@ void main() {
 
     test('returns valid WAV bytes for high note (4000 Hz — minimal harmonics)',
         () {
-      // maxHarmonic = min(12, floor(18000/4000)) = 4 — much faster than A4
+      // Few partials fit below 16 kHz — much faster than A4
       final bytes = TonePlayerService.generateToneForTest(4000.0);
       expect(bytes.length, greaterThan(44));
       expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF');
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     test('bass note (55 Hz = A1) succeeds with max harmonics', () {
-      // maxHarmonic = min(12, floor(18000/55)) = 12 — most complex path
+      // 40 partials — the most complex path
       final bytes = TonePlayerService.generateToneForTest(55.0);
       expect(bytes.length, greaterThan(44));
     },
@@ -44,6 +45,68 @@ void main() {
         skip: const bool.fromEnvironment('SKIP_SLOW_TESTS')
             ? 'Slow synthesis skipped'
             : null);
+  });
+
+  // ── Pitch and level of the synthesised tone ──────────────────────────────
+
+  group('TonePlayerService tone', () {
+    // 16-bit mono PCM after the 44-byte header, as -1…1.
+    List<double> samples(Uint8List wav) {
+      final bd = ByteData.sublistView(wav, 44);
+      return [
+        for (var i = 0; i + 1 < bd.lengthInBytes; i += 2)
+          bd.getInt16(i, Endian.little) / 32768
+      ];
+    }
+
+    // Frequency of the strongest component within ±8 cents of [f], to
+    // 0.25 cent: a Hann-windowed DFT evaluated on a fine grid.
+    double peakNear(List<double> x, double f, {double from = 0.05}) {
+      const sr = 44100;
+      final start = (from * sr).round();
+      final len = (1.5 * sr).round();
+      var best = f, bestMag = -1.0;
+      for (var c = -8.0; c <= 8.0; c += 0.25) {
+        final fc = f * pow(2, c / 1200);
+        final w = 2 * pi * fc / sr;
+        var re = 0.0, im = 0.0;
+        for (var i = 0; i < len; i++) {
+          final hann = 0.5 - 0.5 * cos(2 * pi * i / (len - 1));
+          final v = x[start + i] * hann;
+          re += v * cos(w * i);
+          im -= v * sin(w * i);
+        }
+        final mag = re * re + im * im;
+        if (mag > bestMag) {
+          bestMag = mag;
+          best = fc;
+        }
+      }
+      return best;
+    }
+
+    double cents(double a, double b) => 1200 * log(a / b) / ln2;
+
+    for (final hz in [130.813, 440.0, 1046.502]) {
+      test('$hz Hz: fundamental and overtones are in tune', () {
+        // The old tone stretched its partials like piano wire and played
+        // ~10 cents sharp through a tuner; a reference must be exact.
+        final x = samples(TonePlayerService.generateToneForTest(hz));
+        expect(cents(peakNear(x, hz), hz).abs(), lessThanOrEqualTo(0.5));
+        expect(cents(peakNear(x, 2 * hz), 2 * hz).abs(), lessThanOrEqualTo(0.5));
+        expect(cents(peakNear(x, 3 * hz), 3 * hz).abs(), lessThanOrEqualTo(0.5));
+      }, timeout: const Timeout(Duration(seconds: 120)));
+    }
+
+    test('every tone peaks at the same level and ends in silence', () {
+      for (final hz in [65.406, 440.0, 2093.005]) {
+        final x = samples(TonePlayerService.generateToneForTest(hz));
+        final peak = x.map((v) => v.abs()).reduce(max);
+        expect(peak, closeTo(0.89, 0.01), reason: '$hz Hz peak');
+        expect(x.last.abs(), lessThan(0.001), reason: '$hz Hz end');
+        expect(x.length, 44100 * 2);
+      }
+    }, timeout: const Timeout(Duration(seconds: 120)));
   });
 
   // ── toWavForTest ─────────────────────────────────────────────────────────
