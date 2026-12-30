@@ -1,0 +1,3 @@
+Draai je telefoon een kwartslag: het stemapparaat heeft nu een eigen weergave voor liggend gebruik.
+Zodra je een keer een snaar hebt gestemd, luistert Harpie meteen als je de app opent. Uitzetten kan bij Instellingen: ‘Luisteren bij openen’.
+Tik op een snaar: die klinkt nu veel meer als een echte harp.

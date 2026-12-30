@@ -1,0 +1,3 @@
+Gira el teléfono en horizontal: el afinador ahora tiene una pantalla pensada para ello.
+Una vez que hayas afinado una cuerda, Harpie empieza a escuchar en cuanto lo abres. Puedes desactivarlo en Ajustes: «Escuchar al abrir».
+Toca una cuerda: ahora suena mucho más como un arpa de verdad.

@@ -1,0 +1,3 @@
+Turn your phone sideways: the tuner now has a layout made for it.
+Once you have tuned a string, Harpie starts listening as soon as you open it. You can turn this off in Settings: “Listen on open”.
+Tap a string and it now sounds much more like a real harp.
