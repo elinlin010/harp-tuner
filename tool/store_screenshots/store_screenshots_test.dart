@@ -881,10 +881,11 @@ void main() {
           await tester.pump(const Duration(milliseconds: 600));
           // Scroll so the sheet opens on a row boundary with the whole theme
           // picker (swatches and names) in view: on the highest of these rows
-          // where it fits — the Tuning Reminder row, the Note section, or one
-          // of the Note rows below it (the Google Play phone is too short for
-          // Note → A4 → Theme). Scrolling to an arbitrary offset would cut a
-          // row in half at the top.
+          // where it fits — the Pedal Harp row (the iPad's sheet reaches its
+          // end before a lower row gets to the top), the Tuning Reminder row,
+          // the Note section, or one of the Note rows below it (the Google
+          // Play phone is too short for Note → A4 → Theme). Scrolling to an
+          // arbitrary offset would cut a row in half at the top.
           final l10n = AppLocalizations.of(
             tester.element(find.byType(TunerScreen)),
           )!;
@@ -905,6 +906,7 @@ void main() {
             device.logical.height - device.bottomInset,
           );
           for (final label in [
+            l10n.harpTypePedalHarp,
             l10n.settingsShowReminderToggle,
             l10n.settingsNoteDisplayLabel,
             l10n.settingsAlwaysShowFlatsToggle,
