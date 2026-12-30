@@ -1,0 +1,3 @@
+Tournez votre téléphone à l’horizontale : l’accordeur a maintenant un affichage prévu pour cela.
+Dès que vous avez accordé une corde, Harpie se met à l’écoute dès son ouverture. Vous pouvez désactiver cette option dans les Paramètres : « Écoute à l’ouverture ».
+Touchez une corde : le son ressemble maintenant beaucoup plus à celui d’une vraie harpe.

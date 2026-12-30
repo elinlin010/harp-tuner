@@ -1,0 +1,3 @@
+Vänd telefonen på sidan: stämapparaten har nu en egen layout för det.
+När du väl har stämt en sträng börjar Harpie lyssna så fort du öppnar appen. Du kan stänga av det i Inställningar: ”Lyssna vid öppning”.
+Tryck på en sträng: den låter nu mycket mer som en riktig harpa.

@@ -2,6 +2,19 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [2.1.0+51] - 2026-12-30
+
+### Added
+- Hold the phone or tablet sideways and the tuner lays itself out for it, in both layouts. The Tuner layout puts the screen in the middle, instrument, A4 and settings on the left, Start / Stop on the right and the strings along the bottom. The Classic layout uses the same places on phones, with the auto / reference toggle over Start / Stop. Turning never interrupts tuning.
+- Listen on open: opening Harpie, or coming back after 10 minutes away, starts listening without a tap, once you have had a string in tune and allowed the microphone. It doesn't start while another app plays audio, and stops after 2 minutes without a note. Switch it off in Settings.
+- Usage stats: whether a tuning session was started by a tap or by itself (`tuning_start` {start}), and changes of the new switch (`listen_on_open_changed`).
+
+### Changed
+- Tapped strings sound like a plucked harp, all equally loud and exactly in tune. Before, they sounded metallic and read 3 to 15 cents sharp on a tuner.
+- iPhone: with the microphone off, a tapped string rings out instead of being cut off after about a second.
+- The microphone is let go of while Harpie is in the background, and taken back on return.
+- The idle text names the Start key by its label ("Tap Start Tuning to begin").
+
 ## [2.0.4+50] - 2026-12-25
 
 ### Changed

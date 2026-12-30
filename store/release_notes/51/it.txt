@@ -1,0 +1,3 @@
+Gira il telefono in orizzontale: l'accordatore ora ha una schermata fatta apposta.
+Dopo che hai accordato una corda, Harpie inizia ad ascoltare appena lo apri. Puoi disattivarlo nelle Impostazioni: “Ascolta all’apertura”.
+Tocca una corda: ora il suono è molto più simile a quello di una vera arpa.
