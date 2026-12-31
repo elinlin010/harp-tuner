@@ -78,12 +78,15 @@
 //                        like tuning_versions.json
 //   data/tuning_details.json  the last 28 days × platform × app version, replaced by every --daily run
 //                        that reaches yesterday, versions still in testing left out. Row: from, to,
-//                        platform, version, kind, value, events, users. kind `start` = tuning sessions
-//                        by how listening began (tuning_start: tap | auto = by itself on opening,
-//                        counted only once a note is heard; app 2.1.0+); `listen_switch` = "Listen on
-//                        open" turned on | off in Settings (every change counts); `strings` = sessions
-//                        that ended in tune, by how many different strings got in tune. Events without
-//                        the value (older apps, or from before GA4 kept it, Dec 31, 2026) are left
+//                        platform, version, kind, harp, value, events, users. kind `start` = tuning
+//                        sessions by how listening began (tuning_start: tap | auto = by itself on
+//                        opening, counted only once a note is heard; app 2.1.0+). Coming back to an app
+//                        left listening starts a new session with the same value, so `tap` events are
+//                        more than the taps: compare users. `listen_switch` = "Listen on open" turned
+//                        on | off in Settings (every change counts). `strings` = sessions with at least
+//                        one string in tune, by how many different ones, per harp (lever | pedal; none =
+//                        semitones, not strings); harp is null for the other kinds. Events without the
+//                        value (older apps, or from before GA4 kept it, Dec 31, 2026) are left
 //                        out. Someone with two values or versions counts once in each, so don't add
 //                        users up
 //   data/crashes_daily.json  day × platform: Crashlytics crash-free users and sessions, crashes,
@@ -1658,16 +1661,17 @@ if (DAILY) {
     const kinds = {
       start: { dim: 'customEvent:start', filter: onlyEvents(['tuning_start']) },
       listen_switch: { dim: 'customEvent:to', filter: onlyEvents(['listen_on_open_changed']) },
-      strings: { dim: 'customEvent:strings_in_tune', filter: all(onlyEvents(['tuning_end']), inTune) },
+      strings: { dim: 'customEvent:strings_in_tune', filter: all(onlyEvents(['tuning_end']), inTune), byHarp: true },
     };
     detailRows = [];
-    for (const [kind, { dim, filter }] of Object.entries(kinds)) {
+    for (const [kind, { dim, filter, byHarp }] of Object.entries(kinds)) {
       try {
         for (const r of await ga4({ dateRanges: [{ startDate: MODEL_FROM, endDate: TO }],
-          dimensions: [{ name: 'platform' }, { name: 'appVersion' }, { name: dim }],
+          dimensions: [{ name: 'platform' }, { name: 'appVersion' }, { name: dim }, ...(byHarp ? [{ name: 'customEvent:harp' }] : [])],
           metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }], dimensionFilter: all(filter, released), limit: 100000 })) {
           if (!PLATFORM[r.platform] || !r[dim] || r[dim] === '(not set)') continue;
-          detailRows.push({ from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], version: r.appVersion, kind, value: r[dim],
+          detailRows.push({ from: MODEL_FROM, to: TO, platform: PLATFORM[r.platform], version: r.appVersion, kind,
+            harp: byHarp ? r['customEvent:harp'] || '(not set)' : null, value: r[dim],
             events: r.eventCount, users: r.totalUsers });
         }
         detailsOk.add(kind);
@@ -1715,7 +1719,7 @@ if (DAILY) {
   if (detailsOk.size) writeJson(path.join(DATA, 'tuning_details.json'),
     [...readJson(path.join(DATA, 'tuning_details.json'), []).filter((r) => !detailsOk.has(r.kind)), ...detailRows.filter((r) => detailsOk.has(r.kind))]
       .sort((a, b) => a.kind.localeCompare(b.kind) || a.platform.localeCompare(b.platform) || a.version.localeCompare(b.version, 'en', { numeric: true })
-        || a.value.localeCompare(b.value, 'en', { numeric: true })));
+        || String(a.harp).localeCompare(String(b.harp)) || a.value.localeCompare(b.value, 'en', { numeric: true })));
 
   if (themeRows && themeQueriesOk.size) writeJson(path.join(DATA, 'app_themes.json'),
     [...readJson(path.join(DATA, 'app_themes.json'), []).filter((r) => r.by && !themeQueriesOk.has(`${r.kind}|${r.by}`)), ...themeRows]
