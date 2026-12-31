@@ -1,12 +1,13 @@
 import CoreMedia
+import Foundation
 
 /// Harpie patch: one capture buffer as the mono samples the app expects, with
 /// the format they really have.
 ///
-/// The original read every buffer as mono. With a two-channel input (some
-/// iPads and external mics can deliver one) left and right samples were taken
-/// for consecutive ones, so every note read an octave low; and with one buffer
-/// per channel, reading failed and nothing was heard.
+/// The original read every buffer as mono. From a two-channel input (such as an
+/// external stereo mic) left and right samples were taken for consecutive ones,
+/// so every note read an octave low; and with one buffer per channel, reading
+/// failed and nothing was heard.
 struct MicSampleBuffer {
     let data: Data
     let sampleRate: Float64
