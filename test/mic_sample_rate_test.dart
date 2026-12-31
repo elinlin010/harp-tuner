@@ -46,11 +46,13 @@ void main() {
     messenger.setMockMethodCallHandler(methods, null);
   });
 
-  /// [samples] of an A4 as a mic running at the device's rate records it.
+  /// The next [samples] of a held A4, as a mic at the device's rate records it.
+  var phase = 0.0;
   Uint8List a4(int samples) {
     final pcm = Int16List(samples);
     for (var i = 0; i < samples; i++) {
-      pcm[i] = (12000 * sin(2 * pi * 440 * i / deviceRate)).round();
+      pcm[i] = (12000 * sin(phase)).round();
+      phase += 2 * pi * 440 / deviceRate;
     }
     return pcm.buffer.asUint8List();
   }
