@@ -19,7 +19,9 @@ Firestore in-app feedback        ─┘
   `data/crash_versions_daily.json`, and the top issues of the last 7 and 28
   days to `data/crash_issues.json`; how tuning sessions ended per app version
   goes to `data/tuning_versions_daily.json`, `data/tuning_versions.json` and
-  `data/tuning_phones.json`). The last 14 days are re-collected each
+  `data/tuning_phones.json`; how listening began, "Listen on open" switched
+  on or off, and strings in tune per session go to `data/tuning_details.json`).
+  The last 14 days are re-collected each
   run because the stores publish late; `--daily-from YYYY-MM-DD` (workflow
   input `daily_from`) backfills older days, once, from the first data day.
   The dashboard's Day / Week / Month switch reads it. Android revenue by day
@@ -124,7 +126,9 @@ Reuses the `PLAY_SERVICE_ACCOUNT_JSON` secret.
    2.0.2, at tuning start from 1.5.3) and event-scoped `theme`, `from`,
    `source` (`theme_changed`: themes picked and left). For listen on open:
    event-scoped `start` (`tuning_start`: tapped or automatic) and `to`
-   (`listen_on_open_changed`). Optional: user-scoped
+   (`listen_on_open_changed`), and for strings per session event-scoped
+   `strings_in_tune` (`tuning_end`); all three feed
+   `data/tuning_details.json`. Optional: user-scoped
    `harp`, `lever_strings`. A dimension counts only from the day it is
    registered.
 
