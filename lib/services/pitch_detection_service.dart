@@ -135,6 +135,7 @@ class PitchDetectionService {
   static const int _bufferSize = 4096;
 
   StreamSubscription<Uint8List>? _micSub;
+  StreamSubscription<int>? _rateSub;
   StreamController<PitchResult?>? _ctrl;
   double _actualSampleRate = _targetSampleRate.toDouble();
 
@@ -214,6 +215,8 @@ class PitchDetectionService {
     _sessionId++; // invalidate any in-flight _onAudioChunk finally{} blocks
     _micSub?.cancel();
     _micSub = null;
+    _rateSub?.cancel();
+    _rateSub = null;
     _ctrl?.close();
     _ctrl = null;
     _accumulator.clear();
@@ -331,6 +334,14 @@ class PitchDetectionService {
       return;
     }
 
+    // The device's rate can change between sessions or during one (iOS: another
+    // audio route or app). At the old rate every note would read too low or
+    // too high.
+    if (micStreamOverride == null) {
+      _rateSub?.cancel();
+      _rateSub = MicStream.sampleRateChanges.listen(_onSampleRateChanged);
+    }
+
     _micSub = rawStream.listen(
       (bytes) => _onAudioChunk(bytes),
       onError: (Object e, StackTrace st) {
@@ -357,6 +368,13 @@ class PitchDetectionService {
         _actualSampleRate = actualRate.toDouble();
       }).catchError((_) {}); // default of 44100 Hz remains on error
     }
+  }
+
+  void _onSampleRateChanged(int rate) {
+    if (rate == _actualSampleRate) return;
+    _actualSampleRate = rate.toDouble();
+    // One analysis window must not mix samples of two rates.
+    _accumulator.clear();
   }
 
   /// Maps a raw mic_stream error to what the user can do about it.

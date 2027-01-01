@@ -2,6 +2,12 @@
 
 All notable changes to Harp Tuner are documented here.
 
+## [Unreleased]
+
+### Fixed
+- iPhone and iPad: notes stay right when the microphone's sample rate changes while Harpie is open. Before, the first rate was kept until the app was closed, so every note could read about 1.5 semitones off.
+- iPhone and iPad: a microphone that records in stereo is read correctly. Its notes would have read an octave low. Both were found by reading the code; neither has been seen on a real device.
+
 ## [2.1.0+51] - 2026-12-30
 
 ### Added

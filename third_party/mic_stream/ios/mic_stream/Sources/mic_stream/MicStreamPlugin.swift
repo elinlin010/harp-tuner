@@ -13,9 +13,12 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
         let methodChannel = FlutterMethodChannel(name: "aaron.code.com/mic_stream_method_channel", binaryMessenger: registrar.messenger())
         let instance = MicStreamPlugin()
         channel.setStreamHandler(instance);
+        instance.methodChannel = methodChannel
         registrar.addMethodCallDelegate(instance, channel: methodChannel)
     }
 
+    // Harpie patch: also used to tell Dart about a changed sample rate.
+    private var methodChannel: FlutterMethodChannel?
     let isRecording:Bool = false;
     var CHANNEL_CONFIG:ChannelConfig = ChannelConfig.CHANNEL_IN_MONO;
     var SAMPLE_RATE:Int = 44100; // this is the sample rate the user wants
@@ -246,48 +249,25 @@ public class MicStreamPlugin: NSObject, FlutterStreamHandler, FlutterPlugin, AVC
                    didOutput    sampleBuffer: CMSampleBuffer,
                    from         connection  : AVCaptureConnection) {	
 
-        var buffer: CMBlockBuffer? = nil
-        let numChannels:UInt32 = self.CHANNEL_CONFIG == ChannelConfig.CHANNEL_IN_MONO ? 1 : 2;
-        let audioBuffer = AudioBuffer(mNumberChannels: numChannels, mDataByteSize: 0, mData: nil)
-        var audioBufferList = AudioBufferList(mNumberBuffers: 1,
-                                          mBuffers: audioBuffer)
-        
-        CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
-            sampleBuffer,
-            bufferListSizeNeededOut: nil,
-            bufferListOut: &audioBufferList,
-            bufferListSize: MemoryLayout<AudioBufferList>.size(ofValue: audioBufferList),
-            blockBufferAllocator: nil,
-            blockBufferMemoryAllocator: nil,
-            flags: UInt32(kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment),
-            blockBufferOut: &buffer
-        )
-
-        if(audioBufferList.mBuffers.mData == nil) {
-            return
-        }
-        
-        var sampleRate: Float64? = nil
-        var bitDepth: UInt32? = nil
-        if let fd = CMSampleBufferGetFormatDescription(sampleBuffer),
-           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd) {
-            sampleRate = asbd.pointee.mSampleRate
-            bitDepth = asbd.pointee.mBitsPerChannel
-        }
-        // Harpie patch: copy the samples. The original wrapped the block
-        // buffer's memory without copying (bytesNoCopy), and `buffer` is
-        // released when this function returns.
-        let data = Data(bytes: audioBufferList.mBuffers.mData!, count: Int(audioBufferList.mBuffers.mDataByteSize))
+        // Harpie patch: copied samples, always mono (see MicSampleBuffer). The
+        // original wrapped the block buffer's memory without copying, though it
+        // is released when this function returns.
+        guard let samples = MicSampleBuffer(sampleBuffer) else { return }
 
         // Harpie patch: Flutter platform channels must be used from the main
         // (platform) thread. The original called the sink straight from the
         // capture queue (and force-unwrapped it).
         DispatchQueue.main.async {
-            if self.actualSampleRate == nil, let sampleRate = sampleRate {
-                self.actualSampleRate = sampleRate
-                self.actualBitDepth = bitDepth
+            // Harpie patch: follow the rate and report every change, ahead of
+            // the first samples that have it. The original kept the first rate
+            // until the app was closed, but it can change (another audio route
+            // or app), and then every note read too low or too high.
+            if self.actualSampleRate != samples.sampleRate {
+                self.actualSampleRate = samples.sampleRate
+                self.methodChannel?.invokeMethod("sampleRateChanged", arguments: samples.sampleRate)
             }
-            self.eventSink?(FlutterStandardTypedData(bytes: data))
+            self.actualBitDepth = samples.bitDepth
+            self.eventSink?(FlutterStandardTypedData(bytes: samples.data))
         }
     }
 }

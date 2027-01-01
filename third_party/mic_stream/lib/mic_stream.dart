@@ -70,6 +70,20 @@ class MicStream {
   }
   static int? _memoisedSampleRate;
 
+  /// Harpie patch: the sample rate each time the device reports a new one
+  /// (iOS). It can change between two starts, or while a stream runs. Emitted
+  /// synchronously, before the first samples that have the new rate.
+  static Stream<int> get sampleRateChanges => _sampleRateChanges.stream;
+  static final StreamController<int> _sampleRateChanges =
+      StreamController<int>.broadcast(sync: true);
+
+  static Future<void> _onNativeCall(MethodCall call) async {
+    if (call.method != 'sampleRateChanged') return;
+    final rate = (call.arguments as num).round();
+    _memoisedSampleRate = rate;
+    _sampleRateChanges.add(rate);
+  }
+
   /// The actual bit depth used for streaming. Only completes once a stream started.
   static Future<int> get bitDepth async {
     _memoisedBitDepth = await _microphoneFuture.then((_) {
@@ -165,6 +179,8 @@ class MicStream {
     ChannelConfig channelConfig,
     AudioFormat audioFormat,
   ) {
+    _microphoneMethodChannel.setMethodCallHandler(_onNativeCall);
+
     // If first time or configs have changed reinitialise audio recorder
     if (audioSource != __audioSource ||
         sampleRate != __sampleRate ||
