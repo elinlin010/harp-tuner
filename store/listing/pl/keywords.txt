@@ -1,1 +1,1 @@
-harfa,stroik,strojenie,tuner,celtycka,pedałowa,dźwignie,struny,kamerton,stroić,muzyka,instrument
+harp,harfa,strojenie,tuner,celtycka,pedałowa,dźwignie,struny,kamerton,stroić,muzyka,instrument

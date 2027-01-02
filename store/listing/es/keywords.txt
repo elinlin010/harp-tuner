@@ -1,1 +1,1 @@
-arpa,afinador,afinar,celta,pedales,palancas,cuerdas,afinación,diapasón,música,instrumento
+harp,tuner,afinar,celta,pedales,palancas,cuerdas,afinación,diapasón,música,instrumento
