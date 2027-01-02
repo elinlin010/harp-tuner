@@ -1,1 +1,1 @@
-harp,stemapparaat,stemmen,keltische,pedaalharp,hendels,snaren,stemvork,toonhoogte,muziek
+harp,tuner,stemapparaat,stemmen,keltische,pedaalharp,hendels,snaren,stemvork,toonhoogte,muziek
